@@ -3099,7 +3099,10 @@ function recSnap(){ try{ return ['--- snapshot at export ---','game time '+(W.ti
     'lesson: '+recLesson()+' | held by: '+holdWhy()+' | meetQ: '+meetQ.map(m=>m.origin+':'+(m.kits||[m.c]).map(k=>k.name).join(',')).join(' ; '),
     ...W.cats.map(c=>`cat ${c.name} ${c.origin||''} age=${(c.age||0).toFixed(2)} love=${Math.round(c.s.aff)} state=${c.state}${c.unmet?' UNMET':''}${c.away>0&&!c.unmet?' away':''}${c.g.visible?'':' hidden'}`)].join('\n'); }catch(e){ return 'snapshot failed: '+e; } }
 function recText(){ recSave(); return 'Whisker Meadow play log  (wall s since session start | game time | event | detail)\n'+REC.L.map(r=>r.join('\t')).join('\n')+'\n'+recSnap(); }
-function recDownload(){ const b=new Blob([recText()],{type:'text/plain'}), a=document.createElement('a'), d=new Date(); a.href=URL.createObjectURL(b); a.download=`whisker-meadow-log-${d.toISOString().slice(0,16).replace(/[:T]/g,'-')}.txt`; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); }
+let DL=null; if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{ DL=d; }).catch(()=>{});
+async function recDownload(){ const t=recText(), d=new Date(), name=`whisker-meadow-log-${d.toISOString().slice(0,16).replace(/[:T]/g,'-')}.txt`;
+  if(DL){ try{ await DL.save({filename:name,data:t}); rec('logSaved'); }catch(e){ rec('logSave',e&&e.code||'failed'); if(!(e&&e.code==='declined'))openModal(`<h3>Play log</h3><textarea readonly style="width:100%;height:50vh;font:11px monospace">${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea>`); } return; }
+  const b=new Blob([t],{type:'text/plain'}), a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); }
 async function recExport(b,share){ const t=recText();
   if(share&&navigator.share){ try{ await navigator.share({title:'Whisker Meadow play log',text:t}); b.textContent='✓'; return; }catch(e){} }
   try{ await navigator.clipboard.writeText(t); b.textContent='✓ Copied'; return; }catch(e){}

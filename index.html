@@ -1417,7 +1417,7 @@ function animateCat(c,dt,t){
   else if(st==='flop'){ const free=!c.carried&&!(c.trap>0), inv=free&&c.s.aff>=75, grd=free&&!inv; c.flopS=0; c.flopInv=inv;
     rz=2.45; coreY=0.36; legA=[Math.sin(t*2)*0.3,Math.sin(t*2+1)*0.3,0.3,0.3]; tailUp=0; swish=0.25; eye=purring?0.4:0.8; hz=-0.6;
     if(inv){ const ph=(t*0.5+c.id*0.37)%1, k2=0.5-0.5*Math.cos(ph*Math.PI*2); c.flopS=k2; /* slow rhythmic stretch: reach out, relax, reach out */
-      rz=2.05+Math.sin(t*1.1+c.id)*0.08; legA=[-0.45-1.0*k2,-0.55-0.9*k2,0.35+0.95*k2,0.45+0.85*k2]; hx=1.0-0.4*k2; hz=-0.6; /* face in three-quarter profile, chin reaching forward */ swish=0.3; swSpd=1.2; eye=purring?0.35:0.6-0.3*k2; }
+      rz=2.05+Math.sin(t*1.1+c.id)*0.08; legA=[-0.45-0.7*k2,-0.5-0.55*k2,0.4+0.65*k2,0.45+0.5*k2]; /* front legs reach forward, hind legs back */ hx=1.0-0.4*k2; hz=-0.6; /* face in three-quarter profile, chin reaching forward */ swish=0.3; swSpd=1.2; eye=purring?0.35:0.6-0.3*k2; }
     else if(grd){ rz=2.3; legA=[1.15,1.05,-0.8,-0.9]; swish=0.55; swSpd=4.5; earOut=0.55; eye=0.95; hx=0.15; } /* not sure yet: paws tucked, ears back, tail flicking */
     if(c.trap>0){ legA=[-1.2,-1.2,1.0,1.0]; }
     if(free){ const dx=camera.position.x-c.g.position.x, dz=camera.position.z-c.g.position.z, want=Math.atan2(-dz,dx); let d=want-c.heading; d=Math.atan2(Math.sin(d),Math.cos(d)); c.heading+=d*Math.min(1,dt*3); } } /* belly toward the player */
@@ -1501,8 +1501,9 @@ function animateCat(c,dt,t){
   { const kh=c.shake>0&&c.shake<SH_D-0.08?1:c.shake>0?Math.max(k,Math.min(1,dt*20)):k; c.head.rotation.x=lerp(c.head.rotation.x,hx,kh); c.head.rotation.z=lerp(c.head.rotation.z,hz,kh); } c.head.rotation.y=lerp(c.head.rotation.y,hy,Math.min(1,dt*(c.snap>0?20:5)));
   flopLook(c,dt,st==='flop'&&!c.carried&&!(c.trap>0)&&c.g.parent===scene);
   c.legs.forEach((L,i)=>{ L.rotation.x=lerp(L.rotation.x,legA[i],moving||c.carried?1:(st==='itch'&&i===2?Math.min(1,dt*22):k)); });
+  { const lz=st==='flop'&&c.flopInv?-0.55:0; /* belly-up stretch: legs splay out from the body, down along the ground */ c.legs.forEach((L,i)=>{ if(i!==2)L.rotation.z=lerp(L.rotation.z,lz,k); }); c.legZ=lz; } /* leg 2 is set with the itch pose below */
   { const L=c.legs[2], p0=L.userData.p0||(L.userData.p0=L.position.clone()), on=st==='itch'&&!c.carried, kk=Math.min(1,dt*(on?10:16));
-    L.position.set(lerp(L.position.x,p0.x+(on?0.14:0),kk),lerp(L.position.y,p0.y+(on?0.38:0),kk),lerp(L.position.z,p0.z+(on?0.5:0),kk)); L.rotation.z=lerp(L.rotation.z,on?-0.5:0,kk); }
+    L.position.set(lerp(L.position.x,p0.x+(on?0.14:0),kk),lerp(L.position.y,p0.y+(on?0.38:0),kk),lerp(L.position.z,p0.z+(on?0.5:0),kk)); L.rotation.z=lerp(L.rotation.z,on?-0.5:c.legZ,on?kk:k); }
   c.g.position.y=gal?baseY:lerp(c.g.position.y,baseY+c.jump,Math.min(1,dt*(c.carried?14:12)));
   c.g.rotation.y=c.heading;
   c.blinkT-=dt; if(c.blinkT<=0){ c.blink=0.13; c.blinkT=rand(2.5,6); } c.blink-=dt;

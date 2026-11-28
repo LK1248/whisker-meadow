@@ -1356,6 +1356,7 @@ function reward(c,f,atWand){ if(atWand)W.stat.wandPounces=(W.stat.wandPounces||0
 
 /* ---------- carrying (vet-style two-hand hold) ---------- */
 const carryHands=[0,1].map(()=>{ const m=mesh(G.sph,0xffd8bd,{s:[0.2,0.08,0.17]}); m.visible=false; scene.add(m); return m; });
+const PICK_MS=1000, PICK_SHOW=200; // long press to pick a cat up (ms), and when its ring appears
 function startCarry(c){ $('#ring').hidden=true; if(c.state==='path'&&c.pathEnd==='home'&&!c.leaving&&!c.away){ c.path=null; c.pathEnd=null; c.outside=false; setState(c,'idle',1); if(W.runaway&&W.runaway.c===c)W.runaway=null; } if(c.away>0||c.outside||c.leaving||['greet','path','bye','hiding','boop'].includes(c.state))return; P.mode='carry'; P.cat=c; setState(c,'carried'); c.carried=true; c.purr=0; c.holdT=0;
   c.tol=c.s.aff>=75?9999:4+c.s.aff*0.12; /* love sets how long a cat puts up with being held */ Snd.meow(c.s.aff<40?0.9:1.3,0.4); handVis(); }
 function landGlide(c,dt){ if(!c.landTo)return; c.landK=Math.min(1,c.landK+dt/0.9); const k=c.landK*c.landK*(3-2*c.landK), p=c.g.position;
@@ -3046,8 +3047,8 @@ let bondT=0, famT=0, slowT=0, birdT=8;
 function update(dt){
   W.time+=dt;
   if(P.mode==='catPending'&&!P.moved&&(W.tool==='hand'||W.tool==='brush')&&!(tutLock()||{}).noCarry){ const e=performance.now()-P.t0, r=$('#ring');
-    if(e>130){ r.hidden=false; r.style.transform=`translate(${P.hx}px,${P.hy}px)`; r.style.setProperty('--p',clamp((e-130)/320,0,1)); }
-    if(e>450)startCarry(P.cat); }
+    if(e>PICK_SHOW){ r.hidden=false; r.style.transform=`translate(${P.hx}px,${P.hy}px)`; r.style.setProperty('--p',clamp((e-PICK_SHOW)/(PICK_MS-PICK_SHOW),0,1)); }
+    if(e>PICK_MS)startCarry(P.cat); }
   updateClose(dt);
   updatePetIdle(dt);
   if(W.tool!=='hand'&&P.mode==='stroke'&&S.cat&&S.len>=40&&performance.now()-S.last>260){ const c=S.cat; finishStroke(); beginStroke(c,performance.now()); }

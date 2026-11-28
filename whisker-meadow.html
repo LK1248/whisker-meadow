@@ -2053,7 +2053,7 @@ function skipLesson(){ rec('skip',recLesson()); PACE.res='skip'; if(firstAdopt()
 function updateFirstAdopt(dt){ const f=W.family, on=firstAdopt()&&f.cat&&['walking','greet','bye'].includes(f.state)&&!f.cat.outside;
   if(on){ if(cam.fa==null){ cam.fa=cam.want; leaveClose(false); tag.c=null; hideHint(); } if(!camUser()){ cam.focus=f.cat; cam.focusT=0.3; } cam.want=lerp(cam.want,Math.min(cam.fa,5.5),Math.min(1,dt*1.5)); }
   else if(cam.fa!=null){ cam.want=Math.max(cam.want,cam.fa); cam.fa=null; } }
-function tryFamily(){ if(firstAdopt()||tutQuiet()||tutAny()||cardUp()||cam.meet)return;
+function tryFamily(){ if(firstAdopt()||tutQuiet()||tutAny()||cardUp()||cam.meet||eventOn()||lessonBusy()||playerBusy()||petRecent()||!uiGapOk())return;
   const act=active().filter(c=>!c.carried); if(W.cats.length>=LV().cap)return;
   const ok=c=>c.age>=1&&c.breedCD<=0&&c.s.aff>=55&&c.s.aff>=45&&c.s.health>=60&&!c.fixed&&!c.litters&&!c.outside&&!c.leaving;
   for(const a of act)for(const b of act){ if(a.id>=b.id||a.sex===b.sex||related(a,b)||!ok(a)||!ok(b))continue; if(getBond(a,b)>=60&&Math.random()<0.35){ birth(a,b); return; } }
@@ -2061,6 +2061,7 @@ function tryFamily(){ if(firstAdopt()||tutQuiet()||tutAny()||cardUp()||cam.meet)
 function birth(a,b){
   const room=LV().cap-W.cats.length; const n=(room>=2&&Math.random()<0.35)?2:1; const mid=a.g.position.clone().add(b.g.position).multiplyScalar(0.5), ks=[];
   for(let i=0;i<n;i++){ const k=makeCat({coat:inherit(a.coat,b.coat),age:0.02,parents:[a.id,b.id],mother:(a.sex==='f'?a:b).id,origin:'born',x:mid.x+rand(-.4,.4),z:mid.z+rand(-.4,.4),s:{aff:55,full:85,fun:75,groom:50,health:85,clean:90}}); addBond(k,a,50); addBond(k,b,50); ks.push(k); }
+  rec('birth',`${a.name}+${b.name} -> ${ks.map(k=>k.name).join(',')} | ${holdWhy()}`);
   if(!famMoment(ks,a,b,mid))meet(ks[0],'born',[a,b],ks);
   a.breedCD=b.breedCD=200; a.litters=b.litters=1; a.fixed=b.fixed=true; setTimeout(()=>{ showIcon(a,'vet',2.5); showIcon(b,'vet',2.5); },3000); spawnFx('h',mid.clone().setY(.8),4,.4,0.4); Snd.chime(); W.stat.kittens+=n;
   unlock('first_kitten'); checkCollection(); hud();
@@ -2074,7 +2075,7 @@ function petRecent(){ if(['stroke','catPending','carry'].includes(P.mode))return
 function uiUp(){ return !$('#modal').hidden||!!cam.meet||!$('#meet').hidden||lessonOn()||!!tips.cur||!!curHint; }
 function uiGapOk(){ const up=uiUp(), now=performance.now()/1000; if(uiWas&&!up)uiOffT=now; uiWas=up; return !up&&now-uiOffT>=UI_GAP; } // nothing up, and the last one closed 4 s ago
 function playerBusy(){ if(W.time-(W.lastInput||-99)>=6)return false; return (W.tool!=='hand'&&W.tool!=='brush')||!!(S.cat&&S.cat.petT>0)||P.mode==='carry'||P.mode==='stroke'; }
-function eventOn(){ return !!(W.dropoff&&!W.dropoff.gift)||!!W.family||!!W.runaway||!!cam.meet||meetQ.length>0; }
+function eventOn(){ return !!(W.dropoff&&!W.dropoff.gift)||!!W.family||!!W.runaway||!!cam.meet||meetQ.length>0||!!FAM; }
 function calmTick(){ if(eventOn())W.lastEv=W.time; }
 // adaptive pacing: how fast the player picks things up sets how fast new things arrive
 const PACE={k:null,t0:0,res:null,end:-99};
@@ -2096,6 +2097,10 @@ function lessonBusy(){ return !!(bt.c||pl.a||br.c); }
 // any lesson at all: nothing else may start while this is true
 function tutAny(){ return !!(W.started&&(lessonOn()||tips.cur||shopForce()||wandForce()||fairForce()||firstAdopt()||(curHint&&HINT_HOLD.has(curHint.id)))); }
 function evBusy(){ return eventOn()||cardUp(); }
+// why events are being held right now (for the play log)
+function holdWhy(){ const r=[]; try{ const L=recLesson(); if(L!=='free')r.push('lesson='+L); if(cardUp())r.push('card'); if(cam.meet)r.push('meet'); if(meetQ.length)r.push('meetQ='+meetQ.length);
+  if(FAM)r.push('birthMoment'); if(W.family)r.push('family:'+W.family.state); if(W.dropoff)r.push('stray'); if(W.runaway)r.push('runaway'); if(playerBusy())r.push('playerBusy'); if(petRecent())r.push('petting');
+  if(!uiGapOk())r.push('uiGap'); if(W.paused)r.push('paused'); }catch(e){ r.push('err'); } return r.join(' ')||'none'; }
 function strayHold(){ return calmHold()||lessonBusy()||(!W.stat.brushTut&&LT()<900)||W.time<(W.stat.brushTutT||0)+40||!!(curHint&&HINT_HOLD.has(curHint.id)); }
 function strayGap(){ const f=W.cats.length/LV().cap; return f<0.5?rand(45,70):f<0.8?rand(75,110):rand(110,150); }
 function arriveStray(){
@@ -2113,10 +2118,15 @@ function checkCollection(){ W.stat.coatsMax=Math.max(W.stat.coatsMax||0,new Set(
 // meet sheet (pauses play, focuses the new cat, shows everyone at a glance)
 const meetQ=[]; let meetSaved=null;
 function coatNow(c){ if(!c||!c.core)return; ensureBurrs(c); updateScruff(c); updateSheen(c,0); updateFleas(c,0.05); }
-function meet(c,origin,parents,kits){ W.lastEv=W.time; if(origin==='stray'&&W.stat.brushTut&&!c.fleas&&(!W.stat.fleaStray||Math.random()<0.25)){ c.fleas=5+Math.floor(rand(0,4)); c.fleaCaught=true; c.s.groom=Math.min(c.s.groom,30); W.stat.fleaStray=1; } /* first stray after the brush lesson always brings fleas */ coatNow(c); if(kits)kits.forEach(coatNow); meetQ.push({c,origin,parents,kits}); if(!cam.meet&&!playerBusy()&&!cardUp()&&!lessonBusy()&&!tutAny()&&uiGapOk()&&!petRecent())nextMeet(); }
+function meet(c,origin,parents,kits){ W.lastEv=W.time; if(origin==='stray'&&W.stat.brushTut&&!c.fleas&&(!W.stat.fleaStray||Math.random()<0.25)){ c.fleas=5+Math.floor(rand(0,4)); c.fleaCaught=true; c.s.groom=Math.min(c.s.groom,30); W.stat.fleaStray=1; } /* first stray after the brush lesson always brings fleas */ coatNow(c); if(kits)kits.forEach(coatNow); meetQ.push({c,origin,parents,kits}); const now=!cam.meet&&!playerBusy()&&!cardUp()&&!lessonBusy()&&!tutAny()&&uiGapOk()&&!petRecent();
+  rec('meetQ',`${origin} ${(kits||[c]).map(k=>k.name).join(',')} ${now?'now':'held: '+holdWhy()}`);
+  if(!now&&origin==='born')for(const k of kits||[c]){ k.unmet=true; k.away=1e9; k.g.visible=false; } /* not seen until introduced */
+  if(now)nextMeet(); }
 function nextMeet(){
   const m=meetQ.shift();
   if(!m){ W.paused=false; cam.meet=null; $('#meet').hidden=true; if(meetSaved){ cam.want=meetSaved; meetSaved=null; } handVis(); return; }
+  for(const k of m.kits||[m.c])if(k.unmet){ k.unmet=false; k.away=0; k.g.visible=true; }
+  rec('meetShow',`${m.origin} ${(m.kits||[m.c]).map(k=>k.name).join(',')}`);
   W.paused=true; if(!meetSaved)meetSaved=cam.want; cam.meet=m.c; cam.want=4.4; tag.c=null; hideHintTemp=true;
   const kits=m.kits||[m.c]; $('#mName').textContent=kits.map(k=>k.name).join(' & ');
   { const fe=$('#mFam'), im=m.origin==='born'?famPhoto(m.parents.filter(p=>p.g.parent),kits):null; fe.hidden=!im; $('#meet').classList.toggle('fam',!!im); if(im)fe.querySelector('img').src=im; }
@@ -2737,9 +2747,9 @@ function comeHome(c){ const R=W.runaway, h=LV().half; clearTrail(); $('#missing'
   if(!back.length)back=[new V3(0,0,-h+0.6)]; back.push(new V3(rand(-1,1),0,-h+2)); walkPath(c,back,'home',1.0); }
 // ---- adoption ----
 let visitT=rand(60,90), famLogT=5;
-function famHold(){ return !uiGapOk()||petRecent()||cardUp()||!!cam.meet||meetQ.length>0||!!(W.dropoff&&!W.dropoff.gift)||!!W.runaway||!!fairForce()||!!tips.cur||W.time-(W.lastEv??-999)<20; }
+function famHold(){ return !!FAM||!uiGapOk()||petRecent()||cardUp()||!!cam.meet||meetQ.length>0||!!(W.dropoff&&!W.dropoff.gift)||!!W.runaway||!!fairForce()||!!tips.cur||W.time-(W.lastEv??-999)<20; }
 function famDue(){ return !W.family&&visitT<=0&&(W.night||0)<0.55&&(W.cats.some(readyHome)||W.homes.length>0); }
-function spawnFamily(){ const ready=W.cats.filter(readyHome); if(!ready.length)return; const h=LV().half; rec('family',ready.length?`arrive, ${ready.length} ready`:'arrive, none ready');
+function spawnFamily(){ const ready=W.cats.filter(readyHome); if(!ready.length)return; const h=LV().half; rec('family',`arrive, ${ready.length} ready | ${holdWhy()}`);
   const neat=ready.filter(c=>c.s.groom>=GROOM_HOME), want=ready.length&&!W.homes.length?pick(neat.length?neat:ready).trait:ready.length&&Math.random()<0.7?pick(ready).trait:pick(TRAITS); const n=Math.random()<0.5?2:3; const members=[];
   for(let i=0;i<n;i++){ const kid=i===2||(n===2&&i===1&&Math.random()<0.4); const m=personMesh({scale:kid?0.68:1}); m.g.visible=false; m.g.position.set(-3.6+i*0.3,0,-h-8.3); m.target=m.g.position.clone(); m.route=[]; m.heading=0; m.face=0; m.speed=0; m.phase=0; scene.add(m.g); members.push(m); }
   const car=carVisit(()=>{ members.forEach((m,i)=>{ m.g.visible=true; m.route=routeIn(h,i,n); }); });
@@ -3012,7 +3022,7 @@ if(/[?&]dev\b/.test(location.search)){ const d=document.createElement('div'); d.
     ['Max stats',()=>{ for(const c of W.cats)Object.assign(c.s,{aff:95,health:95,full:95,fun:95,groom:95,clean:95}); }],
     ['Skip 2 min',()=>{ W.time+=120; for(const c of W.cats)c.arrivedAt=(c.arrivedAt||0)-120; }],
     ['Family',()=>{ if(!W.family)spawnFamily(); }],['Stray',()=>{ startDropoff(); }],['Snap',()=>{ snapNow(); }],['Night/Day',()=>{ dayT=(dayT+DAYLEN/2)%DAYLEN; }],
-    ['Expand',()=>{ if(W.level<LEVELS.length-1){ W.stars=Math.max(W.stars||0,5); expand(); } }]];
+    ['Expand',()=>{ if(W.level<LEVELS.length-1){ W.stars=Math.max(W.stars||0,5); expand(); } }],['Save log',()=>{ rec('devSaveLog'); recDownload(); }]];
   for(const [t,f] of B){ const b=document.createElement('button'); b.textContent=t; b.style.cssText='padding:4px 8px;border-radius:8px;border:0;background:rgba(40,30,50,.75);color:#fff;text-align:left'; b.onclick=e=>{ e.stopPropagation(); f(); hud(); }; d.appendChild(b); }
   const x=document.createElement('button'); x.textContent='DEV ▾'; x.style.cssText='padding:4px 8px;border-radius:8px;border:0;background:#e0507a;color:#fff'; x.onclick=()=>{ for(const b of [...d.children].slice(1))b.hidden=!b.hidden; }; d.prepend(x);
   document.body.appendChild(d); }
@@ -3085,7 +3095,11 @@ canvas.addEventListener('pointerdown',e=>{ if(!W.started||W.paused)return; const
   rec('down',`${P.mode||'-'}${P.mode==='catPending'&&P.cat?':'+P.cat.name+'/'+(P.zone||''):''}${P.mode==='item'&&P.item?':'+P.item.kind:''} tool=${W.tool}${L&&P.mode==='none'?' BLOCKED':''}${P.lockPan?' LOCKPAN':''} ${recXY(e)}`); });
 addEventListener('pointerup',e=>{ if(!W.started||e.target!==canvas)return; rec('up',`${P.mode||'-'}${P.moved?' moved':''}${P.mode==='stroke'&&S.cat?' '+S.cat.name:''} ${Math.round(performance.now()-(P.t0||0))}ms`); },true);
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button,summary,.tool'); if(!b)return; rec('click',b.id||(b.dataset&&b.dataset.tool)||b.getAttribute('aria-label')||(b.textContent||'').trim().slice(0,24)); if(b.id==='hLog')recExport(b,false); if(b.id==='hLogShare')recExport(b,true); },true);
-function recText(){ recSave(); return 'Whisker Meadow play log  (wall s since session start | game time | event | detail)\n'+REC.L.map(r=>r.join('\t')).join('\n'); }
+function recSnap(){ try{ return ['--- snapshot at export ---','game time '+(W.time||0).toFixed(1)+' | stars '+(W.stars||0)+' | homes '+W.homes.length+' | pace '+(W.stat.pace||1).toFixed(2),
+    'lesson: '+recLesson()+' | held by: '+holdWhy()+' | meetQ: '+meetQ.map(m=>m.origin+':'+(m.kits||[m.c]).map(k=>k.name).join(',')).join(' ; '),
+    ...W.cats.map(c=>`cat ${c.name} ${c.origin||''} age=${(c.age||0).toFixed(2)} love=${Math.round(c.s.aff)} state=${c.state}${c.unmet?' UNMET':''}${c.away>0&&!c.unmet?' away':''}${c.g.visible?'':' hidden'}`)].join('\n'); }catch(e){ return 'snapshot failed: '+e; } }
+function recText(){ recSave(); return 'Whisker Meadow play log  (wall s since session start | game time | event | detail)\n'+REC.L.map(r=>r.join('\t')).join('\n')+'\n'+recSnap(); }
+function recDownload(){ const b=new Blob([recText()],{type:'text/plain'}), a=document.createElement('a'), d=new Date(); a.href=URL.createObjectURL(b); a.download=`whisker-meadow-log-${d.toISOString().slice(0,16).replace(/[:T]/g,'-')}.txt`; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); }
 async function recExport(b,share){ const t=recText();
   if(share&&navigator.share){ try{ await navigator.share({title:'Whisker Meadow play log',text:t}); b.textContent='✓'; return; }catch(e){} }
   try{ await navigator.clipboard.writeText(t); b.textContent='✓ Copied'; return; }catch(e){}
@@ -3306,6 +3320,6 @@ const musT={b:$('#bMusic')}; musT.home=musT.b.parentElement; musT.next=musT.b.ne
 $('#bPlay').onclick=()=>{ if(hasSave){ try{ loadGame(saved); }catch(e){ console.error(e); } } begin(); };
 $('#bNew').onclick=()=>{ try{ localStorage.removeItem(SAVE); localStorage.removeItem(SNAP_KEY); }catch(e){} SNAPS=[]; boardSync(true); begin(); };
 setInterval(saveGame,15000); addEventListener('pagehide',saveGame); document.addEventListener('visibilitychange',()=>{ if(document.hidden)saveGame(); });
-window.__wm={buttTap,setButtHead:(x,z,y)=>{ BUTT_HX=x; BUTT_HZ=z; BUTT_HY=y; },AW,cardQ,uiGapOk,petRecent,PACE,evGap,teachOk,LT,achPush,flopLook,i18nMiss:T.miss,LANG,tutAny,evBusy,addBond,forceEv:()=>{ strayT=0; visitT=0; runT=0; weather.t=0; tryFamily(); },Snd,pickAt,setButtAim:(y,z)=>{BUTT_AIM=[y,z];},dropCat,wandForce,runaway,setRunMeow:(a,b,c)=>{ RUN_MEOW0=a; RUN_PEAK=b; RUN_SWELL=c; },setMouseScare:v=>{MOUSE_SCARE=v;},setButtZoom:v=>{BUTT_ZOOM=v;},fairForce,camera,shopForce,getHint:()=>curHint,startCarry,tutLock,mixHex,catScreenH,playerBusy,calmHold,eventOn,coatNow,tolFast,rPhase,metroLearn,updateBeat,shopRefresh,openShop,tempoOf,tempoTol,strokeT,updateTempo,S,endPairTut,strayHold,endBrushTut,openShop,weather,tickAll:(dt)=>{ const t=performance.now()/1000; update(dt); for(const c of W.cats)animateCat(c,dt,t); updateWand(dt,t); updateLaser(t); updateFamilyMeshes(dt,t); updateFx(dt); },snapNow,snapTake,snapFrame,snapBlocked,snapRay,snapMoments,snapTick,openSnap,getSnaps:()=>SNAPS,strayGap,getStrayT:()=>strayT,setShot:(y,c,a)=>{ SHOT_YAW=y; SHOT_CAM=c; SHOT_AT=a; },firstBye,cars,pickForHome,HINTS,showReady,updateTag,lessonOn,TREES,fadeTrees,tips,showTip,FLEA_TIP,owls,boopOwl,owlTrees,ensureBurrs,updateScruff,dustPuff,updateFleas,laser,wand,openWall,openCard,boardSync,drawBoard,wallCards,get cardBoard(){return cardBoard;},animateCat,tutQuiet,lessonCat,steerAround,obstAround,moveToward,cam,makeHelper,owls,owlHoot,helpers,personMesh,petMove,S,mice,br,startBrushTut,pondFish,petReact,giftFood,updateSafetyNet,postcard,CARD_SCENES,burrCount,brushScrub,scruffiest,firstAdopt,slowNag,showSlow,floatHourglass,guidePick,toScreen,catScreenH,step:dt=>{ update(dt); updateCamera(dt); renderer.render(scene,camera); },focusClose,leaveClose,BREEDS,exoticCoat,makeCat,applyAge,arriveStray,scratchFx,pl,startPairTut,tips,bt,startBlinkTut,tag,intro,startIntro,endIntro,fairShot,returnFromShow,W,items,cam,cars,startRomp,setDay:v=>{dayT=v;},setCollar,openCollars,P,startDropoff,updateFamilyMeshes,helpers,birds,spawnFamily,runaway,readyHome,saveGame,loadGame,pickForHome,buildItem,boop,buttTap,tapWildlife,update,enterShow,openShop,snapshot,onStroke,startCarry,makeHelper,addItem,weather,setTool,arriveStray,birth,meet};
+window.__wm={birth,meetQ,holdWhy,recText,buttTap,setButtHead:(x,z,y)=>{ BUTT_HX=x; BUTT_HZ=z; BUTT_HY=y; },AW,cardQ,uiGapOk,petRecent,PACE,evGap,teachOk,LT,achPush,flopLook,i18nMiss:T.miss,LANG,tutAny,evBusy,addBond,forceEv:()=>{ strayT=0; visitT=0; runT=0; weather.t=0; tryFamily(); },Snd,pickAt,setButtAim:(y,z)=>{BUTT_AIM=[y,z];},dropCat,wandForce,runaway,setRunMeow:(a,b,c)=>{ RUN_MEOW0=a; RUN_PEAK=b; RUN_SWELL=c; },setMouseScare:v=>{MOUSE_SCARE=v;},setButtZoom:v=>{BUTT_ZOOM=v;},fairForce,camera,shopForce,getHint:()=>curHint,startCarry,tutLock,mixHex,catScreenH,playerBusy,calmHold,eventOn,coatNow,tolFast,rPhase,metroLearn,updateBeat,shopRefresh,openShop,tempoOf,tempoTol,strokeT,updateTempo,S,endPairTut,strayHold,endBrushTut,openShop,weather,tickAll:(dt)=>{ const t=performance.now()/1000; update(dt); for(const c of W.cats)animateCat(c,dt,t); updateWand(dt,t); updateLaser(t); updateFamilyMeshes(dt,t); updateFx(dt); },snapNow,snapTake,snapFrame,snapBlocked,snapRay,snapMoments,snapTick,openSnap,getSnaps:()=>SNAPS,strayGap,getStrayT:()=>strayT,setShot:(y,c,a)=>{ SHOT_YAW=y; SHOT_CAM=c; SHOT_AT=a; },firstBye,cars,pickForHome,HINTS,showReady,updateTag,lessonOn,TREES,fadeTrees,tips,showTip,FLEA_TIP,owls,boopOwl,owlTrees,ensureBurrs,updateScruff,dustPuff,updateFleas,laser,wand,openWall,openCard,boardSync,drawBoard,wallCards,get cardBoard(){return cardBoard;},animateCat,tutQuiet,lessonCat,steerAround,obstAround,moveToward,cam,makeHelper,owls,owlHoot,helpers,personMesh,petMove,S,mice,br,startBrushTut,pondFish,petReact,giftFood,updateSafetyNet,postcard,CARD_SCENES,burrCount,brushScrub,scruffiest,firstAdopt,slowNag,showSlow,floatHourglass,guidePick,toScreen,catScreenH,step:dt=>{ update(dt); updateCamera(dt); renderer.render(scene,camera); },focusClose,leaveClose,BREEDS,exoticCoat,makeCat,applyAge,arriveStray,scratchFx,pl,startPairTut,tips,bt,startBlinkTut,tag,intro,startIntro,endIntro,fairShot,returnFromShow,W,items,cam,cars,startRomp,setDay:v=>{dayT=v;},setCollar,openCollars,P,startDropoff,updateFamilyMeshes,helpers,birds,spawnFamily,runaway,readyHome,saveGame,loadGame,pickForHome,buildItem,boop,buttTap,tapWildlife,update,enterShow,openShop,snapshot,onStroke,startCarry,makeHelper,addItem,weather,setTool,arriveStray,birth,meet};
 })();
 </script>

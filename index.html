@@ -2536,7 +2536,7 @@ function hasKits(c){ return W.cats.some(k=>k!==c&&k.age<1&&k.parents&&k.parents.
 function readyHome(c){ return c.age>=1&&!hasKits(c)&&!c.forever&&c.away<=0&&!c.outside&&!c.carried&&!c.leaving&&c.s.aff>=50&&c.s.health>=55&&W.time-c.arrivedAt>=150; }
 function canBoop(c){ return !c.carried&&!c.outside&&!c.leaving&&c.away<=0&&(c.boopCD||0)<=0&&c.petT<=0&&['idle','walk','watch'].includes(c.state); }
 const FLEA_DRAIN=0.05, FLEA_FLOOR=40; // health lost per second with fleas, and the floor it stops at
-const BUTT_TAPS=8, BUTT_LOVE=5, BUTT_RESET=10; // taps to fill the ring, and the love it gives when full
+const BUTT_TAPS=8, BUTT_LOVE=1.2, BUTT_RINGS=5, BUTT_RESET=10; // 8 taps per small reward, 5 rewards per session // taps to fill the ring, and the love it gives when full
 const SH_D=0.95, BUTT_HOLD=2.5; // butt-tap pose holds this long after the last tap (s)
  // head shake length (s)
 const LICK_GAIN=0.15, LICKED_GAIN=0.12, LICKED_KIT=0.2, RAIN_GROOM=0.08, DRY_T=20;
@@ -2573,10 +2573,11 @@ function updateBoops(dt){ for(let i=W.boops.length-1;i>=0;i--){ const B=W.boops[
 function buttEnd(c){ return c.buttStart==null?-99:Math.max((c.buttAnimT??-99)+1,c.buttStart+2.2); }
 function buttTap(c){ if(c.away>0||c.carried||c.outside||c.leaving||['path','greet','bye'].includes(c.state))return; const s=c.s; Snd.pat(); tagFor(c,3); if(!(W.time<buttEnd(c)))c.buttStart=W.time; c.buttAnimT=W.time; c.petProg=0;
   if(!['flop','sleep','boop'].includes(c.state))setState(c,'pet'); c.petT=2.5;
-  if(c.buttLike){ if(W.time-(c.buttT??-99)>BUTT_RESET){ c.buttProg=0; c.buttDone=false; } c.buttT=W.time; c.purr=Math.max(c.purr,0.8); if(!c.buttKnown)floatWorld(c.g.position.clone().setY(1.3),'Loves butt taps!');
-    if(!c.buttDone){ const n=Math.round((c.buttProg||0)*BUTT_TAPS); Snd.step(n); /* one step up the scale per tap */
-      c.buttProg=Math.min(1,(n+1)/BUTT_TAPS); /* every tap counts the same, fast or slow */
-      if(c.buttProg>=1){ c.buttDone=true; c.buttFullT=W.time; s.aff=Math.min(100,s.aff+BUTT_LOVE); W.stat.butt++; spawnFx('h',c.g.position.clone().setY(.95),6,.35); c.joy=Math.max(c.joy||0,0.8); } } } /* once full: just purrs until 10 s without taps */
+  if(c.buttLike){ if(W.time-(c.buttT??-99)>BUTT_RESET){ c.buttProg=0; c.buttDone=false; c.buttRings=0; } c.buttT=W.time; c.purr=Math.max(c.purr,0.8); if(!c.buttKnown)floatWorld(c.g.position.clone().setY(1.3),'Loves butt taps!');
+    if(!c.buttDone){ const n=Math.round((c.buttProg||0)*BUTT_TAPS)+1; c.buttProg=Math.min(1,n/BUTT_TAPS); /* every tap counts the same, fast or slow */
+      if(c.buttProg>=1){ const r=c.buttRings||0; c.buttRings=r+1; c.buttFullT=W.time; c.buttProg=0; Snd.step(r); /* one step up the scale per fill */
+        s.aff=Math.min(100,s.aff+BUTT_LOVE); spawnFx('h',c.g.position.clone().setY(.95),2+r,.3);
+        if(c.buttRings>=BUTT_RINGS){ c.buttDone=true; W.stat.butt++; c.joy=Math.max(c.joy||0,0.8); } } } } /* once full: just purrs until 10 s without taps */
   else { c.flick=1; c.snap=0.3; s.aff=Math.max(0,s.aff-1.5); c.over+=0.8; showIcon(c,'angry',1.5); c.buttNo=(W.time-(c.buttNoT??-99)<5?(c.buttNo||0):0)+1; c.buttNoT=W.time; { const n=Math.min(4,c.buttAng=(W.time-(c.buttMeowT??-99)<5?(c.buttAng||0)+1:0)); c.buttMeowT=W.time; Snd.meow(0.92-0.045*n+rand(-0.04,0.04),0.55+0.11*n); } /* complains every tap, louder and lower if you keep going */ c.grumbleT=Math.max(c.grumbleT||0,W.time+2.5); /* one meow per sequence, no grumble on top */ if(!c.buttKnown)floatWorld(c.g.position.clone().setY(1.3),'Not a fan'); if(c.buttNo>=2){ c.buttNo=0; if(s.aff<50){ c.snap=0.4; c.bat=0.5; s.aff=Math.max(0,s.aff-3); handScratch(c); setTimeout(()=>{ walkAway(c,false); c.leaveT=1.2; },300); } else { walkAway(c,false); c.leaveT=1.2; } } /* low love: a scratch first */ }
   c.buttKnown=true; }
 function tapWildlife(e){

@@ -999,7 +999,7 @@ function uniqueName(){ const free=NAMES.filter(n=>!used.has(n)); const n=free.le
 function coatName(c){ if(BREEDS[c.base])return BREEDS[c.base].name; if(c.pattern==='calico')return 'Calico'; const b={orange:'Ginger',black:'Black',jet:'Black',grey:'Grey',cream:'Cream',white:'White',lilac:'Lilac',golden:'Golden'}[c.base];
   return b+({solid:'',tabby:' tabby',tuxedo:' tuxedo',socks:' socks'}[c.pattern]); }
 // a true black cat (jet) is always solid with gold or green eyes; a solid 'black' becomes jet, a patterned jet becomes 'black'
-function fixCoat(c){ if(c.base==='white'&&c.pattern!=='calico')c.pattern='solid'; if(c.base==='black'&&c.pattern==='solid')c.base='jet'; if(c.base==='jet'&&c.pattern!=='solid')c.base='black'; if(c.base==='jet'&&c.eye===0x6ec3f0)c.eye=pick([0xf2b632,0x8fd14f,0xd9a441]); return c; }
+function fixCoat(c){ if(c.base==='white'&&c.pattern!=='calico')c.pattern='solid'; if(c.base==='black'&&c.pattern==='solid')c.base='jet'; if(c.base==='jet'&&c.pattern!=='solid')c.base='black'; if(c.base==='jet')c.eye=0x8fd14f; /* black cats have green eyes */ return c; }
 function randomCoat(){ let base=Math.random()<0.05?pick(['lilac','golden']):pick(['orange','black','grey','cream','white','jet']); let pattern=base==='jet'?'solid':pick(PATTERNS); return fixCoat({base,pattern,eye:pick(EYES)}); }
 let catId=0;
 function makeCat(o){

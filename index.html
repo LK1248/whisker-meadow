@@ -87,7 +87,7 @@ body.shopLock:not(.shopOpen)::after,body.wandLock::after{opacity:1}#intro.slow{t
 #pips{position:fixed;left:50%;top:16%;transform:translateX(-50%);display:flex;gap:14px;z-index:6;pointer-events:none}
 #pips>svg{width:38px;height:38px;transition:transform .3s}
 #pips>svg path{fill:rgba(255,255,255,.3);stroke:#fff;stroke-width:2;transition:fill .3s}
-#pips>svg.on{transform:scale(1.25)}#pips>svg.on path{fill:#ff6f99}#pips>svg.big{width:54px;height:54px;min-height:0;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;transition:none;transform-origin:50% 55%;overflow:visible}#pips>svg.big path{stroke-width:1.6}#demo{position:fixed;inset:0;pointer-events:none;z-index:6;transition:opacity .8s}#demo .dp{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));width:min(300px,46vw);aspect-ratio:4/3;border-radius:22px;overflow:hidden;background:radial-gradient(120% 95% at 50% 18%,#fffdf8 0%,#f7ead8 70%,#efdcc2 100%);box-shadow:0 10px 26px rgba(30,20,45,.38),inset 0 0 0 3px rgba(255,255,255,.7)}#demo .bad{right:calc(50% + 5px)}#demo .good{left:calc(50% + 5px)}#demo .dp canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#demo .badge{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:2}#demo .good .badge{background:#5fb35a}#demo .bad .badge{background:#e2574c}#demo .badge svg{width:20px;height:20px}#demo .ov{position:absolute;inset:0;opacity:0;z-index:1}#demo .ov svg{width:100%;height:100%;display:block}#demo .veil{position:absolute;inset:0;opacity:0;z-index:1;background:radial-gradient(120% 95% at 50% 18%,#fffdf8 0%,#f7ead8 70%,#efdcc2 100%)}body.demoOn #pips{top:calc(76px + min(300px,46vw)*.75 + env(safe-area-inset-top,0px))}
+#pips>svg.on{transform:scale(1.25)}#pips>svg.on path{fill:#ff6f99}#pips>svg.big{width:54px;height:54px;min-height:0;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;transition:none;transform-origin:50% 55%;overflow:visible}#pips>svg.big path{stroke-width:1.6}#demo{position:fixed;inset:0;pointer-events:none;z-index:6;transition:opacity .8s}#demo .dp{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));width:min(300px,46vw);aspect-ratio:4/3;border-radius:22px;overflow:hidden;background:radial-gradient(120% 95% at 50% 18%,#fffdf8 0%,#f7ead8 70%,#efdcc2 100%);box-shadow:0 10px 26px rgba(30,20,45,.38),inset 0 0 0 3px rgba(255,255,255,.7)}#demo .bad{right:calc(50% + 5px)}#demo .good{left:calc(50% + 5px)}#demo .dp canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#demo .ov{position:absolute;inset:0;opacity:0;z-index:1}#demo .ov.fl{transform-origin:50% 50%;filter:drop-shadow(0 3px 5px rgba(0,0,0,.28))}#demo .ov svg{width:100%;height:100%;display:block}#demo .veil{position:absolute;inset:0;opacity:0;z-index:1;background:radial-gradient(120% 95% at 50% 18%,#fffdf8 0%,#f7ead8 70%,#efdcc2 100%)}body.demoOn #pips{top:calc(76px + min(300px,46vw)*.75 + env(safe-area-inset-top,0px))}
 #ghost.tap{width:58px;height:58px;opacity:.6}
 #pips .eq{background:rgba(255,250,242,.92);border-radius:22px;padding:6px 14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 #pips .eq svg{width:150px;height:46px}
@@ -3160,8 +3160,7 @@ if(hasSave){ $('#bPlay').textContent='Continue'; $('#bNew').hidden=false; }
 // first-time intro: spotlight one friendly cat, a ghost hand shows the slow stroke, three hearts fill as the player does it
 
 // first petting lesson: two wordless 3D stories above the cat (rushed = left, gentle = right)
-const DEMO_OK='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const DEMO_NO='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg>';
+const DEMO_CK='<svg viewBox="0 0 100 75"><path d="M27 39L44 56L75 19" stroke="#4fae4a" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".95"/></svg>';
 const DEMO_X='<svg viewBox="0 0 100 75"><path d="M28 12L72 63M72 12L28 63" stroke="#e2574c" stroke-width="10" stroke-linecap="round" fill="none" opacity=".92"/></svg>';
 const DEMO_SCR='<svg viewBox="0 0 100 75"><g stroke="#d81e3a" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M44 10 L62 34"/><path d="M50 7 L68 31"/><path d="M56 5 L74 28"/></g></svg>';
 const DM={ren:null,cards:[],shadowTex:null};
@@ -3174,28 +3173,50 @@ function demoHand(){ const g=new THREE.Group(), sk=M(0xe9b08a), sk2=M(0xf2cdb8),
     f.j=j; g.fingers.push(f); });
   const th=new THREE.Group(); th.position.set(0.105,0.012,-0.05); th.rotation.set(0,0.75,0); g.add(th); add(th,G.sph,sk,[0,0,0.05],[0.032,0.03,0.07]); g.thumb=th;
   const arm=new THREE.Group(); arm.position.set(0,0.03,-0.13); g.add(arm); g.arm=arm;
-  add(arm,G.cyl,sk,[0,0,-0.07],[0.07,0.16,0.06],[Math.PI/2,0,0]); add(arm,G.cyl,cuff,[0,0,-0.16],[0.088,0.05,0.078],[Math.PI/2,0,0]); add(arm,G.cyl,sl,[0,0,-0.95],[0.09,1.6,0.08],[Math.PI/2,0,0]);
-  g.scale.setScalar(1.3); g.traverse(o=>{ if(o.isMesh)o.castShadow=false; }); return g; }
+  add(arm,G.cyl,sk,[0,0,-0.07],[0.07,0.16,0.06],[Math.PI/2,0,0]); add(arm,G.cyl,cuff,[0,0,-0.16],[0.088,0.05,0.078],[Math.PI/2,0,0]); add(arm,G.cyl,sl,[0,0,-0.95],[0.078,1.6,0.07],[Math.PI/2,0,0]);
+  g.scale.setScalar(1.45); return g; }
 function demoCatMesh(src){ const k={coat:src.coat,age:1}; buildCatMesh(k); k.icon.visible=false; k.glow.material=k.glow.material.clone(); k.glow.material.opacity=0; k.g.remove(k.glow);
   k.len=k.bodyM.scale.z/0.58; k.head0=k.head.position.clone(); k.leg0=k.legs.map(L=>L.position.clone()); k.legS=k.legs.map(L=>L.scale.y); return k; }
 function demoShadow(){ if(!DM.shadowTex){ const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d'), gr=x.createRadialGradient(32,32,2,32,32,31); gr.addColorStop(0,'rgba(90,60,40,.42)'); gr.addColorStop(1,'rgba(90,60,40,0)'); x.fillStyle=gr; x.fillRect(0,0,64,64); DM.shadowTex=new THREE.CanvasTexture(c); }
   const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:DM.shadowTex,transparent:true,depthWrite:false})); m.rotation.x=-Math.PI/2; m.position.y=0.005; m.scale.set(1.25,1.9,1); return m; }
-function demoScene(kind,src){ const sc=new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff4e6,0xb08d6a,0.5)); const d=new THREE.DirectionalLight(0xffe2bd,0.8); d.position.set(2.6,4,2.4); sc.add(d);
+function demoScene(kind,src){ const sc=new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfffaf0,0x9c7b5c,0.5)); const d=new THREE.DirectionalLight(0xfff0d6,0.85); d.position.set(0.4,4.2,2.6); sc.add(d); sc.add(d.target);
+  d.castShadow=true; d.shadow.mapSize.set(1024,1024); d.shadow.bias=-0.0015; d.shadow.normalBias=0.012; d.shadow.radius=3; { const c=d.shadow.camera; c.left=-1.6; c.right=1.6; c.top=1.6; c.bottom=-1.6; c.near=0.5; c.far=9; }
+  { const gnd=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.ShadowMaterial({opacity:0.16})); gnd.rotation.x=-Math.PI/2; gnd.receiveShadow=true; sc.add(gnd); }
   const k=demoCatMesh(src); sc.add(k.g); const sh=demoShadow(); sc.add(sh); const h=demoHand(); k.core.add(h);
+  h.traverse(o=>{ if(o.isMesh)o.castShadow=true; });
   const cam=new THREE.PerspectiveCamera(33,4/3,0.1,50); cam.position.set(2.75,1.55,1.05); cam.lookAt(0,0.42,-0.06);
   return {kind,sc,k,h,sh,cam,t:0,fx:[],fxT:0,purr:null}; }
 // the cat's top surface (core space): body and head ellipsoids blended, so the hand follows head, neck and back
 function demoTop(k,z){ const rz=0.58*k.len, bz=clamp(z/rz,-1,1), yb=0.33*Math.sqrt(Math.max(0,1-bz*bz)), hz=(z-k.head0.z)/0.27, yh=Math.abs(hz)<1?k.head0.y+0.27*Math.sqrt(1-hz*hz):-1, kk=0.07, hh=clamp(0.5+0.5*(yh-yb)/kk,0,1); return lerp(yb,yh,hh)+kk*hh*(1-hh); }
 const DV=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()], DMx=new THREE.Matrix4();
-function demoPlaceHand(D,pos,up,fwd,curl){ const h=D.h, u=DV[0].copy(up).normalize(), f=DV[1].copy(fwd).addScaledVector(u,-fwd.dot(u)).normalize(), r=DV[2].crossVectors(u,f);
-  DMx.makeBasis(r,u,f); h.quaternion.setFromRotationMatrix(DMx); h.position.copy(pos); for(const fg of h.fingers){ fg.rotation.x=curl; fg.j.rotation.x=curl*0.9; } h.thumb.rotation.x=curl*0.6;
+function demoPlaceHand(D,pos,up,fwd,curl,w=1){ const h=D.h, u=DV[0].copy(up).normalize(), f=DV[1].copy(fwd).addScaledVector(u,-fwd.dot(u)).normalize(), r=DV[2].crossVectors(u,f);
+  DMx.makeBasis(r,u,f); h.quaternion.setFromRotationMatrix(DMx); h.position.copy(pos); for(const fg of h.fingers){ fg.rotation.x=curl; fg.j.rotation.x=curl*0.9; fg.position.y=0.012; } h.thumb.rotation.x=curl*0.6; h.thumb.position.y=0.012;
+  if(w>0)demoConform(D,w,curl);
   /* the wrist bends: the forearm always reaches back toward the person's shoulder, whatever the palm is doing */
   D.k.core.updateMatrixWorld(true); const d=D.k.core.worldToLocal(DV[3].copy(DSH)).sub(pos).normalize().applyQuaternion(DQ.copy(h.quaternion).invert()); h.arm.quaternion.setFromUnitVectors(DZ,d); }
 const DSH=new THREE.Vector3(1.15,1.85,-0.45) /* world space, up and toward the viewer */, DZ=new THREE.Vector3(0,0,-1), DQ=new THREE.Quaternion();
+// the cat's outer surface as two ellipsoids (body, head) in core space; distance along a ray to the first one it hits
+function demoRay(k,o,d){ let best=Infinity; const E=[[DE0.set(0,0,0),DE1.set(0.372,0.342,0.58*k.len+0.01)],[DE2.copy(k.head.position),DE3.set(0.3,0.27,0.27)]];
+  for(const [c,R] of E){ const ox=(o.x-c.x)/R.x, oy=(o.y-c.y)/R.y, oz=(o.z-c.z)/R.z, dx=d.x/R.x, dy=d.y/R.y, dz=d.z/R.z, a=dx*dx+dy*dy+dz*dz, b=2*(ox*dx+oy*dy+oz*dz), cc=ox*ox+oy*oy+oz*oz-1, q=b*b-4*a*cc;
+    if(q>=0){ const t=(-b-Math.sqrt(q))/(2*a); if(t>0&&t<best)best=t; } } return best; }
+const DE0=new THREE.Vector3(),DE1=new THREE.Vector3(),DE2=new THREE.Vector3(),DE3=new THREE.Vector3(),DRo=new THREE.Vector3(),DRd=new THREE.Vector3(),DMi=new THREE.Matrix4();
+// height of the fur under hand-local (x,z), in hand-local units (null when the ray misses the cat)
+function demoSurfY(D,x,z){ const h=D.h; DRo.set(x,0.6,z).applyMatrix4(h.matrix); DRd.set(0,-1,0).transformDirection(h.matrix); const t=demoRay(D.k,DRo,DRd); if(!isFinite(t))return null;
+  return DRo.addScaledVector(DRd,t).applyMatrix4(DMi).y; }
+// lay each finger onto the fur: the base drops to the surface beside the palm (outer fingers wrap down the flanks), and
+// both joints bend so the pads follow the curve under them; the thumb tucks against the side. w blends in from the pose
+function demoConform(D,w,curl){ const h=D.h; h.updateMatrix(); DMi.copy(h.matrix).invert(); const rf=0.027;
+  for(const fg of h.fingers){ const x=fg.position.x, z0=fg.position.z, L1=fg.j.position.z, L2=L1*0.85, y0=demoSurfY(D,x,z0); if(y0===null)continue;
+    const by=0.012+clamp(y0+rf-0.012,-0.14,0.03), y1=demoSurfY(D,x,z0+L1), y2=demoSurfY(D,x,z0+L1+L2);
+    const a1=y1===null?curl+0.5:clamp(Math.atan2(by-(y1+rf),L1),-0.5,1.5), j1=by-Math.sin(a1)*L1, a2=y2===null?a1+0.5:clamp(Math.atan2(j1-(y2+rf),L2),-0.5,1.7);
+    fg.position.y=lerp(0.012,by,w); fg.rotation.x=lerp(curl,a1,w); fg.j.rotation.x=lerp(curl*0.9,clamp(a2-a1,-0.3,1.3),w); }
+  const th=h.thumb, ty=demoSurfY(D,0.13,-0.02); if(ty!==null){ th.position.y=lerp(0.012,0.012+clamp(ty+0.03-0.012,-0.12,0.02),w); th.rotation.x=lerp(curl*0.6,clamp(-(ty-0.012)*6,0,1.0),w); } }
 // stroke along the back: u 0 = top of the head, 1 = base of the tail; lift raises the hand off the fur
-function demoStrokeAt(D,u,lift,press){ const k=D.k, z0=k.head0.z+0.05, z1=-0.42*k.len, z=lerp(z0,z1,u), y=demoTop(k,z), e=0.01, dy=0.6*clamp((demoTop(k,z-e)-demoTop(k,z+e))/(2*e),-1.6,1.6);
-  const up=DV[3].set(0,1,dy).normalize(), pos=new THREE.Vector3(0.02,y,z).addScaledVector(up,0.062+lift-press);
-  demoPlaceHand(D,pos,up,new THREE.Vector3(0,dy,-1),0.32+press*2-lift*0.4); }
+function demoH(k,x,z){ const t=demoRay(k,DRo.set(x,2,z),DRd.set(0,-1,0)); return isFinite(t)?2-t:0; }
+function demoStrokeAt(D,u,lift,press){ const k=D.k, z0=k.head0.z+0.05, z1=-0.42*k.len, z=lerp(z0,z1,u), x=0.1, y=demoH(k,x,z), e=0.012,
+    dz=0.6*clamp((demoH(k,x,z-e)-demoH(k,x,z+e))/(2*e),-1.6,1.6), dx=clamp((demoH(k,x-e,z)-demoH(k,x+e,z))/(2*e),-1.2,1.2);
+  const up=DV[3].set(dx,1,dz).normalize(), pos=new THREE.Vector3(x,y,z).addScaledVector(up,0.07+lift-press);
+  demoPlaceHand(D,pos,up,new THREE.Vector3(0.5,dz,-1),0.32+press*2-lift*0.4,clamp(1-lift/0.07,0,1)); }
 function demoTail(k,t,curl,lash,sway){ let p=new THREE.Vector3(), pitch=-0.35, yaw=0; for(let i=0;i<k.tail.length;i++){ pitch+=curl; yaw=Math.sin(t*(lash?15:1.3)-i*0.45)*(lash?0.28:0.06)*(i/8)+(sway||0)*i/8;
   const cp=Math.cos(pitch); p.add(new THREE.Vector3(Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp).multiplyScalar(0.07)); k.tail[i].position.copy(p); } }
 function demoReset(D){ const k=D.k; k.g.position.set(0,0,0); k.g.rotation.set(0,0,0); k.g.visible=true; k.core.position.set(0,0.46,0); k.core.rotation.set(0,0,0); k.core.scale.setScalar(1);
@@ -3204,6 +3225,7 @@ function demoReset(D){ const k=D.k; k.g.position.set(0,0,0); k.g.rotation.set(0,
 function demoHeart(D,pos){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:iconTexture('h'),transparent:true,depthWrite:false})); sp.position.copy(pos); sp.scale.setScalar(0.16); D.sc.add(sp); D.fx.push({sp,life:1.6,vx:rand(-0.12,0.12)}); }
 function demoFx(D,dt){ for(let i=D.fx.length-1;i>=0;i--){ const f=D.fx[i]; f.life-=dt; f.sp.position.y+=dt*0.42; f.sp.position.x+=f.vx*dt; f.sp.material.opacity=clamp(f.life/1.6*1.6,0,1); f.sp.scale.setScalar(0.16+0.06*(1-f.life/1.6)); if(f.life<=0){ D.sc.remove(f.sp); f.sp.material.dispose(); D.fx.splice(i,1); } } }
 const DG_T=14.5, DB_T=6.4;
+function demoFlash(t,t0){ const x=t-t0; return x<0||x>1.15?0:x<0.12?x/0.12:x<0.85?1:1-(x-0.85)/0.3; }
 function demoGood(D,dt){ const k=D.k, t=D.t=(D.t+dt)%DG_T; demoReset(D);
   // 0.6-8.1 s: three slow strokes, 1.9 s on the fur and 0.6 s back through the air
   const roll=dSeg(t,8.3,9.4)*(1-dSeg(t,13.2,14.2)), calm=dSeg(t,1,6);
@@ -3219,12 +3241,13 @@ function demoGood(D,dt){ const k=D.k, t=D.t=(D.t+dt)%DG_T; demoReset(D);
     const st=0.5-0.5*Math.cos(t*2.1); k.legs.forEach((L,i)=>{ const f=i<2; L.rotation.x=lerp(0,f?-1.0-0.35*st:0.95+0.3*st,roll); L.position.z=k.leg0[i].z+(f?0.08:-0.06)*roll; });
     k.eyes.forEach(e=>e.scale.y=lerp(0.32,0.18,roll)); demoTail(k,t,0.03,false,0.4*roll); D.sh.scale.set(lerp(1.25,1.6,roll),1.9,1); D.sh.position.x=-0.12*roll;
     const rub=dSeg(t,9.6,10.1)*(1-dSeg(t,12.6,13.1)), a=t*4.2, hp=new THREE.Vector3(0.02+0.05*Math.cos(a),-0.385-0.6*(1-rub),0.02+0.1*Math.sin(a*0.5)+0.05*Math.sin(a));
-    demoPlaceHand(D,hp,new THREE.Vector3(0,-1,0),new THREE.Vector3(0.2,0,1),0.28);
+    demoPlaceHand(D,hp,new THREE.Vector3(0,-1,0),new THREE.Vector3(0.2,0,1),0.28,rub);
     D.fxT-=dt; if(rub>0.6&&D.fxT<=0){ D.fxT=0.42; demoHeart(D,k.core.localToWorld(new THREE.Vector3(0,-0.3,0.05))); }
     k.core.scale.setScalar(1+0.008*Math.sin(t*22)); }
   // purr bubble over the head while it relaxes
   if(!D.purr){ D.purr=new THREE.Sprite(new THREE.SpriteMaterial({map:iconTexture('purr'),transparent:true,depthWrite:false})); D.purr.scale.setScalar(0.38); D.sc.add(D.purr); }
   const po=dSeg(t,3,3.6)*(1-dSeg(t,12.8,13.4)); D.purr.material.opacity=po; D.purr.visible=po>0.01; D.purr.position.set(0.1,1.42+0.03*Math.sin(t*3)-0.25*roll,0.55-0.3*roll);
+  D.x=Math.max(demoFlash(t,2.9),demoFlash(t,6.4),demoFlash(t,11.3));
   demoFx(D,dt); D.veil=dSeg(t,DG_T-0.6,DG_T)+(1-dSeg(t,0,0.4)); }
 function demoBad(D,dt){ const k=D.k, t=D.t=(D.t+dt)%DB_T; demoReset(D); D.x=0; D.scr=0;
   const ang=dSeg(t,0.9,2.0), swipe=t>=3.0&&t<3.5, run=dSeg(t,3.5,4.8);
@@ -3239,13 +3262,13 @@ function demoBad(D,dt){ const k=D.k, t=D.t=(D.t+dt)%DB_T; demoReset(D); D.x=0; D
   if(run>0){ k.g.rotation.y=-1.7*dSeg(t,3.5,3.9); const go=Math.max(0,t-3.8)*3.4; k.g.position.set(-Math.sin(1.7)*go,0.06*Math.abs(Math.sin(t*16))*(go>0?1:0),-Math.cos(1.7)*go*0.3);
     if(go>0)k.legs.forEach((L,i)=>{ L.rotation.x=Math.sin(t*17+(i<2?0:Math.PI)+(i%2)*0.5)*0.9; }); D.sh.position.copy(k.g.position).setY(0.005); D.sh.rotation.z=-1.7*dSeg(t,3.5,3.9); D.sh.material.opacity=1-dSeg(t,4.3,4.9); }
   else D.sh.rotation.z=0;
-  { const xp=t-4.0; D.x=xp<0?0:xp<0.25?xp/0.25:xp<1.8?(Math.floor(xp/0.3)%2?0.35:1):Math.max(0,1-(xp-1.8)/0.3); }
+  D.x=demoFlash(t,3.05);
   D.veil=dSeg(t,DB_T-0.45,DB_T)+(1-dSeg(t,0,0.35)); }
 function demoShow(){ const d=$('#demo'), src=intro.c||W.cats[0]; if(!src)return;
-  d.innerHTML=`<div class="dp bad"><canvas></canvas><div class="ov scr">${DEMO_SCR}</div><div class="ov bx">${DEMO_X}</div><div class="veil"></div><div class="badge">${DEMO_NO}</div></div>`
-    +`<div class="dp good"><canvas></canvas><div class="veil"></div><div class="badge">${DEMO_OK}</div></div>`;
+  d.innerHTML=`<div class="dp bad"><canvas></canvas><div class="ov scr">${DEMO_SCR}</div><div class="veil"></div><div class="ov fl bx">${DEMO_X}</div></div>`
+    +`<div class="dp good"><canvas></canvas><div class="veil"></div><div class="ov fl ck">${DEMO_CK}</div></div>`;
   d.style.opacity=0; d.hidden=false; document.body.classList.add('demoOn');
-  try{ if(!DM.ren){ DM.ren=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); DM.ren.setClearColor(0x000000,0); }
+  try{ if(!DM.ren){ DM.ren=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); DM.ren.setClearColor(0x000000,0); DM.ren.shadowMap.enabled=true; DM.ren.shadowMap.type=THREE.PCFSoftShadowMap; }
     DM.cards=[['bad',demoBad],['good',demoGood]].map(([kd,fn])=>{ const el=d.querySelector('.'+kd), D=demoScene(kd,src); D.fn=fn; D.el=el; D.cv=el.querySelector('canvas'); D.ctx=D.cv.getContext('2d'); return D; });
   }catch(e){ DM.cards=[]; } }
 function demoHide(){ const d=$('#demo'); d.hidden=true; d.innerHTML=''; document.body.classList.remove('demoOn');
@@ -3255,7 +3278,8 @@ function demoTick(dt){ if(!DM.ren||!DM.cards.length||$('#demo').hidden)return; c
     if(D.cv.width!==w||D.cv.height!==h){ D.cv.width=w; D.cv.height=h; } const sz=DM.ren.getSize(new THREE.Vector2()); if(sz.x!==w||sz.y!==h)DM.ren.setSize(w,h,false);
     D.cam.aspect=w/h; D.cam.updateProjectionMatrix(); DM.ren.render(D.sc,D.cam); D.ctx.clearRect(0,0,w,h); D.ctx.drawImage(DM.ren.domElement,0,0);
     const v=D.el.querySelector('.veil'); if(v)v.style.opacity=clamp(D.veil||0,0,1).toFixed(2);
-    if(D.kind==='bad'){ D.el.querySelector('.bx').style.opacity=(D.x||0).toFixed(2); D.el.querySelector('.scr').style.opacity=(D.scr||0).toFixed(2); } } }
+    const ov=D.el.querySelector(D.kind==='bad'?'.bx':'.ck'), x=D.x||0; if(ov){ ov.style.opacity=x.toFixed(2); ov.style.transform=`scale(${(0.7+0.3*Math.min(1,x*1.6)+0.06*Math.sin(Math.min(1,x)*Math.PI)).toFixed(3)})`; }
+    if(D.kind==='bad')D.el.querySelector('.scr').style.opacity=(D.scr||0).toFixed(2); } }
 const intro={c:null,t:0,g0:0};
 const PIP='<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
 function startIntro(){ if(bt.c||pl.a)return; const c=W.cats.find(k=>k.name==='Mochi'&&k.away<=0&&!k.outside)||active().slice().sort((a,b)=>b.s.aff-a.s.aff)[0]; if(!c)return;

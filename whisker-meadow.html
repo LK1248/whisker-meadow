@@ -3279,12 +3279,11 @@ const DB_ON=0.44, DB_BK=0.2, DB_PER=DB_ON+DB_BK, DB_T=6.4;
 function demoFlash(t,t0){ const x=t-t0; return x<0||x>1.15?0:x<0.12?x/0.12:x<0.85?1:1-(x-0.85)/0.3; }
 // progress bar state: fill follows the hand on the fur, holds full and flashes at the end of a stroke, then resets
 function demoBar(D,onT,bkT,ph,u){ if(ph<onT){ D.prog=u; D.pa=1; D.pk=0; } else { const r=(ph-onT)/bkT; D.prog=1; D.pk=Math.max(0,1-r*2); D.pa=r<0.6?1:1-(r-0.6)/0.4; } }
-function demoGood(D,dt){ const k=D.k, t=D.t=(D.t+dt)%DG_T; demoReset(D); D.pa=0; D.pk=0;
+function demoGood(D,dt){ const k=D.k, t=D.t=D.t+dt; /* no loop: keeps stroking */ demoReset(D); D.pa=0; D.pk=0;
   // three slow strokes from the head all the way to the rump, then back through the air
   const R0=DG_R0, roll=dSeg(t,R0,R0+1.1)*(1-dSeg(t,R0+4.9,R0+5.9)), calm=dSeg(t,1,7);
-  if(t<DG_T){ const tt=t-DG_S0, ph=tt<0?-1:(tt%DG_PER), n=Math.floor(Math.max(0,tt)/DG_PER);
+  if(true){ const tt=t-DG_S0, ph=tt<0?-1:(tt%DG_PER);
     if(tt<0){ demoStrokeAt(D,0,0.5*(1-dSeg(t,0,DG_S0))+0.06,0); }
-    else if(n>=3){ demoStrokeAt(D,1,0.12+0.45*dSeg(t,R0,R0+0.7),0); } /* lift away, then the loop restarts */
     else if(ph<DG_ON){ const q=ph/DG_ON, u=dS(q)*0.85+q*0.15, press=0.022*Math.sin(Math.PI*q); demoStrokeAt(D,u,Math.max(0,0.05-ph*0.2),press); demoBar(D,DG_ON,DG_BK,ph,u);
       k.head.rotation.x=-0.28*Math.max(0,1-u*3)*(0.6+0.4*calm); k.core.position.y+=0.018*Math.sin(Math.PI*u); }
     else { const r=(ph-DG_ON)/DG_BK; demoReturn(D,dS(r),0.2,0.05,0); demoBar(D,DG_ON,DG_BK,ph,1); }
@@ -3303,9 +3302,9 @@ function demoGood(D,dt){ const k=D.k, t=D.t=(D.t+dt)%DG_T; demoReset(D); D.pa=0;
     k.core.scale.setScalar(1+0.008*Math.sin(t*22)); }
   // purr bubble over the head while it relaxes
   if(!D.purr){ D.purr=new THREE.Sprite(new THREE.SpriteMaterial({map:iconTexture('purr'),transparent:true,depthWrite:false})); D.purr.scale.set(-0.38,0.38,1); /* the card is mirrored; keep the note the right way round */ D.sc.add(D.purr); }
-  const po=dSeg(t,3,3.6)*(1-dSeg(t,R0+4.5,R0+5.1)); D.purr.material.opacity=po; D.purr.visible=po>0.01; D.purr.position.set(0.1,1.42+0.03*Math.sin(t*3)-0.25*roll,0.55-0.3*roll);
-  D.x=Math.max(demoFlash(t,DG_S0+DG_ON+0.1),demoFlash(t,DG_S0+2*DG_PER+DG_ON+0.1));
-  demoFx(D,dt); D.veil=dSeg(t,DG_T-0.6,DG_T)+(1-dSeg(t,0,0.4)); }
+  const po=dSeg(t,3,3.6); D.purr.material.opacity=po; D.purr.visible=po>0.01; D.purr.position.set(0.1,1.42+0.03*Math.sin(t*3)-0.25*roll,0.55-0.3*roll);
+  D.x=t<DG_S0?0:demoFlash(DG_S0+(t-DG_S0)%(2*DG_PER),DG_S0+DG_ON+0.1); /* a check after every other stroke */
+  demoFx(D,dt); D.veil=1-dSeg(t,0,0.4); }
 function demoBad(D,dt){ const k=D.k, t=D.t=(D.t+dt)%DB_T; demoReset(D); D.x=0; D.scr=0; D.pa=0; D.pk=0;
   const ang=dSeg(t,0.9,2.0), swipe=t>=3.0&&t<3.5, run=dSeg(t,3.5,4.8);
   k.core.position.y=0.46-0.05*ang*(1-run); k.ears.forEach((e,i)=>{ const sx=i?1:-1; e.rotation.z=sx*(0.35+0.95*ang)*(1-run*0.5); e.rotation.x=0.55*ang; });

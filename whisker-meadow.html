@@ -74,7 +74,7 @@ body.shopLock:not(.shopOpen)::after,body.wandLock::after{opacity:1}#intro.slow{t
 #pips{position:fixed;left:50%;top:16%;transform:translateX(-50%);display:flex;gap:14px;z-index:6;pointer-events:none}
 #pips>svg{width:38px;height:38px;transition:transform .3s}
 #pips>svg path{fill:rgba(255,255,255,.3);stroke:#fff;stroke-width:2;transition:fill .3s}
-#pips>svg.on{transform:scale(1.25)}#pips>svg.on path{fill:#ff6f99}#pips>svg.big{width:54px;height:54px;min-height:0;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;transition:none;transform-origin:50% 55%;overflow:visible}#pips>svg.big path{stroke-width:1.6}#demo{position:fixed;inset:0;pointer-events:none;z-index:6;transition:opacity .8s}#demo .dp{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));width:min(300px,46vw);aspect-ratio:4/3;border-radius:22px;overflow:hidden;background:radial-gradient(120% 95% at 50% 18%,#fffdf8 0%,#f7ead8 70%,#efdcc2 100%);box-shadow:0 10px 26px rgba(30,20,45,.38),inset 0 0 0 3px rgba(255,255,255,.7)}#demo .bad{right:calc(50% + 5px)}#demo .good{left:calc(50% + 5px)}#demo .dp canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#demo .ov{position:absolute;inset:0;opacity:0;z-index:1}#demo .ov.fl{transform-origin:50% 50%;filter:drop-shadow(0 3px 5px rgba(0,0,0,.28))}#demo .ov svg{width:100%;height:100%;display:block}#demo .veil{position:absolute;inset:0;opacity:0;z-index:1;background:radial-gradient(120% 95% at 50% 18%,#fffdf8 0%,#f7ead8 70%,#efdcc2 100%)}body.demoOn #pips{top:calc(76px + min(300px,46vw)*.75 + env(safe-area-inset-top,0px))}
+#pips>svg.on{transform:scale(1.25)}#pips>svg.on path{fill:#ff6f99}#pips>svg.big{width:54px;height:54px;min-height:0;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;transition:none;transform-origin:50% 55%;overflow:visible}#pips>svg.big path{stroke-width:1.6}#demo{position:fixed;inset:0;pointer-events:none;z-index:6;transition:opacity .8s}#demo .dp{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));width:min(300px,46vw);aspect-ratio:4/3;border-radius:22px;overflow:hidden;background:radial-gradient(120% 95% at 50% 18%,#fffdf8 0%,#f7ead8 70%,#efdcc2 100%);box-shadow:0 10px 26px rgba(30,20,45,.38),inset 0 0 0 3px rgba(255,255,255,.7)}#demo .bad{right:calc(50% + 5px)}#demo .good{left:calc(50% + 5px)}#demo .dp canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#demo .pb{position:absolute;left:9%;right:9%;bottom:10px;height:14px;border-radius:10px;background:rgba(74,52,38,.16);box-shadow:inset 0 2px 3px rgba(0,0,0,.22),0 1px 0 rgba(255,255,255,.8);overflow:hidden;opacity:0;z-index:1}#demo .pb i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:10px;background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,0) 55%),repeating-linear-gradient(-45deg,rgba(255,255,255,.3) 0 6px,rgba(255,255,255,0) 6px 12px),linear-gradient(90deg,#b6ec7a,#4fbf4a);background-size:100% 100%,17px 17px,100% 100%;animation:pbS .7s linear infinite;box-shadow:0 0 10px rgba(120,220,90,.9)}#demo .pb i:after{content:'';position:absolute;right:0;top:0;bottom:0;width:18px;border-radius:10px;background:radial-gradient(circle at 70% 50%,#fff 0 25%,rgba(255,255,255,0) 70%)}#demo .bad .pb i{background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,0) 55%),repeating-linear-gradient(-45deg,rgba(255,255,255,.3) 0 6px,rgba(255,255,255,0) 6px 12px),linear-gradient(90deg,#ffc06b,#e8453c);background-size:100% 100%,17px 17px,100% 100%;animation-duration:.22s;box-shadow:0 0 10px rgba(255,110,70,.9)}@keyframes pbS{to{background-position:0 0,17px 0,0 0}}#demo .ov{position:absolute;inset:0;opacity:0;z-index:1}#demo .ov.fl{transform-origin:50% 50%;filter:drop-shadow(0 3px 5px rgba(0,0,0,.28))}#demo .ov svg{width:100%;height:100%;display:block}#demo .veil{position:absolute;inset:0;opacity:0;z-index:1;background:radial-gradient(120% 95% at 50% 18%,#fffdf8 0%,#f7ead8 70%,#efdcc2 100%)}body.demoOn #pips{top:calc(76px + min(300px,46vw)*.75 + env(safe-area-inset-top,0px))}
 #ghost.tap{width:58px;height:58px;opacity:.6}
 #pips .eq{background:rgba(255,250,242,.92);border-radius:22px;padding:6px 14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 #pips .eq svg{width:150px;height:46px}
@@ -3225,10 +3225,10 @@ function demoConform(D,w,curl){ const h=D.h; h.updateMatrix(); DMi.copy(h.matrix
   const th=h.thumb, ty=demoSurfY(D,0.13,-0.02); if(ty!==null){ th.position.y=lerp(0.012,0.012+clamp(ty+0.03-0.012,-0.12,0.02),w); th.rotation.x=lerp(curl*0.6,clamp(-(ty-0.012)*6,0,1.0),w); } }
 // stroke along the back: u 0 = top of the head, 1 = base of the tail; lift raises the hand off the fur
 function demoH(k,x,z){ const t=demoRay(k,DRo.set(x,2,z),DRd.set(0,-1,0)); return isFinite(t)?2-t:0; }
-function demoStrokeAt(D,u,lift,press){ const k=D.k, z0=k.head0.z+0.05, z1=-0.42*k.len, z=lerp(z0,z1,u), x=0.1, y=demoH(k,x,z), e=0.012,
+function demoStrokeAt(D,u,lift,press){ const k=D.k, z0=k.head0.z+0.05, z1=-0.42*k.len, z=lerp(z0,z1,u), x=0.16, y=demoH(k,x,z), e=0.012,
     dz=0.6*clamp((demoH(k,x,z-e)-demoH(k,x,z+e))/(2*e),-1.6,1.6), dx=clamp((demoH(k,x-e,z)-demoH(k,x+e,z))/(2*e),-1.2,1.2);
   const up=DV[3].set(dx,1,dz).normalize(), pos=new THREE.Vector3(x,y,z).addScaledVector(up,0.07+lift-press);
-  demoPlaceHand(D,pos,up,new THREE.Vector3(0.5,-dz,1),0.32+press*2-lift*0.4,clamp(1-lift/0.07,0,1)); }
+  demoPlaceHand(D,pos,up,new THREE.Vector3(-1,0,0),0.32+press*2-lift*0.4,clamp(1-lift/0.07,0,1)); D.lu=u; }
 function demoTail(k,t,curl,lash,sway){ let p=new THREE.Vector3(), pitch=-0.35, yaw=0; for(let i=0;i<k.tail.length;i++){ pitch+=curl; yaw=Math.sin(t*(lash?15:1.3)-i*0.45)*(lash?0.28:0.06)*(i/8)+(sway||0)*i/8;
   const cp=Math.cos(pitch); p.add(new THREE.Vector3(Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp).multiplyScalar(0.07)); k.tail[i].position.copy(p); } }
 function demoReset(D){ const k=D.k; k.g.position.set(0,0,0); k.g.rotation.set(0,0,0); k.g.visible=true; k.core.position.set(0,0.46,0); k.core.rotation.set(0,0,0); k.core.scale.setScalar(1);
@@ -3236,39 +3236,46 @@ function demoReset(D){ const k=D.k; k.g.position.set(0,0,0); k.g.rotation.set(0,
   k.ears.forEach((e,i)=>{ e.rotation.set(0,0,i?0.35:-0.35); }); k.eyes.forEach(e=>e.scale.set(1,1,1)); D.sh.position.set(0,0.005,0); D.sh.scale.set(1.25,1.9,1); D.sh.material.opacity=1; }
 function demoHeart(D,pos){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:iconTexture('h'),transparent:true,depthWrite:false})); sp.position.copy(pos); sp.scale.setScalar(0.16); D.sc.add(sp); D.fx.push({sp,life:1.6,vx:rand(-0.12,0.12)}); }
 function demoFx(D,dt){ for(let i=D.fx.length-1;i>=0;i--){ const f=D.fx[i]; f.life-=dt; f.sp.position.y+=dt*0.42; f.sp.position.x+=f.vx*dt; f.sp.material.opacity=clamp(f.life/1.6*1.6,0,1); f.sp.scale.setScalar(0.16+0.06*(1-f.life/1.6)); if(f.life<=0){ D.sc.remove(f.sp); f.sp.material.dispose(); D.fx.splice(i,1); } } }
-const DG_T=14.5, DB_T=6.4;
+const DG_ON=2.47, DG_BK=0.78, DG_PER=DG_ON+DG_BK, DG_S0=0.6, DG_R0=DG_S0+3*DG_PER, DG_T=DG_R0+6.2;
+const DB_ON=0.44, DB_BK=0.2, DB_PER=DB_ON+DB_BK, DB_T=6.4;
 function demoFlash(t,t0){ const x=t-t0; return x<0||x>1.15?0:x<0.12?x/0.12:x<0.85?1:1-(x-0.85)/0.3; }
-function demoGood(D,dt){ const k=D.k, t=D.t=(D.t+dt)%DG_T; demoReset(D);
-  // 0.6-8.1 s: three slow strokes, 1.9 s on the fur and 0.6 s back through the air
-  const roll=dSeg(t,8.3,9.4)*(1-dSeg(t,13.2,14.2)), calm=dSeg(t,1,6);
-  if(t<8.3){ const tt=t-0.6, per=2.5, ph=tt<0?-1:(tt%per), n=Math.floor(Math.max(0,tt)/per);
-    if(tt<0){ demoStrokeAt(D,0,0.5*(1-dSeg(t,0,0.6))+0.06,0); }
-    else if(n>=3){ demoStrokeAt(D,1,0.12+0.5*dSeg(t,8.1,8.6),0); }
-    else if(ph<1.9){ const u=dS(ph/1.9)*0.9+ph/1.9*0.1, press=0.022*Math.sin(Math.PI*ph/1.9); demoStrokeAt(D,u*0.98,Math.max(0,0.05-ph*0.25),press);
+// progress bar state: fill follows the hand on the fur, holds full and flashes at the end of a stroke, then resets
+function demoBar(D,onT,bkT,ph,u){ if(ph<onT){ D.prog=u; D.pa=1; D.pk=0; } else { const r=(ph-onT)/bkT; D.prog=1; D.pk=Math.max(0,1-r*2); D.pa=r<0.6?1:1-(r-0.6)/0.4; } }
+function demoGood(D,dt){ const k=D.k, t=D.t=(D.t+dt)%DG_T; demoReset(D); D.pa=0; D.pk=0;
+  // three slow strokes from the head all the way to the rump, then back through the air
+  const R0=DG_R0, roll=dSeg(t,R0,R0+1.1)*(1-dSeg(t,R0+4.9,R0+5.9)), calm=dSeg(t,1,7);
+  if(t<R0){ const tt=t-DG_S0, ph=tt<0?-1:(tt%DG_PER), n=Math.floor(Math.max(0,tt)/DG_PER);
+    if(tt<0){ demoStrokeAt(D,0,0.5*(1-dSeg(t,0,DG_S0))+0.06,0); }
+    else if(n>=3){ demoStrokeAt(D,1,0.12,0); }
+    else if(ph<DG_ON){ const q=ph/DG_ON, u=dS(q)*0.85+q*0.15, press=0.022*Math.sin(Math.PI*q); demoStrokeAt(D,u,Math.max(0,0.05-ph*0.2),press); demoBar(D,DG_ON,DG_BK,ph,u);
       k.head.rotation.x=-0.28*Math.max(0,1-u*3)*(0.6+0.4*calm); k.core.position.y+=0.018*Math.sin(Math.PI*u); }
-    else { const r=(ph-1.9)/0.6, e=dS(r); demoStrokeAt(D,1-e,0.06+Math.sin(Math.PI*r)*0.22,0); }
+    else { const r=(ph-DG_ON)/DG_BK, e=dS(r); demoStrokeAt(D,1-e,0.06+Math.sin(Math.PI*r)*0.22,0); demoBar(D,DG_ON,DG_BK,ph,1); }
     k.eyes.forEach(e=>e.scale.y=1-0.68*calm); demoTail(k,t,0.2+0.08*calm,false); k.core.scale.setScalar(1+0.006*Math.sin(t*22)*calm); }
   else { // roll onto the side, belly to the viewer, then a slow belly rub
     k.core.rotation.z=1.75*roll; k.core.position.y=lerp(0.46,0.38,roll); k.head.rotation.z=-1.05*roll; k.head.rotation.y=0.35*roll; k.head.rotation.x=0.15*roll;
     const st=0.5-0.5*Math.cos(t*2.1); k.legs.forEach((L,i)=>{ const f=i<2; L.rotation.x=lerp(0,f?-1.0-0.35*st:0.95+0.3*st,roll); L.position.z=k.leg0[i].z+(f?0.08:-0.06)*roll; });
     k.eyes.forEach(e=>e.scale.y=lerp(0.32,0.18,roll)); demoTail(k,t,0.03,false,0.4*roll); D.sh.scale.set(lerp(1.25,1.6,roll),1.9,1); D.sh.position.x=-0.12*roll;
-    const rub=dSeg(t,9.6,10.1)*(1-dSeg(t,12.6,13.1)), a=t*4.2, hp=new THREE.Vector3(0.02+0.05*Math.cos(a),-0.385-0.6*(1-rub),0.02+0.1*Math.sin(a*0.5)+0.05*Math.sin(a));
+    const rub=dSeg(t,R0+1.3,R0+1.8)*(1-dSeg(t,R0+4.3,R0+4.8)), a=t*4.2, hp=new THREE.Vector3(0.02+0.05*Math.cos(a),-0.385-0.6*(1-rub),0.02+0.1*Math.sin(a*0.5)+0.05*Math.sin(a));
     demoPlaceHand(D,hp,new THREE.Vector3(0,-1,0),new THREE.Vector3(0.2,0,1),0.28,rub);
     D.fxT-=dt; if(rub>0.6&&D.fxT<=0){ D.fxT=0.42; demoHeart(D,k.core.localToWorld(new THREE.Vector3(0,-0.3,0.05))); }
     k.core.scale.setScalar(1+0.008*Math.sin(t*22)); }
   // purr bubble over the head while it relaxes
   if(!D.purr){ D.purr=new THREE.Sprite(new THREE.SpriteMaterial({map:iconTexture('purr'),transparent:true,depthWrite:false})); D.purr.scale.setScalar(0.38); D.sc.add(D.purr); }
-  const po=dSeg(t,3,3.6)*(1-dSeg(t,12.8,13.4)); D.purr.material.opacity=po; D.purr.visible=po>0.01; D.purr.position.set(0.1,1.42+0.03*Math.sin(t*3)-0.25*roll,0.55-0.3*roll);
-  D.x=Math.max(demoFlash(t,2.9),demoFlash(t,6.4),demoFlash(t,11.3));
+  const po=dSeg(t,3,3.6)*(1-dSeg(t,R0+4.5,R0+5.1)); D.purr.material.opacity=po; D.purr.visible=po>0.01; D.purr.position.set(0.1,1.42+0.03*Math.sin(t*3)-0.25*roll,0.55-0.3*roll);
+  D.x=Math.max(demoFlash(t,DG_S0+DG_ON+0.1),demoFlash(t,DG_S0+2*DG_PER+DG_ON+0.1),demoFlash(t,R0+3));
   demoFx(D,dt); D.veil=dSeg(t,DG_T-0.6,DG_T)+(1-dSeg(t,0,0.4)); }
-function demoBad(D,dt){ const k=D.k, t=D.t=(D.t+dt)%DB_T; demoReset(D); D.x=0; D.scr=0;
+function demoBad(D,dt){ const k=D.k, t=D.t=(D.t+dt)%DB_T; demoReset(D); D.x=0; D.scr=0; D.pa=0; D.pk=0;
   const ang=dSeg(t,0.9,2.0), swipe=t>=3.0&&t<3.5, run=dSeg(t,3.5,4.8);
   k.core.position.y=0.46-0.05*ang*(1-run); k.ears.forEach((e,i)=>{ const sx=i?1:-1; e.rotation.z=sx*(0.35+0.95*ang)*(1-run*0.5); e.rotation.x=0.55*ang; });
   k.eyes.forEach(e=>{ e.scale.y=1+0.12*ang; e.scale.x=1-0.15*ang; }); k.head.rotation.y=0.9*dSeg(t,1.8,2.6)*(1-run); k.head.rotation.x=0.12*ang;
   demoTail(k,t,0.06,ang>0.3&&run<1);
-  if(t<0.4){ demoStrokeAt(D,0.3,0.5*(1-dSeg(t,0,0.4))+0.05,0); }
-  else if(t<3.05){ const u=0.25+0.3*(0.5+0.5*Math.sin((t-0.4)*Math.PI*2*2.9)); demoStrokeAt(D,u,0.015*Math.abs(Math.sin((t-0.4)*Math.PI*5.8)),0.03); }
-  else { const r=dSeg(t,3.05,3.45); demoStrokeAt(D,0.4,0.05+0.9*r,0); D.h.position.z-=0.4*r; D.h.position.x+=0.35*r; }
+  // rushed: full-length passes, head to rump, over and over
+  if(t<0.4){ demoStrokeAt(D,0,0.5*(1-dSeg(t,0,0.4))+0.05,0); }
+  else if(t<3.05){ const ph=(t-0.4)%DB_PER;
+    if(ph<DB_ON){ const u=ph/DB_ON; demoStrokeAt(D,u,0,0.03); demoBar(D,DB_ON,DB_BK,ph,u); }
+    else { const r=(ph-DB_ON)/DB_BK; demoStrokeAt(D,1-dS(r),0.03+Math.sin(Math.PI*r)*0.1,0); demoBar(D,DB_ON,DB_BK,ph,1); } }
+  else { const r=dSeg(t,3.05,3.45); demoStrokeAt(D,D.lu0??0.5,0.05+0.9*r,0); D.h.position.z-=0.4*r; D.h.position.x+=0.35*r; D.pa=Math.max(0,1-r*2); D.prog=1; }
+  if(t<3.05)D.lu0=D.lu;
   if(swipe||t>=2.85&&t<3.6){ const sw=Math.sin(Math.PI*clamp((t-2.85)/0.6,0,1)); k.legs[0].rotation.x=-2.1*sw; k.legs[0].rotation.z=0.65*sw; k.head.rotation.x=-0.1; }
   D.scr=dSeg(t,3.0,3.1)*(1-dSeg(t,3.5,3.8));
   if(run>0){ k.g.rotation.y=-1.7*dSeg(t,3.5,3.9); const go=Math.max(0,t-3.8)*3.4; k.g.position.set(-Math.sin(1.7)*go,0.06*Math.abs(Math.sin(t*16))*(go>0?1:0),-Math.cos(1.7)*go*0.3);
@@ -3277,8 +3284,8 @@ function demoBad(D,dt){ const k=D.k, t=D.t=(D.t+dt)%DB_T; demoReset(D); D.x=0; D
   D.x=demoFlash(t,3.05);
   D.veil=dSeg(t,DB_T-0.45,DB_T)+(1-dSeg(t,0,0.35)); }
 function demoShow(){ const d=$('#demo'), src=intro.c||W.cats[0]; if(!src)return;
-  d.innerHTML=`<div class="dp bad"><canvas></canvas><div class="ov scr">${DEMO_SCR}</div><div class="veil"></div><div class="ov fl bx">${DEMO_X}</div></div>`
-    +`<div class="dp good"><canvas></canvas><div class="veil"></div><div class="ov fl ck">${DEMO_CK}</div></div>`;
+  d.innerHTML=`<div class="dp bad"><canvas></canvas><div class="ov scr">${DEMO_SCR}</div><div class="pb"><i></i></div><div class="veil"></div><div class="ov fl bx">${DEMO_X}</div></div>`
+    +`<div class="dp good"><canvas></canvas><div class="pb"><i></i></div><div class="veil"></div><div class="ov fl ck">${DEMO_CK}</div></div>`;
   d.style.opacity=0; d.hidden=false; document.body.classList.add('demoOn');
   try{ if(!DM.ren){ DM.ren=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); DM.ren.setClearColor(0x000000,0); DM.ren.shadowMap.enabled=true; DM.ren.shadowMap.type=THREE.PCFSoftShadowMap; }
     DM.cards=[['bad',demoBad],['good',demoGood]].map(([kd,fn])=>{ const el=d.querySelector('.'+kd), D=demoScene(kd,src); D.fn=fn; D.el=el; D.cv=el.querySelector('canvas'); D.ctx=D.cv.getContext('2d'); return D; });
@@ -3291,6 +3298,7 @@ function demoTick(dt){ if(!DM.ren||!DM.cards.length||$('#demo').hidden)return; c
     D.cam.aspect=w/h; D.cam.updateProjectionMatrix(); DM.ren.render(D.sc,D.cam); D.ctx.clearRect(0,0,w,h); D.ctx.drawImage(DM.ren.domElement,0,0);
     const v=D.el.querySelector('.veil'); if(v)v.style.opacity=clamp(D.veil||0,0,1).toFixed(2);
     const ov=D.el.querySelector(D.kind==='bad'?'.bx':'.ck'), x=D.x||0; if(ov){ ov.style.opacity=x.toFixed(2); ov.style.transform=`scale(${(0.7+0.3*Math.min(1,x*1.6)+0.06*Math.sin(Math.min(1,x)*Math.PI)).toFixed(3)})`; }
+    { const pb=D.el.querySelector('.pb'); if(pb){ pb.style.opacity=clamp(D.pa||0,0,1).toFixed(2); const i=pb.firstChild, pk=D.pk||0; i.style.width=(clamp(D.prog||0,0,1)*100).toFixed(1)+'%'; i.style.filter=pk>0?`brightness(${(1+0.6*pk).toFixed(2)}) saturate(${(1+0.5*pk).toFixed(2)})`:''; pb.style.transform=pk>0?`scale(${(1+0.06*pk).toFixed(3)})`:''; } }
     if(D.kind==='bad')D.el.querySelector('.scr').style.opacity=(D.scr||0).toFixed(2); } }
 const intro={c:null,t:0,g0:0};
 const PIP='<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';

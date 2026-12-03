@@ -217,7 +217,7 @@ body.intro .dock,body.intro #hud,body.intro .top{opacity:.25;pointer-events:none
 .rc b{display:block;font:600 14px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rc.new{border-color:var(--pink);background:#fff0f5}
 .rc .t3{margin-top:3px;grid-template-columns:12px 1fr;gap:4px} .rc .t3 svg{width:11px;height:11px} .rc .t3 .tb{height:6px}
-#meet .big{margin-top:12px;flex:none}#meet{flex-direction:column;align-items:center}#mFam{flex:none;z-index:1;pointer-events:none}#meet.fam{top:0;justify-content:flex-end;pointer-events:none}#meet.fam .sheet{pointer-events:auto}#meet.fam #mFam{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}#mFam img{display:block;width:min(254px,59.4vw,31.8vh);height:auto;filter:drop-shadow(0 6px 14px rgba(120,40,60,.35));animation:famPulse 1.5s ease-in-out infinite}@keyframes famPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}#meet .nm,#meet .org{flex:none}#meet .roster{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+#meet .big{margin-top:12px;flex:none}#meet{flex-direction:column;align-items:center}#mFam{flex:none;z-index:1;pointer-events:none}#meet.fam{top:0;justify-content:flex-end;pointer-events:none}#meet.fam .sheet{pointer-events:auto}#meet.fam #mFam{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}#meet.box #mFam img{width:min(330px,78vw,40vh);animation:boxPeek 2.6s ease-in-out infinite}@keyframes boxPeek{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-1.2deg)}}#meet.box .roster{grid-template-columns:minmax(150px,220px);justify-content:center}#mFam img{display:block;width:min(254px,59.4vw,31.8vh);height:auto;filter:drop-shadow(0 6px 14px rgba(120,40,60,.35));animation:famPulse 1.5s ease-in-out infinite}@keyframes famPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}#meet .nm,#meet .org{flex:none}#meet .roster{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 #start .hbtn.ontitle{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px))}
 #start{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:linear-gradient(rgba(191,232,247,.2),rgba(255,250,242,.5));padding:16px}
 #start .card{background:var(--cream);border-radius:32px;padding:30px 28px 24px;text-align:center;width:min(380px,100%);box-shadow:0 20px 60px rgba(74,52,38,.25)}
@@ -483,7 +483,7 @@ const Snd={ac:null,musicOn:true,
     for(const [dt,f,v] of [[0,3200,0.5],[0.075,2200,0.38]]){ const s=ac.createBufferSource(); s.buffer=this.noise; const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=f; bp.Q.value=0.9; const g=ac.createGain();
       g.gain.setValueAtTime(0.0001,t+dt); g.gain.exponentialRampToValueAtTime(v,t+dt+0.003); g.gain.exponentialRampToValueAtTime(0.0001,t+dt+0.045); s.connect(bp).connect(g).connect(this.sfx||ac.destination); s.start(t+dt,Math.random()*0.5,0.06); }
     this.note(1900,t+0.002,0.02,0.12,'square'); },
-  step(i){ if(!this.ac)return; const P5=[0,2,4,7,9], k=Math.max(0,i|0), f=784*Math.pow(2,(P5[k%5]+12*Math.floor(k/5))/12), t=this.ac.currentTime; this.note(f,t,0.08,0.4,'sine'); this.note(f*2,t,0.015,0.25,'sine'); }, // pentatonic steps up from G5
+  step(i){ if(!this.ac)return; const P5=[0,2,4,7,9], k=Math.max(0,i|0), f=784*Math.pow(2,(P5[k%5]+12*Math.floor(k/5))/12), t=this.ac.currentTime, g=Math.pow(10,0.15*Math.min(k,6)/6); /* +3 dB by the 7th step */ this.note(f,t,0.08*g,0.4,'sine'); this.note(f*2,t,0.015*g,0.25,'sine'); }, // pentatonic steps up from G5
   ding(){ if(!this.ac)return; const t=this.ac.currentTime; this.note(1175+Math.random()*200,t,0.07,0.35,'sine'); },
   coin(){ if(!this.ac)return; const t=this.ac.currentTime; this.note(988,t,0.12,0.12,'square'); this.note(1319,t+0.08,0.12,0.3,'square'); },
   pat(){ if(!this.ac)return; const ac=this.ac,t=ac.currentTime, s=ac.createBufferSource(); s.buffer=this.noise; const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=rand(420,560); f.Q.value=1.2; const g=ac.createGain();
@@ -2006,7 +2006,7 @@ function endPointer(e){ S.lock=null; const petC=P.mode==='stroke'&&W.tool==='han
   if(P.mode==='pinch'){ if(P.pointers.size===0)P.mode=null; handVis(); return; }
   if(P.mode==='pan'&&!P.moved&&e.pointerType!=='mouse'){ P.tapT=performance.now(); P.tapX=e.clientX; P.tapY=e.clientY; }
   if(P.mode==='stroke')finishStroke();
-  if(P.mode==='catPending'&&!P.moved){ const c=P.cat; if(c.state==='hiding')foundCat(c); else if(W.runaway&&W.runaway.c===c&&c.pathEnd==='hide')caughtEarly(c); else if(W.collarPick){ setCollar(c,W.collarPick); W.collarPick=null; tagFor(c,3); spawnFx('spark',c.g.position.clone().setY(.8),5,.3); Snd.chime(); floatWorld(c.g.position.clone().setY(1.3),'Looking sharp!'); } else if(W.pickHome)pickForHome(c); else if(!lessonOn()&&!(tips.cur&&tips.cur.kind==='butt')&&!(c.blinkBackT>0)&&(!cam.close||cam.close.c!==c)&&catScreenH(c)<75)focusClose(c); else if(P.zone==='rump'&&!(c.blinkBackT>0)){ buttTap(c); PG.c=c; PG.until=W.time+0.5; PG.x=P.hx; PG.y=P.hy; } else { tagFor(c,5); if(c.blinkBackT>0)blinkBack(c); else Snd.meow(rand(1.05,1.3),0.25); } }
+  if(P.mode==='catPending'&&!P.moved){ const c=P.cat; if(c.state==='hiding')foundCat(c); else if(W.runaway&&W.runaway.c===c&&c.pathEnd==='hide')caughtEarly(c); else if(W.collarPick){ setCollar(c,W.collarPick); W.collarPick=null; tagFor(c,3); spawnFx('spark',c.g.position.clone().setY(.8),5,.3); Snd.chime(); floatWorld(c.g.position.clone().setY(1.3),'Looking sharp!'); } else if(W.pickHome)pickForHome(c); else if(!lessonOn()&&!(tips.cur&&tips.cur.kind==='butt')&&!(c.blinkBackT>0)&&(!cam.close||cam.close.c!==c)&&catScreenH(c)<75)focusClose(c); else if(P.zone==='rump'&&W.tool!=='brush'&&!(c.blinkBackT>0)){ buttTap(c); PG.c=c; PG.until=W.time+0.5; PG.x=P.hx; PG.y=P.hy; } else { tagFor(c,5); if(c.blinkBackT>0)blinkBack(c); else Snd.meow(rand(1.05,1.3),0.25); } }
   else if(P.mode==='carry')dropCat(P.cat);
   else if(P.mode==='item'&&!P.moved)useItem(P.item);
   else if(P.mode==='pan'&&!P.moved&&P.lockPan){ /* a tap that a lesson doesn't use: nothing happens */ }
@@ -2146,11 +2146,11 @@ function nextMeet(){
   rec('meetShow',`${m.origin} ${(m.kits||[m.c]).map(k=>k.name).join(',')}`);
   W.paused=true; if(!meetSaved)meetSaved=cam.want; cam.meet=m.c; cam.want=4.4; tag.c=null; hideHintTemp=true;
   const kits=m.kits||[m.c]; $('#mName').textContent=kits.map(k=>k.name).join(' & ');
-  { const fe=$('#mFam'), im=m.origin==='born'?famPhoto(m.parents.filter(p=>p.g.parent),kits):null; fe.hidden=!im; $('#meet').classList.toggle('fam',!!im); if(im)fe.querySelector('img').src=im; }
+  { const fe=$('#mFam'), im=m.origin==='born'?famPhoto(m.parents.filter(p=>p.g.parent),kits):boxPhoto(m.c); $('#meet').classList.toggle('box',m.origin!=='born'); fe.hidden=!im; $('#meet').classList.toggle('fam',!!im); if(im)fe.querySelector('img').src=im; }
   const heart='<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="#ff6f99"/></svg>';
   const gate='<svg viewBox="0 0 24 24" fill="none" stroke="#a5754a" stroke-width="2.2"><path d="M4 21V6M20 21V6M3 6h18M7 21v-9h10v9M7 15h10"/></svg>';
   $('#mOrg').innerHTML=(m.origin==='born'?`${heart}<span>${m.parents[0].name} + ${m.parents[1].name}</span>`:m.origin==='mama'?`${gate}<span>A mama cat at the gate</span>`:m.origin==='withmama'?`${heart}<span>${m.parents[0].name}'s kitten</span>`:`${gate}<span>Found at the gate</span>`)+`<span>\u00b7 ${coatName(m.c.coat)}${m.c.age<1?' kitten':''} \u00b7 ${m.c.trait}</span>`;
-  $('#mRoster').innerHTML=W.cats.map(c=>`<div class="rc ${kits.includes(c)?'new':''}"><b>${c.name}${c.age<1?' <small>kitten</small>':''}</b>
+  $('#mRoster').innerHTML=(m.origin==='born'?W.cats:kits).map(c=>`<div class="rc ${kits.includes(c)?'new':''}"><b>${c.name}${c.age<1?' <small>kitten</small>':''}</b>
     <div class="t3">${ICO_A}<div class="tb"><i style="width:${c.s.aff}%;background:#ff7aa2"></i></div></div>
     <div class="t3">${ICO_T}<div class="tb"><i style="width:${c.s.groom}%;background:#b98af0"></i></div></div>
     <div class="t3">${ICO_H}<div class="tb"><i style="width:${c.s.health}%;background:#5fb35a"></i></div></div></div>`).join('');
@@ -2551,7 +2551,7 @@ function hasKits(c){ return W.cats.some(k=>k!==c&&k.age<1&&k.parents&&k.parents.
 function readyHome(c){ return c.age>=1&&!hasKits(c)&&!c.forever&&c.away<=0&&!c.outside&&!c.carried&&!c.leaving&&c.s.aff>=50&&c.s.health>=55&&W.time-c.arrivedAt>=150; }
 function canBoop(c){ return !c.carried&&!c.outside&&!c.leaving&&c.away<=0&&(c.boopCD||0)<=0&&c.petT<=0&&['idle','walk','watch'].includes(c.state); }
 const FLEA_DRAIN=0.05, FLEA_FLOOR=40; // health lost per second with fleas, and the floor it stops at
-const BUTT_TAPS=8, BUTT_LOVE=1.2, BUTT_RINGS=5, BUTT_RESET=10; // 8 taps per small reward, 5 rewards per session // taps to fill the ring, and the love it gives when full
+const BUTT_TAPS=6, BUTT_LOVE=6/7, BUTT_RINGS=7, BUTT_RESET=10; // 6 taps per small reward, 7 rewards per session (same total love as 5 x 1.2) // taps to fill the ring, and the love it gives when full
 const SH_D=0.95, BUTT_HOLD=2.5; // butt-tap pose holds this long after the last tap (s)
  // head shake length (s)
 const LICK_GAIN=0.15, LICKED_GAIN=0.12, LICKED_KIT=0.2, RAIN_GROOM=0.08, DRY_T=20;
@@ -2827,6 +2827,27 @@ function portrait(c){ try{
   x.fillStyle='#c8553d'; x.fillRect(26,130,34,40); x.fillStyle='#5fb35a'; [[43,118,16],[32,108,11],[54,106,12],[43,96,10]].forEach(([a,b,r])=>{x.beginPath();x.arc(a,b,r,0,7);x.fill();});
   x.drawImage(pRen.domElement,40,22,240,180);
   return cv.toDataURL('image/jpeg',0.78); }catch(e){ return null; } }
+// a new stray peeking out of a cardboard box, front paws on the rim (like the game's thumbnail art)
+function boxPhoto(c){ try{ if(!pRen)portrait(c); const sc=c.g.scale.x, sv={parent:c.g.parent,pos:c.g.position.clone(),rot:c.g.rotation.y,hd:c.heading,st:c.state,stT:c.stT,sit:c.sit,iv:c.icon.visible,go:c.glow.material.opacity};
+  const bx=new THREE.Group(), geo=[], mat=[], BM=(col)=>{ const m=new THREE.MeshToonMaterial({color:col,gradientMap:gradTex}); mat.push(m); return m; }, cb=BM(0xb57a3e), ci=BM(0x7d5128), cf=BM(0xc48a4c), tp=BM(0xdcc092);
+  const B=(p,w,h,d,m,pos,rx,rz)=>{ const g=new THREE.BoxGeometry(w,h,d); geo.push(g); const o=new THREE.Mesh(g,m); o.position.set(...pos); const q=new THREE.Group(); q.add(o); if(rx)q.rotation.x=rx; if(rz)q.rotation.z=rz; p.add(q); return q; };
+  const W2=0.52, D2=0.5, H=0.64, T=0.035;
+  B(bx,2*W2,H,T,cb,[0,H/2,D2]); B(bx,2*W2,H,T,ci,[0,H/2,-D2]); B(bx,T,H,2*D2,cb,[W2,H/2,0]); B(bx,T,H,2*D2,ci,[-W2,H/2,0]); B(bx,2*W2,T,2*D2,ci,[0,T/2,0]);
+  B(bx,0.22,0.11,0.01,tp,[0,H-0.05,D2+0.021]); /* tape */
+  { const f=B(bx,2*W2,0.012,0.28,cf,[0,0,-0.14],0.5); f.position.set(0,H,-D2); f.rotation.x=-1.15; }
+  { const f=B(bx,0.26,0.012,2*D2-0.02,cf,[0.13,0,0],0,-0.5); f.position.set(W2,H,0); } { const f=B(bx,0.26,0.012,2*D2-0.02,cf,[-0.13,0,0],0,0.5); f.position.set(-W2,H,0); }
+  bx.scale.setScalar(sc*1.05); pScene.add(bx); pScene.add(c.g); c.icon.visible=false; c.glow.material.opacity=0;
+  c.g.position.set(0,0,-0.2*sc); cardPose(c,'idle',true,0); c.g.position.y=0.05*sc;
+  const C=COATS[c.coat.base], pw=(['tuxedo','socks','calico'].includes(c.coat.pattern))?0xffffff:(c.coat.pattern==='calico'?0xfaf6ef:C.body), pm=BM(pw), paws=[];
+  for(const sx of [1,-1]){ const p=new THREE.Mesh(G.sph,pm); p.scale.set(0.095*sc,0.065*sc,0.12*sc); p.position.set(0.22*sx*sc,(H+0.035)*1.05*sc,(D2+0.05)*1.05*sc); p.rotation.x=0.35; pScene.add(p); paws.push(p); }
+  pCam.fov=30; pCam.position.set(0.6*sc,1.35*sc,3.15*sc); pCam.lookAt(0,0.6*sc,0); pCam.aspect=1; pCam.updateProjectionMatrix(); pRen.setSize(440,440,false); pRen.render(pScene,pCam);
+  const cv=document.createElement('canvas'); cv.width=cv.height=360; const x=cv.getContext('2d');
+  { const gg=x.createRadialGradient(180,150,20,180,186,166); gg.addColorStop(0,'#fffaf2'); gg.addColorStop(1,'#f3e2c8'); x.fillStyle=gg; } x.beginPath(); x.arc(180,186,166,0,7); x.fill(); x.fillStyle='rgba(200,149,90,.18)'; x.beginPath(); x.ellipse(180,300,130,26,0,0,7); x.fill();
+  x.save(); x.beginPath(); x.arc(180,186,166,0,7); x.clip(); x.drawImage(pRen.domElement,0,6,360,360); x.restore();
+  pScene.remove(bx); paws.forEach(p=>pScene.remove(p)); geo.forEach(g=>g.dispose()); mat.forEach(m=>m.dispose());
+  sv.parent.add(c.g); c.g.position.copy(sv.pos); c.g.rotation.y=sv.rot; c.heading=sv.hd; c.state=sv.st; c.stT=sv.stT; c.sit=sv.sit; c.icon.visible=sv.iv; c.glow.material.opacity=sv.go; c.bat=0;
+  pCam.aspect=4/3; pCam.updateProjectionMatrix(); pRen.setSize(320,240,false);
+  return cv.toDataURL('image/png'); }catch(e){ return null; } }
 function famPhoto(par,kits){ try{ if(!pRen)portrait(par[0]||kits[0]); const all=[...par,...kits], sc=(par[0]||kits[0]).g.scale.x;
   const saved=all.map(c=>({c,parent:c.g.parent,pos:c.g.position.clone(),rot:c.g.rotation.y,hd:c.heading,st:c.state,stT:c.stT,sit:c.sit,iv:c.icon.visible,go:c.glow.material.opacity}));
   for(const c of all){ pScene.add(c.g); c.icon.visible=false; c.glow.material.opacity=0; }
@@ -3172,7 +3193,7 @@ function demoHand(){ const g=new THREE.Group(), sk=M(0xe9b08a), sk2=M(0xf2cdb8),
     add(f,G.sph,sk,[0,0,0.045*len],[0.027,0.025,0.06*len]); const j=new THREE.Group(); j.position.set(0,0,0.095*len); f.add(j); add(j,G.sph,sk,[0,0,0.038*len],[0.024,0.022,0.05*len]); add(j,G.sph,sk2,[0,0.012,0.07*len],[0.012,0.006,0.014]);
     f.j=j; g.fingers.push(f); });
   const th=new THREE.Group(); th.position.set(0.105,0.012,-0.05); th.rotation.set(0,0.75,0); g.add(th); add(th,G.sph,sk,[0,0,0.05],[0.032,0.03,0.07]); g.thumb=th;
-  const arm=new THREE.Group(); arm.position.set(0,0.03,-0.13); g.add(arm); g.arm=arm;
+  const arm=new THREE.Group(); arm.position.set(0,0.03,-0.13); g.add(arm); g.arm=arm; arm.visible=false; /* just the hand */
   add(arm,G.cyl,sk,[0,0,-0.07],[0.07,0.16,0.06],[Math.PI/2,0,0]); add(arm,G.cyl,cuff,[0,0,-0.16],[0.088,0.05,0.078],[Math.PI/2,0,0]); add(arm,G.cyl,sl,[0,0,-0.95],[0.078,1.6,0.07],[Math.PI/2,0,0]);
   g.scale.setScalar(1.45); return g; }
 function demoCatMesh(src){ const k={coat:src.coat,age:1}; buildCatMesh(k); k.icon.visible=false; k.glow.material=k.glow.material.clone(); k.glow.material.opacity=0; k.g.remove(k.glow);
@@ -3216,7 +3237,7 @@ function demoH(k,x,z){ const t=demoRay(k,DRo.set(x,2,z),DRd.set(0,-1,0)); return
 function demoStrokeAt(D,u,lift,press){ const k=D.k, z0=k.head0.z+0.05, z1=-0.42*k.len, z=lerp(z0,z1,u), x=0.1, y=demoH(k,x,z), e=0.012,
     dz=0.6*clamp((demoH(k,x,z-e)-demoH(k,x,z+e))/(2*e),-1.6,1.6), dx=clamp((demoH(k,x-e,z)-demoH(k,x+e,z))/(2*e),-1.2,1.2);
   const up=DV[3].set(dx,1,dz).normalize(), pos=new THREE.Vector3(x,y,z).addScaledVector(up,0.07+lift-press);
-  demoPlaceHand(D,pos,up,new THREE.Vector3(0.5,dz,-1),0.32+press*2-lift*0.4,clamp(1-lift/0.07,0,1)); }
+  demoPlaceHand(D,pos,up,new THREE.Vector3(0.5,-dz,1),0.32+press*2-lift*0.4,clamp(1-lift/0.07,0,1)); }
 function demoTail(k,t,curl,lash,sway){ let p=new THREE.Vector3(), pitch=-0.35, yaw=0; for(let i=0;i<k.tail.length;i++){ pitch+=curl; yaw=Math.sin(t*(lash?15:1.3)-i*0.45)*(lash?0.28:0.06)*(i/8)+(sway||0)*i/8;
   const cp=Math.cos(pitch); p.add(new THREE.Vector3(Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp).multiplyScalar(0.07)); k.tail[i].position.copy(p); } }
 function demoReset(D){ const k=D.k; k.g.position.set(0,0,0); k.g.rotation.set(0,0,0); k.g.visible=true; k.core.position.set(0,0.46,0); k.core.rotation.set(0,0,0); k.core.scale.setScalar(1);
@@ -3466,7 +3487,7 @@ const musT={b:$('#bMusic')}; musT.home=musT.b.parentElement; musT.next=musT.b.ne
 $('#bPlay').onclick=()=>{ if(hasSave){ try{ loadGame(saved); }catch(e){ console.error(e); } } begin(); };
 $('#bNew').onclick=()=>{ try{ localStorage.removeItem(SAVE); localStorage.removeItem(SNAP_KEY); }catch(e){} SNAPS=[]; boardSync(true); begin(); };
 setInterval(saveGame,15000); addEventListener('pagehide',saveGame); document.addEventListener('visibilitychange',()=>{ if(document.hidden)saveGame(); });
-window.__wm={DM,demoShow,birth,meetQ,holdWhy,recText,buttTap,setButtHead:(x,z,y)=>{ BUTT_HX=x; BUTT_HZ=z; BUTT_HY=y; },AW,cardQ,uiGapOk,petRecent,PACE,evGap,teachOk,LT,achPush,flopLook,i18nMiss:T.miss,LANG,tutAny,evBusy,addBond,forceEv:()=>{ strayT=0; visitT=0; runT=0; weather.t=0; tryFamily(); },Snd,pickAt,setButtAim:(y,z)=>{BUTT_AIM=[y,z];},dropCat,wandForce,runaway,setRunMeow:(a,b,c)=>{ RUN_MEOW0=a; RUN_PEAK=b; RUN_SWELL=c; },setMouseScare:v=>{MOUSE_SCARE=v;},setButtZoom:v=>{BUTT_ZOOM=v;},fairForce,camera,shopForce,getHint:()=>curHint,startCarry,tutLock,mixHex,catScreenH,playerBusy,calmHold,eventOn,coatNow,tolFast,rPhase,metroLearn,updateBeat,shopRefresh,openShop,tempoOf,tempoTol,strokeT,updateTempo,S,endPairTut,strayHold,endBrushTut,openShop,weather,tickAll:(dt)=>{ const t=performance.now()/1000; update(dt); for(const c of W.cats)animateCat(c,dt,t); updateWand(dt,t); updateLaser(t); updateFamilyMeshes(dt,t); updateFx(dt); },snapNow,snapTake,snapFrame,snapBlocked,snapRay,snapMoments,snapTick,openSnap,getSnaps:()=>SNAPS,strayGap,getStrayT:()=>strayT,setShot:(y,c,a)=>{ SHOT_YAW=y; SHOT_CAM=c; SHOT_AT=a; },firstBye,cars,pickForHome,HINTS,showReady,updateTag,lessonOn,TREES,fadeTrees,tips,showTip,FLEA_TIP,owls,boopOwl,owlTrees,ensureBurrs,updateScruff,dustPuff,updateFleas,laser,wand,openWall,openCard,boardSync,drawBoard,wallCards,get cardBoard(){return cardBoard;},animateCat,tutQuiet,lessonCat,steerAround,obstAround,moveToward,cam,makeHelper,owls,owlHoot,helpers,personMesh,petMove,S,mice,br,startBrushTut,pondFish,petReact,giftFood,updateSafetyNet,postcard,CARD_SCENES,burrCount,brushScrub,scruffiest,firstAdopt,slowNag,showSlow,floatHourglass,guidePick,toScreen,catScreenH,step:dt=>{ update(dt); updateCamera(dt); renderer.render(scene,camera); },focusClose,leaveClose,BREEDS,exoticCoat,makeCat,applyAge,arriveStray,scratchFx,pl,startPairTut,tips,bt,startBlinkTut,tag,intro,startIntro,endIntro,fairShot,returnFromShow,W,items,cam,cars,startRomp,setDay:v=>{dayT=v;},setCollar,openCollars,P,startDropoff,updateFamilyMeshes,helpers,birds,spawnFamily,runaway,readyHome,saveGame,loadGame,pickForHome,buildItem,boop,buttTap,tapWildlife,update,enterShow,openShop,snapshot,onStroke,startCarry,makeHelper,addItem,weather,setTool,arriveStray,birth,meet};
+window.__wm={DM,demoShow,boxPhoto,arriveStray,birth,meetQ,holdWhy,recText,buttTap,setButtHead:(x,z,y)=>{ BUTT_HX=x; BUTT_HZ=z; BUTT_HY=y; },AW,cardQ,uiGapOk,petRecent,PACE,evGap,teachOk,LT,achPush,flopLook,i18nMiss:T.miss,LANG,tutAny,evBusy,addBond,forceEv:()=>{ strayT=0; visitT=0; runT=0; weather.t=0; tryFamily(); },Snd,pickAt,setButtAim:(y,z)=>{BUTT_AIM=[y,z];},dropCat,wandForce,runaway,setRunMeow:(a,b,c)=>{ RUN_MEOW0=a; RUN_PEAK=b; RUN_SWELL=c; },setMouseScare:v=>{MOUSE_SCARE=v;},setButtZoom:v=>{BUTT_ZOOM=v;},fairForce,camera,shopForce,getHint:()=>curHint,startCarry,tutLock,mixHex,catScreenH,playerBusy,calmHold,eventOn,coatNow,tolFast,rPhase,metroLearn,updateBeat,shopRefresh,openShop,tempoOf,tempoTol,strokeT,updateTempo,S,endPairTut,strayHold,endBrushTut,openShop,weather,tickAll:(dt)=>{ const t=performance.now()/1000; update(dt); for(const c of W.cats)animateCat(c,dt,t); updateWand(dt,t); updateLaser(t); updateFamilyMeshes(dt,t); updateFx(dt); },snapNow,snapTake,snapFrame,snapBlocked,snapRay,snapMoments,snapTick,openSnap,getSnaps:()=>SNAPS,strayGap,getStrayT:()=>strayT,setShot:(y,c,a)=>{ SHOT_YAW=y; SHOT_CAM=c; SHOT_AT=a; },firstBye,cars,pickForHome,HINTS,showReady,updateTag,lessonOn,TREES,fadeTrees,tips,showTip,FLEA_TIP,owls,boopOwl,owlTrees,ensureBurrs,updateScruff,dustPuff,updateFleas,laser,wand,openWall,openCard,boardSync,drawBoard,wallCards,get cardBoard(){return cardBoard;},animateCat,tutQuiet,lessonCat,steerAround,obstAround,moveToward,cam,makeHelper,owls,owlHoot,helpers,personMesh,petMove,S,mice,br,startBrushTut,pondFish,petReact,giftFood,updateSafetyNet,postcard,CARD_SCENES,burrCount,brushScrub,scruffiest,firstAdopt,slowNag,showSlow,floatHourglass,guidePick,toScreen,catScreenH,step:dt=>{ update(dt); updateCamera(dt); renderer.render(scene,camera); },focusClose,leaveClose,BREEDS,exoticCoat,makeCat,applyAge,arriveStray,scratchFx,pl,startPairTut,tips,bt,startBlinkTut,tag,intro,startIntro,endIntro,fairShot,returnFromShow,W,items,cam,cars,startRomp,setDay:v=>{dayT=v;},setCollar,openCollars,P,startDropoff,updateFamilyMeshes,helpers,birds,spawnFamily,runaway,readyHome,saveGame,loadGame,pickForHome,buildItem,boop,buttTap,tapWildlife,update,enterShow,openShop,snapshot,onStroke,startCarry,makeHelper,addItem,weather,setTool,arriveStray,birth,meet};
 })();
 </script>
 

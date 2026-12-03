@@ -2770,6 +2770,7 @@ function comeHome(c){ const R=W.runaway, h=LV().half; clearTrail(); $('#missing'
 let visitT=rand(60,90), famLogT=5;
 function famHold(){ return !!FAM||!uiGapOk()||petRecent()||cardUp()||!!cam.meet||meetQ.length>0||!!(W.dropoff&&!W.dropoff.gift)||!!W.runaway||!!fairForce()||!!tips.cur||W.time-(W.lastEv??-999)<20; }
 function famDue(){ return !W.family&&visitT<=0&&(W.night||0)<0.55&&(W.cats.some(readyHome)||W.homes.length>0); }
+const FIRST_ADOPT_MIN=4; // the first family waits until more than this many cats are home
 function spawnFamily(){ const ready=W.cats.filter(readyHome); if(!ready.length)return; const h=LV().half; rec('family',`arrive, ${ready.length} ready | ${holdWhy()}`);
   const neat=ready.filter(c=>c.s.groom>=GROOM_HOME), want=ready.length&&!W.homes.length?pick(neat.length?neat:ready).trait:ready.length&&Math.random()<0.7?pick(ready).trait:pick(TRAITS); const n=Math.random()<0.5?2:3; const members=[];
   for(let i=0;i<n;i++){ const kid=i===2||(n===2&&i===1&&Math.random()<0.4); const m=personMesh({scale:kid?0.68:1}); m.g.visible=false; m.g.position.set(-3.6+i*0.3,0,-h-8.3); m.target=m.g.position.clone(); m.route=[]; m.heading=0; m.face=0; m.speed=0; m.phase=0; scene.add(m.g); members.push(m); }
@@ -2978,7 +2979,7 @@ function extraUpdate(dt){
   amt=Math.round(amt*(1+W.stars*0.2)); if(amt>0){ W.money+=amt; W.earned+=amt; if(W.jarPos)floatWorld(W.jarPos.clone().setY(1.2),'+$'+amt); hud(); } }
   const f=W.family; famGlow(f);
   if((famLogT-=dt)<=0){ famLogT=30; rec('famclock',`ready=${W.cats.filter(readyHome).length}/${W.cats.length} visit=${Math.round(visitT)} fam=${f?f.state:'-'} hold=${famHold()?1:0}`); }
-  if(!f){ const rdy=W.cats.some(readyHome); if((rdy||W.homes.length>0)&&!W.runaway&&(W.night||0)<0.55&&!tutQuiet()&&!tutAny()){ visitT-=dt*(W.homes.length?(rdy?1:0.6):3); if(visitT<=0&&!famHold()&&(W.homes.length||!strayHold()))spawnFamily(); } }
+  if(!f){ const rdy=W.cats.some(readyHome), home=active().filter(c=>!c.outside&&!c.leaving).length; if((rdy||W.homes.length>0)&&(W.homes.length>0||home>=Math.min(FIRST_ADOPT_MIN+1,LV().cap))&&!W.runaway&&(W.night||0)<0.55&&!tutQuiet()&&!tutAny()){ visitT-=dt*(W.homes.length?(rdy?1:0.6):3); if(visitT<=0&&!famHold()&&(W.homes.length||!strayHold()))spawnFamily(); } }
   else { f.t+=dt;
     if(!f.atGate&&f.state==='arrive'&&f.members.every(m=>m.g.visible&&m.route&&arrived(m))){ f.atGate=true; Snd.chime(); renderFamily(); }
     if(f.atGate&&W.homes.length&&!W.pickHome&&['arrive','wait'].includes(f.state)&&!W.cats.some(readyHome)){ f.look=(f.look||0)+dt; if(f.look>7)familyLeave('Maybe later!'); } else f.look=0;

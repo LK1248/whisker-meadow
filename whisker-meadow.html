@@ -966,7 +966,7 @@ function useItem(it){
 /* ================= CATS ================= */
 const COATS={orange:{body:0xf2a35e,belly:0xfbe3c4,stripe:0xd27a35},black:{body:0x3d3532,belly:0x564c48,stripe:0x2a2421},grey:{body:0x9da6b0,belly:0xdde1e6,stripe:0x6e7782},
   cream:{body:0xf3dcb5,belly:0xfff4e2,stripe:0xdcb57f},white:{body:0xf7f4ef,belly:0xffffff,stripe:0xe6e0d6},lilac:{body:0xc7b3cc,belly:0xf0e6f1,stripe:0xa58fab,rare:1},golden:{body:0xe9c157,belly:0xfff0c0,stripe:0xc6902a,rare:1},
-  bengal:{body:0xe3a352,belly:0xfbe8cc,stripe:0x5a3a22,rare:1},savannah:{body:0xe8cc92,belly:0xfaf1de,stripe:0x2a2220,rare:1},mainecoon:{body:0x8c6a4c,belly:0xeadac4,stripe:0x4e3826,rare:1},
+  bengal:{body:0xe3a352,belly:0xfbe8cc,stripe:0x5a3a22,rare:1},savannah:{body:0xe8cc92,belly:0xfaf1de,stripe:0x2a2220,rare:1},jet:{body:0x1f1c1f,belly:0x282427,stripe:0x141214},mainecoon:{body:0x8c6a4c,belly:0xeadac4,stripe:0x4e3826,rare:1},
   siamese:{body:0xf1e4cf,belly:0xfbf5ea,stripe:0x4a3426,rare:1},ragdoll:{body:0xf4ede4,belly:0xffffff,stripe:0x8b7d74,rare:1},fold:{body:0xa3abb6,belly:0xe0e4ea,stripe:0x6e7782,rare:1}};
 // body plans: len = body length, leg = leg length, size = overall, ear = ear size
 const BREEDS={
@@ -983,9 +983,11 @@ const TRAITS=['shy','playful','cuddly','calm','curious'];
 const NAMES=['Biscuit','Miso','Tofu','Luna','Olive','Pickle','Noodle','Maple','Ziggy','Clover','Pumpkin','Juniper','Waffles','Pip','Hazel','Nori','Sesame','Dumpling','Willow','Fig','Mango','Peanut','Sprout','Cocoa','Marble','Pudding','Basil','Poppy','Kiwi','Bramble','Tater','Cinnamon','Dot','Sardine','Tumble','Chai','Muffin','Pebble','Bao','Wasabi','Truffle','Button','Nutmeg','Pesto','Jellybean','Mochi','Pepper','Bean'];
 const used=new Set();
 function uniqueName(){ const free=NAMES.filter(n=>!used.has(n)); const n=free.length?pick(free):pick(NAMES)+' '+(used.size+1); used.add(n); return n; }
-function coatName(c){ if(BREEDS[c.base])return BREEDS[c.base].name; if(c.pattern==='calico')return 'Calico'; const b={orange:'Ginger',black:'Black',grey:'Grey',cream:'Cream',white:'White',lilac:'Lilac',golden:'Golden'}[c.base];
+function coatName(c){ if(BREEDS[c.base])return BREEDS[c.base].name; if(c.pattern==='calico')return 'Calico'; const b={orange:'Ginger',black:'Black',jet:'Black',grey:'Grey',cream:'Cream',white:'White',lilac:'Lilac',golden:'Golden'}[c.base];
   return b+({solid:'',tabby:' tabby',tuxedo:' tuxedo',socks:' socks'}[c.pattern]); }
-function randomCoat(){ let base=Math.random()<0.05?pick(['lilac','golden']):pick(['orange','black','grey','cream','white']); let pattern=pick(PATTERNS); if(base==='white'&&pattern!=='calico')pattern='solid'; return {base,pattern,eye:pick(EYES)}; }
+// a true black cat (jet) is always solid with gold or green eyes; a solid 'black' becomes jet, a patterned jet becomes 'black'
+function fixCoat(c){ if(c.base==='white'&&c.pattern!=='calico')c.pattern='solid'; if(c.base==='black'&&c.pattern==='solid')c.base='jet'; if(c.base==='jet'&&c.pattern!=='solid')c.base='black'; if(c.base==='jet'&&c.eye===0x6ec3f0)c.eye=pick([0xf2b632,0x8fd14f,0xd9a441]); return c; }
+function randomCoat(){ let base=Math.random()<0.05?pick(['lilac','golden']):pick(['orange','black','grey','cream','white','jet']); let pattern=base==='jet'?'solid':pick(PATTERNS); return fixCoat({base,pattern,eye:pick(EYES)}); }
 let catId=0;
 function makeCat(o){
   const cat={id:++catId,name:o.name||uniqueName(),sex:o.sex||pick(['f','m']),coat:o.coat,age:o.age??1,parents:o.parents||null,
@@ -2052,8 +2054,8 @@ function awardCard(){ AW.queued=false; const L=AW.list.splice(0); if(!L.length){
   $('#collect').onclick=()=>{ Snd.coin(); closeModal(); }; }
 function awardTick(){ if(AW.list.length&&!AW.queued&&W.time>=AW.at&&!W.paused){ AW.queued=true; showCard(awardCard); } }
 function inherit(x,y){ let base=Math.random()<0.5?x.base:y.base, pattern=Math.random()<0.5?x.pattern:y.pattern, eye=Math.random()<0.5?x.eye:y.eye;
-  if(Math.random()<0.15)base=pick(['orange','black','grey','cream','white']); if(Math.random()<0.07)base=pick(['lilac','golden']);
-  if(Math.random()<0.15)pattern=pick(PATTERNS); if(Math.random()<0.1)eye=pick(EYES); if(base==='white'&&pattern!=='calico')pattern='solid'; return {base,pattern,eye}; }
+  if(Math.random()<0.15)base=pick(['orange','black','grey','cream','white','jet']); if(Math.random()<0.07)base=pick(['lilac','golden']);
+  if(Math.random()<0.15)pattern=pick(PATTERNS); if(Math.random()<0.1)eye=pick(EYES); if(base==='jet'&&Math.random()<0.5)pattern='solid'; return fixCoat({base,pattern,eye}); }
 function firstAdopt(){ return !!(W.family&&!W.homes.length&&!W.stat.faSkip); }
 function skipLesson(){ rec('skip',recLesson()); PACE.res='skip'; if(firstAdopt()){ const f=W.family; W.stat.faSkip=1; if(!['walking','greet','bye'].includes(f.state))familyLeave('Maybe another day!'); return; }
   if(tips.cur&&(tips.cur.kind==='butt'||tips.cur.kind==='flea')){ endTip(); return; }
@@ -2163,7 +2165,7 @@ const TIER_N=['','Bronze','Silver','Gold'];
 const GROOM_HOME=30, GROOM_FAIR=50, FLEA_AT=20, FLEA_M=new THREE.MeshBasicMaterial({color:0x161010}), FLEA_M2=new THREE.MeshBasicMaterial({color:0xc8a27a});
 // fleas: tiny black dots that crawl over the back and hop now and then
 function updateFleas(c,dt){ const n=c.fleas||0; if(!n&&!c.fleaG)return;
-  if(!c.fleaG){ c.fleaG=[]; for(let i=0;i<8;i++){ const m=new THREE.Mesh(G.sph,c.coat.base==='black'?FLEA_M2:FLEA_M); m.raycast=()=>{}; c.bodyM.add(m); const a=rand(-2.6,2.6), b=rand(0,0.9); m.userData.d=new V3(Math.sin(a)*Math.cos(b),Math.sin(b),Math.cos(a)*Math.cos(b)); c.fleaG.push(m); } }
+  if(!c.fleaG){ c.fleaG=[]; for(let i=0;i<8;i++){ const m=new THREE.Mesh(G.sph,(c.coat.base==='black'||c.coat.base==='jet')?FLEA_M2:FLEA_M); m.raycast=()=>{}; c.bodyM.add(m); const a=rand(-2.6,2.6), b=rand(0,0.9); m.userData.d=new V3(Math.sin(a)*Math.cos(b),Math.sin(b),Math.cos(a)*Math.cos(b)); c.fleaG.push(m); } }
   const sc=c.bodyM.scale; c.fleaG.forEach((m,i)=>{ m.visible=i<n; if(!m.visible)return; const d=m.userData.d, hop=Math.random()<dt*1.5?0.35:0;
     d.x+=rand(-1,1)*(dt*0.9+hop); d.z+=rand(-1,1)*(dt*0.9+hop); d.y+=rand(-1,1)*dt*0.9; d.normalize(); if(d.y<-0.1){ d.y=-0.1; d.normalize(); }
     m.position.copy(d).multiplyScalar(1.02); m.scale.set(0.017/sc.x,0.017/sc.y,0.017/sc.z); }); }

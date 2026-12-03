@@ -2785,7 +2785,7 @@ function renderFamily(msg,noX){ const f=W.family, el=$('#family'); if(!f){ el.hi
   if(msg) el.innerHTML=`${x}<div class="fam">${FAM_SVG}<div class="want">${msg}</div></div>`;
   else if(W.pickHome){ el.innerHTML=`${x}<div class="fam">${FAM_SVG}<div><div class="want">Tap a cat</div><div class="sub">one with a little house</div></div></div><div class="fb"><button id="fCancel">Back</button></div>`; $('#fCancel').onclick=()=>{ W.pickHome=false; renderFamily(); }; }
   else { el.innerHTML=`${x}<div class="fam">${FAM_SVG}<div><div class="sub">The ${f.name} family would love</div><div class="want">${tsvg(f.want)} a ${f.want} cat</div></div></div><div class="fb"><button id="fNo">Not now</button><button class="go${firstAdopt()?' hl':''}" id="fPick">Pick a cat</button></div>`;
-    $('#fPick').onclick=()=>{ if(!W.cats.some(readyHome)){ renderFamily('No one is ready yet'); setTimeout(()=>{ if(W.family&&W.family.state!=='leaving')renderFamily(); },1800); return; } W.pickHome=true; renderFamily(); }; $('#fNo').onclick=()=>familyLeave("We'll come back!"); }
+    $('#fPick').onclick=()=>{ if(!W.cats.some(readyHome)){ renderFamily('No one is ready yet'); setTimeout(()=>{ if(W.family&&W.family.state!=='leaving')renderFamily(); },1800); return; } W.pickHome=true; if(W.tool!=='hand')setTool('hand'); renderFamily(); }; $('#fNo').onclick=()=>familyLeave("We'll come back!"); }
   const bx=$('#fX'); if(bx)bx.onclick=()=>familyLeave('Maybe another day!'); }
 function pickForHome(c){ const f=W.family; if(!f){ W.pickHome=false; return; }
   if(!readyHome(c)){ floatWorld(c.g.position.clone().setY(1.3),c.forever?'Keeping this one':hasKits(c)&&c.age>=1?'Staying with the kittens':'Not ready yet'); tagFor(c,4); return; }

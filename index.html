@@ -3313,7 +3313,7 @@ function demoTick(dt){ if(!DM.ren||!DM.cards.length||$('#demo').hidden)return; c
     const ov=D.el.querySelector(D.kind==='bad'?'.bx':'.ck'), x=D.x||0; if(ov){ ov.style.opacity=x.toFixed(2); ov.style.transform=`scale(${(0.7+0.3*Math.min(1,x*1.6)+0.06*Math.sin(Math.min(1,x)*Math.PI)).toFixed(3)})`; }
     { const pb=D.el.querySelector('.pb'); if(pb){ pb.style.opacity=clamp(D.pa||0,0,1).toFixed(2); const i=pb.firstChild, pk=D.pk||0; i.style.width=(clamp(D.prog||0,0,1)*100).toFixed(1)+'%'; i.style.filter=pk>0?`brightness(${(1+0.6*pk).toFixed(2)}) saturate(${(1+0.5*pk).toFixed(2)})`:''; pb.style.transform=pk>0?`scale(${(1+0.06*pk).toFixed(3)})`:''; } }
     if(D.kind==='bad')D.el.querySelector('.scr').style.opacity=(D.scr||0).toFixed(2); } }
-const intro={c:null,t:0,g0:0};
+const intro={c:null,t:0,g0:0}, INTRO_N=5; // good strokes to finish the first petting lesson
 const PIP='<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
 function startIntro(){ if(bt.c||pl.a)return; const c=W.cats.find(k=>k.name==='Mochi'&&k.away<=0&&!k.outside)||active().slice().sort((a,b)=>b.s.aff-a.s.aff)[0]; if(!c)return;
   Object.assign(intro,{c,t:0,g0:W.stat.good,want:cam.want,w0:cam.want}); if(c.state==='idle'||c.state==='walk'){ setState(c,'idle',3); c.heading=cam.theta+Math.PI/2; } hintDone.add('pet'); hideHint(); if(W.tool!=='hand')setTool('hand');
@@ -3326,10 +3326,10 @@ function updateIntro(dt){ const c=intro.c; if(!c)return; if(c.away>0||c.outside|
   const p=c.g.position, ek=clamp(intro.t/2.6,0,1), ee=ek*ek*(3-2*ek); if(!camUser()){ cam.want=lerp(intro.w0,3.5,ee); cam.target.lerp(new V3(p.x,0.4,p.z),Math.min(1,dt*(0.6+2.4*ee))); }
   if(intro.t>2.2){ $('#pips').style.opacity=''; $('#introSkip').style.opacity=''; $('#demo').style.opacity=''; } if(intro.t>3.5)$('#intro').classList.remove('slow');
   if(c.state==='idle')c.stT=Math.max(c.stT||0,2); else if(!c.carried&&!['pet','flop','boop','groom'].includes(c.state))setState(c,'idle',3);
-  const n=W.stat.good-intro.g0; if(n>=3){ endIntro(); return; }
+  const n=W.stat.good-intro.g0; if(n>=INTRO_N){ endIntro(); return; }
   { const hs=$('#pips>svg.big'); if(hs){ if(n>intro.hn){ intro.hn=n; intro.bump=1; } intro.bump=Math.max(0,intro.bump-dt*2.2); intro.hb=(intro.hb+dt/strokeT(c))%1; /* one slow pulse per stroke */
-    const bk=intro.bump, pop=bk>0?Math.sin((1-bk)*Math.PI)*0.45:0, sc=(1+0.3*n)*(1+pop)*(1+0.06*Math.sin(intro.hb*Math.PI*2));
-    hs.style.transform=`scale(${sc.toFixed(3)})`; const pa=hs.querySelector('path'); pa.style.fill=n?'#ff6f99':'rgba(255,255,255,.3)'; pa.style.fillOpacity=n?(0.55+0.15*n).toFixed(2):''; } }
+    const bk=intro.bump, pop=bk>0?Math.sin((1-bk)*Math.PI)*0.45:0, sc=(1+0.9*n/INTRO_N)*(1+pop)*(1+0.06*Math.sin(intro.hb*Math.PI*2));
+    hs.style.transform=`scale(${sc.toFixed(3)})`; const pa=hs.querySelector('path'); pa.style.fill=n?'#ff6f99':'rgba(255,255,255,.3)'; pa.style.fillOpacity=n?(0.55+0.45*n/INTRO_N).toFixed(2):''; } }
   demoTick(dt);
   const s=c.g.scale.x, h=toScreen(headOf(c)), b=toScreen(new V3(p.x-Math.sin(c.heading)*0.45*s,0.62*s,p.z-Math.cos(c.heading)*0.45*s)); if(!h.ok)return;
   $('#intro').style.setProperty('--x',h.x+'px'); $('#intro').style.setProperty('--y',h.y+'px');
@@ -3490,7 +3490,7 @@ function updateTips(dt){ const busy=evBusy()||tutQuiet()||br.c||firstAdopt()||in
   const top=toScreen(c.g.position.clone().setY(1.35*c.g.scale.x+0.45)); if(!top.ok)return; const el=$('#tip'), w=el.offsetWidth, hh=el.offsetHeight;
   el.style.transform=`translate(${clamp(top.x-w/2,8,innerWidth-w-8)}px,${clamp(top.y-hh,60,innerHeight-hh-90)}px)`; el.style.opacity=tips.t>T.dur-(T.kind==='belly'?0.35:0.6)&&T.kind!=='flea'?0:1;
   if(T.tap){ const r=toScreen(c.core.localToWorld(new V3(0,BUTT_AIM[0],BUTT_AIM[1]))); if(r.ok){ $('#ghost').style.opacity=''; tapGesture(tips.t,r.x,r.y); } } }
-function begin(){ Snd.init(); if(musT.b.classList.contains('ontitle')){ musT.b.classList.remove('ontitle'); musT.home.insertBefore(musT.b,musT.next); musT.b.hidden=true; } $('#start').hidden=true; W.started=true; cam.theta=0.55; Snd.meow(1.2,0.5); pickGoals(); handVis(); hud(); if((W.stat.good||0)<3)setTimeout(()=>{ if(W.started&&!W.paused)startIntro(); },2200); }
+function begin(){ Snd.init(); if(musT.b.classList.contains('ontitle')){ musT.b.classList.remove('ontitle'); musT.home.insertBefore(musT.b,musT.next); musT.b.hidden=true; } $('#start').hidden=true; W.started=true; cam.theta=0.55; Snd.meow(1.2,0.5); pickGoals(); handVis(); hud(); if((W.stat.good||0)<INTRO_N)setTimeout(()=>{ if(W.started&&!W.paused)startIntro(); },2200); }
 // music on the title screen: plays at once where autoplay is allowed (e.g. installed app), otherwise from the first touch anywhere
 Snd.init(); if(Snd.ac&&Snd.ac.state!=='running'){ const EV=['pointerdown','keydown','touchend'], wake=()=>{ Snd.ac.resume(); for(const ev of EV)removeEventListener(ev,wake,true); }; for(const ev of EV)addEventListener(ev,wake,true); }
 (()=>{ const st=$('#start'), b=document.createElement('button'); b.id='bLang'; b.className='hbtn pill icon'; b.dataset.notr=''; b.setAttribute('aria-label',LANG_NAMES[LANG]); b.innerHTML=FLAGS[LANG]; st.querySelector('.card').appendChild(b);

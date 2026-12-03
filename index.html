@@ -2845,7 +2845,7 @@ function boxPhoto(c){ try{ if(!pRen)portrait(c); const sc=c.g.scale.x, sv={paren
   c.g.position.set(0,0,-0.2*sc); cardPose(c,'idle',true,0); c.g.position.y=0.05*sc;
   const C=COATS[c.coat.base], pw=(['tuxedo','socks','calico'].includes(c.coat.pattern))?0xffffff:(c.coat.pattern==='calico'?0xfaf6ef:C.body), pm=BM(pw), paws=[];
   for(const sx of [1,-1]){ const p=new THREE.Mesh(G.sph,pm); p.scale.set(0.095*sc,0.065*sc,0.12*sc); p.position.set(0.22*sx*sc,(H+0.035)*1.05*sc,(D2+0.05)*1.05*sc); p.rotation.x=0.35; pScene.add(p); paws.push(p); }
-  pCam.fov=30; pCam.position.set(0.6*sc,1.35*sc,3.15*sc); pCam.lookAt(0,0.6*sc,0); pCam.aspect=1; pCam.updateProjectionMatrix(); pRen.setSize(440,440,false); pRen.render(pScene,pCam);
+  pCam.fov=27.6; pCam.position.set(0.6*sc,1.4*sc,3.15*sc); pCam.lookAt(0,0.76*sc,0); pCam.aspect=1; pCam.updateProjectionMatrix(); pRen.setSize(440,440,false); pRen.render(pScene,pCam);
   const cv=document.createElement('canvas'); cv.width=cv.height=360; const x=cv.getContext('2d');
   { const gg=x.createRadialGradient(180,150,20,180,186,166); gg.addColorStop(0,'#fffaf2'); gg.addColorStop(1,'#f3e2c8'); x.fillStyle=gg; } x.beginPath(); x.arc(180,186,166,0,7); x.fill(); x.fillStyle='rgba(200,149,90,.18)'; x.beginPath(); x.ellipse(180,300,130,26,0,0,7); x.fill();
   x.save(); x.beginPath(); x.arc(180,186,166,0,7); x.clip(); x.drawImage(pRen.domElement,0,6,360,360); x.restore();

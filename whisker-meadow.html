@@ -3246,7 +3246,7 @@ function demoReset(D){ const k=D.k; k.g.position.set(0,0,0); k.g.rotation.set(0,
 function demoHeart(D,pos){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:iconTexture('h'),transparent:true,depthWrite:false})); sp.position.copy(pos); sp.scale.setScalar(0.16); D.sc.add(sp); D.fx.push({sp,life:1.6,vx:rand(-0.12,0.12)}); }
 function demoFx(D,dt){ for(let i=D.fx.length-1;i>=0;i--){ const f=D.fx[i]; f.life-=dt; f.sp.position.y+=dt*0.42; f.sp.position.x+=f.vx*dt; f.sp.material.opacity=clamp(f.life/1.6*1.6,0,1); f.sp.scale.setScalar(0.16+0.06*(1-f.life/1.6)); if(f.life<=0){ D.sc.remove(f.sp); f.sp.material.dispose(); D.fx.splice(i,1); } } }
 const DG_ON=2.47, DG_BK=0.78, DG_PER=DG_ON+DG_BK, DG_S0=0.6, DG_R0=DG_S0+3*DG_PER, DG_T=DG_R0+1.1; /* strokes only: no roll / belly rub */
-const DB_TURN=-2.75; /* runs off toward its tail end: the card's left (it's mirrored) */
+const DB_TURN=-3.0; /* runs off toward its tail end: the card's left (it's mirrored) */
 const DB_ON=0.44, DB_BK=0.2, DB_PER=DB_ON+DB_BK, DB_T=6.4;
 function demoFlash(t,t0){ const x=t-t0; return x<0||x>1.15?0:x<0.12?x/0.12:x<0.85?1:1-(x-0.85)/0.3; }
 // progress bar state: fill follows the hand on the fur, holds full and flashes at the end of a stroke, then resets

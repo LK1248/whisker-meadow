@@ -870,6 +870,8 @@ function tutLock(){
 function tutLockTick(){ goalStripTick(); const L=tutLock(), b=document.body; { const sk=$('#lessonSkip'), on=!!L&&!intro.c&&!bt.c&&!pl.a&&!br.c&&$('#modal').hidden; if(sk.hidden!==!on)sk.hidden=!on; } b.classList.toggle('tutLock',!!L); b.classList.toggle('faLock',!!(L&&L.fam)); b.classList.toggle('shopLock',!!(L&&L.shop)); const wl=!!L&&wandForce()==='pick'; b.classList.toggle('wandLock',wl); if(wl){ const r=document.querySelector('.tool[data-tool="wand"]').getBoundingClientRect(); b.style.setProperty('--sx',(r.left+r.width/2)+'px'); b.style.setProperty('--sy',(r.top+r.height/2)+'px'); } if(L&&L.shop){ const r=$('#bShop').getBoundingClientRect(); b.style.setProperty('--sx',(r.left+r.width/2)+'px'); b.style.setProperty('--sy',(r.top+r.height/2)+'px'); b.classList.toggle('shopOpen',!$('#modal').hidden); }
   document.querySelectorAll('.tool').forEach(t=>t.classList.toggle('tutOk',!!(L&&L.tools.includes(t.dataset.tool)))); }
 function lessonOn(){ return !!(intro.c||bt.c||pl.a||br.c); }
+function bellyTeach(){ return (W.stat.bellyTipN??(W.stat.bellyTip?1:0))<BELLY_TIPS; } // the belly bubble still has showings left
+function bellyTipFree(){ return W.started&&!W.paused&&$('#modal').hidden&&!tips.cur&&!lessonOn()&&!tutLock()&&!tutQuiet()&&!firstAdopt()&&!evBusy()&&!shopForce()&&!wandForce()&&!fairForce(); }
 // quiet while a lesson runs, and until the opening lessons (pet, blink, pair, brush) are through
 function tutQuiet(){ return !!(W.started&&(lessonOn()||(!W.stat.brushTut&&W.time<480)||firstBye())); }
 // the first adopting family walking back to their car and driving away
@@ -1150,7 +1152,7 @@ function decide(c){
   if(r<0.3&&s.fun<92){ const bd=birds.find(b=>b.state==='ground'&&dist2(b.g.position,p)<5); if(bd){ c.prey=bd; setState(c,'stalkBird',10); return; }
     const bf=butterflies.find(b=>dist2(b.g.position,p)<4); if(bf){ c.watch=bf; setState(c,'watch',rand(5,8)); return; } }
   if(r<0.37){ const t=pick(items.filter(i=>i.kind==='tree'&&freeSpot(i)>=0)); if(t){ const [x,z]=approach(c,t,0.5); goTo(c,x,z,'perch',t); return; } }
-  if(r<0.43&&s.aff>35&&s.fun>30&&c.age>0.3&&!(lessonOn()&&(c===intro.c||c===bt.c||c===pl.a||c===br.c))){ setState(c,'flop',rand(6,11)); return; }
+  if(r<0.43&&s.aff>35&&s.fun>30&&c.age>0.3&&!(lessonOn()&&(c===intro.c||c===bt.c||c===pl.a||c===br.c))&&!(s.aff>=75&&bellyTeach()&&!bellyTipFree())){ const tip=s.aff>=75&&bellyTeach()&&c.age>=0.5; setState(c,'flop',tip?30:rand(6,11)); if(tip){ c.offer=true; c.petT=3; showTip('belly',c,BELLY_TIP,999,false); } return; }
   if(r<0.47&&c.age>0.25&&s.groom>40){ selfLick(c); return; }
   if(r<0.52&&W.time>45){ const b=pick(items.filter(i=>i.kind==='bed'&&!i.occupant)); if(b&&Math.random()<0.8){ goTo(c,b.pos.x,b.pos.z,'bed',b); return; } setState(c,'sleep',rand(8,14)); return; }
   if(r<0.8){ const [fr,v]=bestFriend(c); if(fr&&v>25&&fr.away<=0&&Math.random()<0.45){ const fp=fr.g.position; goTo(c,fp.x+rand(-1,1),fp.z+rand(-1,1),null); return; }
@@ -1197,9 +1199,9 @@ function onStroke(c,zone,frantic,good){ rec('stroke',`${c.name} ${zone}${frantic
     unlock('first_purr'); if(c.streak>=10)unlock('rhythm');
     // the cat warms up: after 2 on-beat strokes it leans in and rubs, after 3 it shows off every stroke
     if(!brush&&c.streak>=2){ c.joy=Math.min(1,(c.streak-1)/3); c.lean=1.4; spawnFx('h',c.g.position.clone().setY(1.1*c.g.scale.x),1); }
-    if(!brush&&!W.stat.bellyTip&&(W.stat.good||0)>=10&&s.aff>=75&&c.state==='pet'&&c.age>=0.5&&!lessonOn()&&!tips.cur&&!tutLock()&&!evBusy()&&!shopForce()&&!wandForce()&&!fairForce()){ setState(c,'flop',30); c.offer=true; c.petT=3; showTip('belly',c,BELLY_TIP,999,false); }
+    if(!brush&&!W.stat.bellyTip&&(W.stat.good||0)>=10&&s.aff>=75&&c.state==='pet'&&c.age>=0.5&&bellyTipFree()){ setState(c,'flop',30); c.offer=true; c.petT=3; showTip('belly',c,BELLY_TIP,999,false); }
     else if(!brush&&c.streak>=3){ const r=Math.random();
-      if(r<0.28&&s.aff>=35&&c.state==='pet'&&!lessonOn()&&W.stat.bellyTip){ const tip=(W.stat.bellyTipN??1)<BELLY_TIPS&&!tips.cur&&!tutLock()&&!evBusy()&&!shopForce()&&!wandForce()&&!fairForce(); setState(c,'flop',tip?30:7); c.offer=true; c.petT=3; if(tip)showTip('belly',c,BELLY_TIP,999,false); }
+      if(r<0.28&&s.aff>=35&&c.state==='pet'&&!lessonOn()&&W.stat.bellyTip&&!(bellyTeach()&&!bellyTipFree())){ const tip=bellyTeach(); setState(c,'flop',tip?30:7); c.offer=true; c.petT=3; if(tip)showTip('belly',c,BELLY_TIP,999,false); }
       else if(r<0.55&&c.hbCD<=0){ c.hb=0.55; c.hbCD=rand(1.5,3); handFx('bump'); Snd.chirp(); }
       else if(r<0.7){ c.elev=1.2; }
       else if(r<0.85&&c.slowBlink<=0){ c.slowBlink=1.9; }
@@ -1213,6 +1215,8 @@ function onStroke(c,zone,frantic,good){ rec('stroke',`${c.name} ${zone}${frantic
 }
 function belly(c,frantic){
   const s=c.s; if(frantic)c.over+=1;
+  if(bellyTeach()&&!(tips.cur&&tips.cur.kind==='belly'&&tips.cur.c===c)&&W.started&&!W.paused&&$('#modal').hidden&&!lessonOn()&&!evBusy()){ /* never a belly rub without the bubble while it's being taught */
+    endTip(); c.offer=true; c.stT=Math.max(c.stT||0,30); showTip('belly',c,BELLY_TIP,999,false); tips.t=1; }
   { const T=tips.cur; if(T&&T.kind==='belly'&&T.c===c&&!T.res&&tips.t<1)return; /* the stroke that started the lesson doesn't count */
     if(T&&T.kind==='belly'&&T.c===c&&!T.res){ const el=$('#tip'); $('#ghost').hidden=true;
       if(s.aff>=75){ T.n=(T.n||0)+1; T.lastRub=tips.t; el.classList.add('hl1'); const r1=$('#tip .row1'); if(r1){ r1.classList.remove('pop'); void el.offsetWidth; r1.classList.add('pop'); } if(T.n>=3){ T.res='ok'; T.dur=tips.t+1.4; } } /* 3 good rubs, a pulse each */
@@ -2258,6 +2262,7 @@ tag.el.innerHTML=`<div class="tn" id="tName"></div><div id="tTrait"></div>
   <div class="tbtns"><button id="tShow" hidden aria-label="Cat fair"></button><button id="tStay" hidden title="Keep this cat (not for adoption)">${STAY_SVG}Keep</button></div>`;
 function tagFor(c,sec){ if(tag.c!==c)W.tagShows=(W.tagShows||0)+1; tag.c=c; tag.t=Math.max(tag.t,sec); }
 function updateTag(dt){
+  if(tips.cur&&tips.cur.kind==='belly'){ tag.c=null; tag.el.hidden=true; return; } // the belly bubble owns that spot
   if(tag.c){ tag.t-=dt; if(tag.t<=0&&!(tag.c.petT>0&&handOn(tag.c))&&!(fairForce()==='show'&&showReady(tag.c)))tag.c=null; }
   const c=tag.c; if(!c||intro.c||c.away>0||c.leaving||!W.started||W.paused||!$('#modal').hidden){ tag.el.hidden=true; return; }
   const top=c.g.position.clone(); top.y+=1.25*c.g.scale.x+0.35; const s=toScreen(top); if(!s.ok){ tag.el.hidden=true; return; }
@@ -3496,7 +3501,7 @@ const FLEA_TIP=`<svg viewBox="0 0 160 60"><circle cx="26" cy="26" r="18" fill="#
   `${ARROW(30)}<g transform="translate(92 6) scale(2)" color="#8a6a52"><g transform="rotate(-35 12 12)"><rect x="2.5" y="6.5" width="12.5" height="6.2" rx="2.6" fill="currentColor"/><path d="M4.6 13.6v3.4M7.3 13.6v3.4M10 13.6v3.4M12.7 13.6v3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M15 9.6h6.8" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></g></g></svg>`;
 function showTip(kind,c,svg,dur,tap){ if(kind==='butt'&&W.tool!=='hand')setTool('hand');
   if(kind==='butt'){ c.buttLike=true; if(!cam.close)cam.close={want:cam.want}; cam.close.c=c; cam.close.idle=0; cam.want=Math.min(cam.want,BUTT_ZOOM); cam.focus=c; cam.focusT=0.3; } tips.cur={kind,c,dur,tap}; tips.t=0; $('#tip').innerHTML=svg; $('#tip').hidden=false; $('#tip').style.opacity=1; if(tap){ const gh=$('#ghost'); gh.innerHTML=`<svg viewBox="0 0 64 64">${HAND_SVG.replace(/id="h(Scr|Aid)"/g,'')}</svg>`; gh.classList.add('tap'); gh.hidden=false; } W.stat[kind+'Tip']=1; if(kind==='belly')W.stat.bellyTipN=(W.stat.bellyTipN||0)+1; }
-function endTip(){ if(!tips.cur)return; if(tips.cur.tap||tips.cur.kind==='flea'||tips.cur.kind==='belly'){ const gh=$('#ghost'); gh.hidden=true; gh.classList.remove('tap'); gh.style.opacity=''; } if(tips.cur.kind==='flea'){ $('[data-tool=brush]').classList.remove('tutGlow','nudge'); tips.cur.c.fleaT=0; } tips.cur=null; $('#tip').hidden=true; $('#tip').classList.remove('hl1','hl2'); hintGap=Math.max(hintGap,3); }
+function endTip(){ if(!tips.cur)return; { const T=tips.cur; if(T.kind==='belly'&&!T.n&&!T.res&&tips.t<3)W.stat.bellyTipN=Math.max(0,(W.stat.bellyTipN||1)-1); } if(tips.cur.tap||tips.cur.kind==='flea'||tips.cur.kind==='belly'){ const gh=$('#ghost'); gh.hidden=true; gh.classList.remove('tap'); gh.style.opacity=''; } if(tips.cur.kind==='flea'){ $('[data-tool=brush]').classList.remove('tutGlow','nudge'); tips.cur.c.fleaT=0; } tips.cur=null; $('#tip').hidden=true; $('#tip').classList.remove('hl1','hl2'); hintGap=Math.max(hintGap,3); }
 function updateTips(dt){ const busy=evBusy()||tutQuiet()||br.c||firstAdopt()||intro.c||bt.c||pl.a||!W.started||W.paused||!$('#modal').hidden;
   if(!tips.cur){ if(busy||!W.stat.brushTut||curHint||hintGap>0||!uiGapOk()||petRecent())return; tips.wait=(tips.wait||0)-dt; if(tips.wait>0)return; tips.wait=2;
     const flea=teachOk()&&active().find(c=>c.fleas&&(!W.stat.fleaTip||(c.fleaT>60&&W.time>(W.stat.fleaAgain||0)&&W.time-(W.stat.fleaBrushT??-999)>120))&&!c.carried&&!c.outside&&c.away<=0&&toScreen(c.g.position).ok); if(flea){ if(!['sit','idle','sleep','flop'].includes(flea.state))setState(flea,'idle'); flea.fleaT=0; W.stat.fleaAgain=W.time+120; showTip('flea',flea,FLEA_TIP,8,false); return; }

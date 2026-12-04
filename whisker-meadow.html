@@ -422,7 +422,7 @@ const W={started:false,paused:false,time:0,money:100,food:10,premium:0,dayOn:sto
   hints:store.get('wm_hints')!==false,ach:{},stat:{good:0,fills:0,drops:0,cleaned:0,pounces:0,brush:0,shows:0,showsBack:0,buys:0,belly:0,kittens:0,laserP:0,blinkBack:0,gazes:0,scratches:0,rescues:0,pairs:0,patient:0,found:0,upgrades:0,rare:0,coatsMax:0,butt:0,quick:0}};
 const STAT0=JSON.parse(JSON.stringify(W.stat));
 const LV=()=>LEVELS[W.level];
-const items=[], bonds={}, helpers=[];
+const items=[], bonds={}, helpers=[]; let gateHinge=null, gateOpen=0;
 
 /* ================= AUDIO ================= */
 const Snd={ac:null,musicOn:true,
@@ -583,7 +583,7 @@ function buildEnclosure(){
   // gate with arch sign
   for(const sx of [-1,1]) fenceGroup.add(mesh(G.box,0xa5754a,{p:[sx*0.62,0.7,-h],s:[0.18,1.4,0.18]}));
   fenceGroup.add(mesh(G.box,0xa5754a,{p:[0,1.42,-h],s:[1.5,0.14,0.16]}));
-  const gate=mesh(G.box,0xe8c89c,{p:[0,0.4,-h],s:[1.06,0.62,0.05]}); fenceGroup.add(gate);
+  { const hg=new THREE.Group(); hg.position.set(-0.53,0.4,-h); hg.add(mesh(G.box,0xe8c89c,{p:[0.53,0,0],s:[1.06,0.62,0.05]})); fenceGroup.add(hg); gateHinge=hg; hg.rotation.y=-1.62*gateOpen; } /* hinged on the left post */
   const arch=new THREE.Mesh(new THREE.PlaneGeometry(1.1,0.36),new THREE.MeshBasicMaterial({map:textTex([['Welcome!','700 96px Fredoka, sans-serif','#4a3426',100]],512,192)}));
   arch.position.set(0,1.68,-h+0.01); fenceGroup.add(arch);
   scene.add(fenceGroup); setShadowBounds();
@@ -766,7 +766,7 @@ function sanctuaryHouse(){
     g.add(mesh(G.box,0xc99a6b,{p:[sx,0.9,1.3],s:[0.7,0.16,0.2]})); for(let i=0;i<4;i++) g.add(mesh(G.sphLo,pick([0xff9ec7,0xffd84d,0xffffff,0xff8a65]),{p:[sx-0.24+i*0.16,1.02,1.3],s:[0.07,0.07,0.07],cast:false})); }
   g.add(mesh(G.box,0xc99a6b,{p:[0,0.06,1.6],s:[1.2,0.12,0.6]}));
   // sign on posts
-  const sign=new THREE.Group(); sign.position.set(-2.6,0,1.6); sign.rotation.y=0.25;
+  const sign=new THREE.Group(); sign.position.set(-5.7,0,2.3); sign.rotation.y=0.3; /* beside the driveway, not on the family's path */
   for(const sx of [-0.85,0.85]) sign.add(mesh(G.box,0xa5754a,{p:[sx,0.62,0],s:[0.1,1.24,0.1]}));
   const signTex=()=>textTex([['Whisker Meadow','700 80px Fredoka, sans-serif','#4a3426',86],['Cat Sanctuary','700 58px Nunito, sans-serif','#e0577f',160]],680,224);
   const board=new THREE.Mesh(new THREE.PlaneGeometry(2.1,0.69),new THREE.MeshBasicMaterial({map:signTex()}));
@@ -1375,6 +1375,10 @@ function hopFree(c){ c.carried=false; if(P.cat===c&&P.mode==='carry')P.mode='non
 function catCircles(c){ const p=c.g.position, s=c.g.scale.x, sh=Math.sin(c.heading), ch=Math.cos(c.heading), fx=sh*0.27*s, fz=ch*0.27*s, hr=0.24*s*(1+0.28*(1-c.age));
   return [[p.x+fx,p.z+fz,0.3*s],[p.x-fx,p.z-fz,0.3*s],[p.x+sh*0.58*s,p.z+ch*0.58*s,hr]]; }
 function solid(c){ return c.away<=0&&!c.carried&&!c.outside&&!c.leaving&&!['litter','perch'].includes(c.state)&&!(c.state==='sleep'&&c.useItem)&&(c.jump<0.15||c.leap||c.state==='romp'); }
+// the gate swings open while a cat goes through it (or waits right at it), then closes
+function gateTick(dt){ if(!gateHinge)return; const h=LV().half; let want=0;
+  for(const c of W.cats){ if(c.away>0||c.carried)continue; const p=c.g.position, dx=p.x, dz=p.z+h, d=Math.hypot(dx,dz); if(d>1.5)continue; if(c.outside||c.leaving||c.state==='path'||dz<0.15){ want=1; break; } }
+  const was=gateOpen; gateOpen=clamp(gateOpen+(want?dt*2.4:-dt*1.3),0,1); if(was<0.02&&gateOpen>=0.02)Snd.pop&&Snd.pop(); gateHinge.rotation.y=-1.62*(gateOpen<0.5?2*gateOpen*gateOpen:1-2*(1-gateOpen)*(1-gateOpen)); }
 function collide(){
   for(const c of W.cats){ const p=c.g.position; if(!Number.isFinite(p.x+p.y+p.z)){ p.set(rand(-1,1),0,rand(-1,1)); c.speed=0; c.target&&c.target.copy(p); rec('nanfix',c.name); } if(!Number.isFinite(c.heading))c.heading=0; }
   const cs=active().filter(solid);
@@ -1395,6 +1399,10 @@ function collide(){
     }
   }
   for(const c of cs){ const p=c.g.position; p.x=clampX(p.x,0.35); p.z=clampZ(p.z,0.35); }
+  { const O=navObst(); for(let i=0;i<helpers.length;i++){ const hp=helpers[i], p=hp.g.position; if(!hp.g.visible)continue;
+    for(const [ox,oz,r] of O){ const dx=p.x-ox, dz=p.z-oz, d=Math.hypot(dx,dz)||0.001, m=r+0.22; if(d<m){ p.x+=dx/d*(m-d); p.z+=dz/d*(m-d); } }
+    for(let j=i+1;j<helpers.length;j++){ const q=helpers[j].g.position, dx=q.x-p.x, dz=q.z-p.z, d=Math.hypot(dx,dz)||0.001; if(d<0.5){ const k=(0.5-d)/2; p.x-=dx/d*k; p.z-=dz/d*k; q.x+=dx/d*k; q.z+=dz/d*k; } }
+    p.x=clampX(p.x,0.3); p.z=clampZ(p.z,0.3); } } /* helpers don't walk through things either */
   for(const it of items)if(it.kind==='ball'&&it.tier===1)for(const hp of helpers){ const d=dist2(hp.g.position,it.pos); if(d<0.45){ const dx=it.pos.x-hp.g.position.x,dz=it.pos.z-hp.g.position.z; it.vel.x+=dx/(d||1)*2; it.vel.z+=dz/(d||1)*2; } }
 }
 
@@ -1578,8 +1586,11 @@ function updateHelper(hp,dt,t){
   else if(hp.state==='walk'){
     if(hp.task&&hp.task.kind==='pet'){ const c=hp.task.cat; if(c.away>0||c.carried||c.leaving||c.outside||['path','greet','bye'].includes(c.state)){ c.helped=null; hp.task=null; hp.state='idle'; hp.t=1; return; } const cp=c.g.position, d=dist2(p,cp)||1; hp.target.set(cp.x+(p.x-cp.x)/d*0.75,0,cp.z+(p.z-cp.z)/d*0.75); }
     const dx=hp.target.x-p.x, dz=hp.target.z-p.z, d=Math.hypot(dx,dz);
-    if(d<0.12||hp.t<=0)helperArrive(hp);
-    else { hp.heading=angLerp(hp.heading,Math.atan2(dx,dz),dt*6); hp.speed=lerp(hp.speed,Math.min(hp.vol?0.6:1.1,d*2.5),Math.min(1,dt*4)); p.x+=Math.sin(hp.heading)*hp.speed*dt; p.z+=Math.cos(hp.heading)*hp.speed*dt; }
+    /* route around trees, items, ponds and decor; re-plan when the goal moves (a cat walking off) or now and then */
+    hp.routeT=(hp.routeT||0)-dt; if(!hp.route||hp.routeT<=0||!hp.routeGoal||Math.hypot(hp.routeGoal.x-hp.target.x,hp.routeGoal.z-hp.target.z)>0.5){ hp.route=planTo(hp,hp.target.x,hp.target.z); hp.routeGoal=hp.target.clone(); hp.routeT=1.5; }
+    while(hp.route.length&&Math.hypot(hp.route[0].x-p.x,hp.route[0].z-p.z)<0.22)hp.route.shift(); const wp=hp.route.length>1||(hp.route[0]&&d>0.6)?hp.route[0]:hp.target, wx=wp.x-p.x, wz=wp.z-p.z;
+    if(d<0.12||hp.t<=0){ hp.route=null; helperArrive(hp); }
+    else { hp.heading=angLerp(hp.heading,Math.atan2(wx,wz),dt*6); hp.speed=lerp(hp.speed,Math.min(hp.vol?0.6:1.1,d*2.5),Math.min(1,dt*4)); p.x+=Math.sin(hp.heading)*hp.speed*dt; p.z+=Math.cos(hp.heading)*hp.speed*dt; }
   }
   else if(hp.state==='kneel'){
     hp.speed=0; const tk=hp.task;
@@ -2779,7 +2790,7 @@ function walkTo(c,x,z,end,sp){ walkPath(c,planTo(c,x,z),end,sp); c.plan=true; c.
 const pawGeo=new THREE.PlaneGeometry(0.17,0.17); let pawMat=null;
 function runaway(c){ const h=LV().half; const sp=pick(W.hideSpots||[{p:[1.6,-h-2.6]}]);
   const pts=[new V3(0,0,-h+0.5),new V3(0,0,-h-0.7)]; (sp.via||[]).forEach(v=>pts.push(new V3(v[0],0,v[1]))); pts.push(new V3(sp.p[0],0,sp.p[1]));
-  c.outside=true; if(tag.c===c)tag.c=null; walkPath(c,pts.map(v=>v.clone()),'hide',1.3); c.flick=1;
+  c.outside=true; if(tag.c===c)tag.c=null; walkPath(c,planTo(c,0,-h+0.5).concat(pts.slice(1).map(v=>v.clone())),'hide',1.3); c.flick=1; /* around obstacles to the gate, then out */
   if(!pawMat)pawMat=new THREE.MeshBasicMaterial({map:iconTexture('paw'),transparent:true,depthWrite:false});
   const trail=[];
   W.runaway={c,t:0,trail,pawI:0,lastPaw:null,pts,trailMid:pts[1].clone().setY(0.1),looking:false,notified:false}; W.lastRun=W.time; }
@@ -3022,8 +3033,9 @@ function extraUpdate(dt){
       if(f.greetT<=0&&f.match&&f.state==='greet'){ c.greetFlop=0; adoptOK(c); } }
     else if(f.state==='bye'){ f.byeT+=dt; const h=LV().half;
       for(const k of f.cats){ if(!W.cats.includes(k))continue; if(!f.walking&&!['bye','path'].includes(k.state)){ setState(k,'bye'); k.heading=Math.PI; }
-        if(f.walking&&k.state!=='path')walkPath(k,[new V3(rand(-.2,.2),0,-h-0.9),new V3(-3.6,0,-h-2.9),new V3(-3.6,0,-h-8.2)],'out',0.85); }
-      if(f.byeT>3.2&&!f.walking){ f.walking=true; f.cats.forEach((k,i)=>{ const o=i*0.6; walkPath(k,[new V3(rand(-.2,.2)+o,0,-h-0.9-o*0.4),new V3(-3.6+o,0,-h-2.9-o*0.3),new V3(-3.6+o,0,-h-8.2)],'out',0.85); }); /* side by side, not one inside the other */ f.members.forEach((m,i)=>m.route=routeOut(h,i)); }
+        if(f.catsGo&&k.state!=='path')walkPath(k,[new V3(rand(-.2,.2),0,-h-0.9),new V3(-3.6,0,-h-2.9),new V3(-3.6,0,-h-8.2)],'out',0.85); }
+      if(f.byeT>3.2&&!f.walking){ f.walking=true; f.members.forEach((m,i)=>m.route=routeOut(h,i)); }
+      if(f.walking&&!f.catsGo&&f.byeT>4.2){ f.catsGo=true; const two=f.cats.length>1; f.cats.forEach((k,i)=>{ const o=i*0.6, gx=two?(i?0.24:-0.24):rand(-.15,.15); walkPath(k,[new V3(gx,0,-h+0.3),new V3(gx,0,-h-0.9-o*0.4),new V3(-3.6+o,0,-h-2.9-o*0.3),new V3(-3.6+o,0,-h-8.2)],'out',0.85); }); } /* through the opening side by side (clear of the posts), after the family has moved off */
       if(f.walking&&!f.cats.some(k=>W.cats.includes(k))&&f.members.every(arrived))removeFamily(); }
     else if(f.state==='leaving'){ f.msgT-=dt; if(f.msgT<=0)$('#family').hidden=true; if(f.members.every(arrived))removeFamily(); }
     else if((f.state==='arrive'||f.state==='wait')&&f.t>110&&!W.pickHome)familyLeave("We'll come back!"); }
@@ -3128,7 +3140,7 @@ function update(dt){
   for(const c of W.cats){ const p=c.g.position; if(!isFinite(p.x)||!isFinite(p.y)||!isFinite(p.z)||!isFinite(c.heading)){ p.set(0,0,0); c.heading=0; c.speed=0; c.jump=0; c.hopT=0; c.lunge=0; c.target.set(0,0,0); if(!c.carried&&!c.outside)setState(c,'idle',1); } updateCat(c,dt); }
   catSpace(dt);
   volTick(dt); for(const hp of helpers)updateHelper(hp,dt,performance.now()/1000);
-  collide();
+  collide(); gateTick(dt);
   for(const it of items){ if(it.kind!=='ball'||it.tier>1)continue; it.jT-=dt; const p=it.pos; p.addScaledVector(it.vel,dt); it.vel.multiplyScalar(Math.max(0,1-dt*1.4));
     { const nx=clampX(p.x,0.2), nz=clampZ(p.z,0.2); if(nx!==p.x){ p.x=nx; it.vel.x*=-0.7; } if(nz!==p.z){ p.z=nz; it.vel.z*=-0.7; } for(const [px,pz,r] of ponds()){ const dx=p.x-px,dz=p.z-pz,d=Math.hypot(dx,dz)||0.01; if(d<r+0.15){ p.x=px+dx/d*(r+0.15); p.z=pz+dz/d*(r+0.15); it.vel.x*=-0.6; it.vel.z*=-0.6; } } }
     it.ball.rotation.x+=it.vel.z*dt/0.14; it.ball.rotation.z-=it.vel.x*dt/0.14; }
@@ -3542,6 +3554,6 @@ const musT={b:$('#bMusic')}; musT.home=musT.b.parentElement; musT.next=musT.b.ne
 $('#bPlay').onclick=()=>{ if(hasSave){ try{ loadGame(saved); }catch(e){ console.error(e); } } begin(); };
 $('#bNew').onclick=()=>{ try{ localStorage.removeItem(SAVE); localStorage.removeItem(SNAP_KEY); }catch(e){} SNAPS=[]; boardSync(true); begin(); };
 setInterval(saveGame,15000); addEventListener('pagehide',saveGame); document.addEventListener('visibilitychange',()=>{ if(document.hidden)saveGame(); });
-window.__wm={S,finishStroke,planTo,walkTo,addItem,makeCat,cam,belly,showTip,tips,BELLY_TIP,DM,demoShow,boxPhoto,arriveStray,startPairTut,endPairTut,pl,shopForce,guidePick,curHintId:()=>curHint&&curHint.id,birth,meetQ,holdWhy,recText,buttTap,setButtHead:(x,z,y)=>{ BUTT_HX=x; BUTT_HZ=z; BUTT_HY=y; },AW,cardQ,uiGapOk,petRecent,PACE,evGap,teachOk,LT,achPush,flopLook,i18nMiss:T.miss,LANG,tutAny,evBusy,addBond,forceEv:()=>{ strayT=0; visitT=0; runT=0; weather.t=0; tryFamily(); },Snd,pickAt,setButtAim:(y,z)=>{BUTT_AIM=[y,z];},dropCat,wandForce,runaway,setRunMeow:(a,b,c)=>{ RUN_MEOW0=a; RUN_PEAK=b; RUN_SWELL=c; },setMouseScare:v=>{MOUSE_SCARE=v;},setButtZoom:v=>{BUTT_ZOOM=v;},fairForce,camera,shopForce,getHint:()=>curHint,startCarry,tutLock,mixHex,catScreenH,playerBusy,calmHold,eventOn,coatNow,tolFast,rPhase,metroLearn,updateBeat,shopRefresh,openShop,tempoOf,tempoTol,strokeT,updateTempo,S,endPairTut,strayHold,endBrushTut,openShop,weather,tickAll:(dt)=>{ const t=performance.now()/1000; update(dt); for(const c of W.cats)animateCat(c,dt,t); updateWand(dt,t); updateLaser(t); updateFamilyMeshes(dt,t); updateFx(dt); },snapNow,snapTake,snapFrame,snapBlocked,snapRay,snapMoments,snapTick,openSnap,getSnaps:()=>SNAPS,strayGap,getStrayT:()=>strayT,setShot:(y,c,a)=>{ SHOT_YAW=y; SHOT_CAM=c; SHOT_AT=a; },firstBye,cars,pickForHome,HINTS,showReady,updateTag,lessonOn,TREES,fadeTrees,tips,showTip,FLEA_TIP,owls,boopOwl,owlTrees,ensureBurrs,updateScruff,dustPuff,updateFleas,laser,wand,openWall,openCard,boardSync,drawBoard,wallCards,get cardBoard(){return cardBoard;},animateCat,tutQuiet,lessonCat,steerAround,obstAround,moveToward,cam,makeHelper,owls,owlHoot,helpers,personMesh,petMove,S,mice,br,startBrushTut,pondFish,petReact,giftFood,updateSafetyNet,postcard,CARD_SCENES,burrCount,brushScrub,scruffiest,firstAdopt,slowNag,showSlow,floatHourglass,guidePick,toScreen,catScreenH,step:dt=>{ update(dt); updateCamera(dt); renderer.render(scene,camera); },focusClose,leaveClose,BREEDS,exoticCoat,makeCat,applyAge,arriveStray,scratchFx,pl,startPairTut,tips,bt,startBlinkTut,tag,intro,startIntro,endIntro,fairShot,returnFromShow,W,items,cam,cars,startRomp,setDay:v=>{dayT=v;},setCollar,openCollars,P,startDropoff,updateFamilyMeshes,helpers,birds,spawnFamily,runaway,readyHome,saveGame,loadGame,pickForHome,buildItem,boop,buttTap,tapWildlife,update,enterShow,openShop,snapshot,onStroke,startCarry,makeHelper,addItem,weather,setTool,arriveStray,birth,meet};
+window.__wm={LV,gateSt:()=>({open:gateOpen,rot:gateHinge&&gateHinge.rotation.y}),helpers,makeHelper,runaway,S,finishStroke,planTo,walkTo,addItem,makeCat,cam,belly,showTip,tips,BELLY_TIP,DM,demoShow,boxPhoto,arriveStray,startPairTut,endPairTut,pl,shopForce,guidePick,curHintId:()=>curHint&&curHint.id,birth,meetQ,holdWhy,recText,buttTap,setButtHead:(x,z,y)=>{ BUTT_HX=x; BUTT_HZ=z; BUTT_HY=y; },AW,cardQ,uiGapOk,petRecent,PACE,evGap,teachOk,LT,achPush,flopLook,i18nMiss:T.miss,LANG,tutAny,evBusy,addBond,forceEv:()=>{ strayT=0; visitT=0; runT=0; weather.t=0; tryFamily(); },Snd,pickAt,setButtAim:(y,z)=>{BUTT_AIM=[y,z];},dropCat,wandForce,runaway,setRunMeow:(a,b,c)=>{ RUN_MEOW0=a; RUN_PEAK=b; RUN_SWELL=c; },setMouseScare:v=>{MOUSE_SCARE=v;},setButtZoom:v=>{BUTT_ZOOM=v;},fairForce,camera,shopForce,getHint:()=>curHint,startCarry,tutLock,mixHex,catScreenH,playerBusy,calmHold,eventOn,coatNow,tolFast,rPhase,metroLearn,updateBeat,shopRefresh,openShop,tempoOf,tempoTol,strokeT,updateTempo,S,endPairTut,strayHold,endBrushTut,openShop,weather,tickAll:(dt)=>{ const t=performance.now()/1000; update(dt); for(const c of W.cats)animateCat(c,dt,t); updateWand(dt,t); updateLaser(t); updateFamilyMeshes(dt,t); updateFx(dt); },snapNow,snapTake,snapFrame,snapBlocked,snapRay,snapMoments,snapTick,openSnap,getSnaps:()=>SNAPS,strayGap,getStrayT:()=>strayT,setShot:(y,c,a)=>{ SHOT_YAW=y; SHOT_CAM=c; SHOT_AT=a; },firstBye,cars,pickForHome,HINTS,showReady,updateTag,lessonOn,TREES,fadeTrees,tips,showTip,FLEA_TIP,owls,boopOwl,owlTrees,ensureBurrs,updateScruff,dustPuff,updateFleas,laser,wand,openWall,openCard,boardSync,drawBoard,wallCards,get cardBoard(){return cardBoard;},animateCat,tutQuiet,lessonCat,steerAround,obstAround,moveToward,cam,makeHelper,owls,owlHoot,helpers,personMesh,petMove,S,mice,br,startBrushTut,pondFish,petReact,giftFood,updateSafetyNet,postcard,CARD_SCENES,burrCount,brushScrub,scruffiest,firstAdopt,slowNag,showSlow,floatHourglass,guidePick,toScreen,catScreenH,step:dt=>{ update(dt); updateCamera(dt); renderer.render(scene,camera); },focusClose,leaveClose,BREEDS,exoticCoat,makeCat,applyAge,arriveStray,scratchFx,pl,startPairTut,tips,bt,startBlinkTut,tag,intro,startIntro,endIntro,fairShot,returnFromShow,W,items,cam,cars,startRomp,setDay:v=>{dayT=v;},setCollar,openCollars,P,startDropoff,updateFamilyMeshes,helpers,birds,spawnFamily,runaway,readyHome,saveGame,loadGame,pickForHome,buildItem,boop,buttTap,tapWildlife,update,enterShow,openShop,snapshot,onStroke,startCarry,makeHelper,addItem,weather,setTool,arriveStray,birth,meet};
 })();
 </script>

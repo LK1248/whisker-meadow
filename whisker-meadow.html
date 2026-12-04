@@ -1737,9 +1737,8 @@ function petZoom(dt){ if(!dt||W.paused)return; const up=!P.mode||P.mode==='none'
   const c=P.mode==='stroke'&&(W.tool==='hand'||W.tool==='brush')?S.cat:(up||(P.mode==='catPending'&&P.cat===PZ.c))&&petWin(PZ.c)?PZ.c:petGrace(PG.c)?PG.c:null;
   if(P.mode==='stroke')PZ.touch=W.time; if(!c||c!==PZ.c){ PZ.c=c; PZ.t=0; return; } PZ.t+=dt;
   if(PZ.t<1||!(P.mode==='stroke'||up||P.mode==='catPending')||camUser()||lessonOn()||cam.meet||cam.close)return;
-  const goal=4.4; if(cam.want<=goal)return; const nw=Math.max(goal,cam.want*(1-0.12*dt)), k=1-nw/cam.want;
-  setRay({clientX:P.hx,clientY:P.hy}); const gp=ray.ray.intersectPlane(PZ_PLANE,PZ_V); if(gp){ cam.target.x+=(gp.x-cam.target.x)*k; cam.target.z+=(gp.z-cam.target.z)*k; clampTarget(); }
-  cam.want=nw; cam.dist=Math.min(cam.dist,cam.want+0.05); }
+  const goal=4.4; if(cam.want>goal){ cam.want=Math.max(goal,cam.want*(1-0.12*dt)); cam.dist=Math.min(cam.dist,cam.want+0.05); } /* slowly in... */
+  const fp=c.g.position, kp=Math.min(1,dt*0.9); cam.target.x+=(fp.x-cam.target.x)*kp; cam.target.z+=(fp.z-cam.target.z)*kp; clampTarget(); } /* ...and gently centred on the cat the whole time */
 function updateCamera(dt){ snapFlyTick(dt); lessonFrame(dt); petZoom(dt);
   if(cam.focusT>0&&cam.focus&&!cam.meet&&!camUser()){ cam.focusT-=dt; const fp=cam.focus.g.position; cam.target.x=lerp(cam.target.x,fp.x,Math.min(1,dt*4)); cam.target.z=lerp(cam.target.z,fp.z,Math.min(1,dt*4)); }
   if(cam.meet){ const fp=cam.meet.g.position; const fx=cam.target.x-camera.position.x, fz=cam.target.z-camera.position.z, fl=Math.hypot(fx,fz)||1;

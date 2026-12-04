@@ -2201,7 +2201,9 @@ const ACH=[['rhythm','Gentle Hands','On-beat strokes',()=>W.stat.good,[10,60,250
   ['coats','Rainbow Meadow','Different coats at once',()=>W.stat.coatsMax||0,[4,6,9]],['cards','Postcard Collector','Different postcards from new homes',()=>(W.stat.cards||[]).length,[3,6,10]],['rare','Rare Coat','Rare coats and breeds',()=>W.stat.rare||0,[1,3,6]],['breeds','Exotic Friends','Different breeds rescued',()=>(W.stat.breedSeen||[]).length,[1,3,6]],['spotless','Spotless','Litter scoops',()=>W.stat.cleaned,[10,50,150]],
   ['zoomies','Zoomies','Laser pounces',()=>W.stat.laserP,[25,150,500]],['deluxe','Deluxe Living','Upgrades bought',()=>W.stat.upgrades,[1,5,12]],['ouch','Band-Aid Club','Scratches (oops)',()=>W.stat.scratches,[1,5,15]],
   ['herd','Herding Cats','Cats led together with the laser',()=>W.stat.herd||0,[3,6,10]],['album','Photo Album','Everyday moments caught on camera',()=>SNAPS.length,[3,7,11]],
-  ['allgone','All Gone','Every cat at the fair at once',()=>W.stat.allGone||0,[1,1,1]],['kittenlove','Kitten Love','Two unrelated kittens became friends',()=>W.stat.kittenLove||0,[1,1,1]]];
+  ['allgone','All Gone','Every cat at the fair at once',()=>W.stat.allGone||0,[1,1,1]],['kittenlove','Kitten Love','Two unrelated kittens became friends',()=>W.stat.kittenLove||0,[1,1,1]],
+  ['owls','Hoo Goes There?','Owls booped',()=>W.stat.owlBoops||0,[1,5,15]]];
+const ACH_SECRET=new Set(['owls']); // a mystery badge until earned
 const TIER_N=['','Bronze','Silver','Gold'];
 const GROOM_HOME=30, GROOM_FAIR=50, FLEA_AT=20, FLEA_M=new THREE.MeshBasicMaterial({color:0x161010}), FLEA_M2=new THREE.MeshBasicMaterial({color:0xc8a27a});
 // fleas: tiny black dots that crawl over the back and hop now and then
@@ -2411,7 +2413,7 @@ const CATF='<svg class="cf" viewBox="0 0 24 24"><path d="M3.5 3.5l5 4.2h7l5-4.2.
 function openBadges(tab='badges'){
   const tabs=`<div class="tabs"><button data-tab="badges" class="${tab==='badges'?'on':''}">Badges</button><button data-tab="tails" class="${tab==='tails'?'on':''}">Happy Tails · ${W.homes.length}</button><button data-tab="goals" class="${tab==='goals'?'on':''}">Goals</button></div>`;
   let body='';
-  if(tab==='badges') body=`<div class="grid">${ACH.map(([id,n,d,f,th])=>{ const t=W.achT[id]||0, v=f(), nx=th[t]; return `<div class="badge-i ${t?'t'+t:''}"><div class="medal">${CATF}</div><div><b>${n}</b><span>${d}</span><div class="pips">${nx!==undefined?`${Math.min(v,nx)} / ${nx}`:'Gold!'}</div></div></div>`; }).join('')}</div>`;
+  if(tab==='badges') body=`<div class="grid">${ACH.map(([id,n,d,f,th])=>{ const t=W.achT[id]||0, v=f(), nx=th[t]; if(!t&&ACH_SECRET.has(id))return `<div class="badge-i"><div class="medal">${CATF}</div><div><b>???</b><span>A little secret</span></div></div>`; return `<div class="badge-i ${t?'t'+t:''}"><div class="medal">${CATF}</div><div><b>${n}</b><span>${d}</span><div class="pips">${nx!==undefined?`${Math.min(v,nx)} / ${nx}`:'Gold!'}</div></div></div>`; }).join('')}</div>`;
   else if(tab==='tails') body=W.homes.length?`<div class="cards">${W.homes.map((hm,i)=>({hm,i})).reverse().map(({hm,i})=>{ const on=cardOn(hm,i), t=on?'button':'div'; return `<${t} class="pc"${on?` data-hi="${i}"`:''}>${hm.img?`<img src="${hm.img}" alt="${hm.name} at home">`:'<img alt="">'}<b>${hm.name}</b><span>with the ${hm.fam} family</span></${t}>`; }).join('')}</div>`:'<p class="center" style="color:var(--muted);font:700 15px var(--body)">Cats who find loving homes send postcards here.</p>';
   else body=GOALS.map((g,i)=>({g,i})).filter(({i})=>!GOAL_OPEN[i]||GOAL_OPEN[i]()||goalTier(i)>0).map(({g,i})=>{ const t=goalTier(i), v=g[1]()||0, nx=GOAL_TIERS[i][t]; return `<div class="goal ${t>=3?'done':''}"><i class="gm t${t}">${t?CATF:''}</i>${g[0]}<span>${nx!==undefined?`${v} / ${nx}`:'Gold!'}</span></div>`; }).join('')+`<p class="starHow">Goals count everything you have ever done. Bronze +$15 · Silver +$30 · Gold +$60.<br><b>Stars</b> grow with your sanctuary: a home found +12, a rescue +4, a runaway found +3, a ribbon +2, a kitten +2, each bigger meadow +6, and happy cats +5 / +10. ${W.stars<5?`Next ★ at ${STAR_AT[W.stars+1]} (you have ${starPts()}).`:'All five stars!'} Stars unlock upgrades and raise tips.</p>`;
   const RIB='<svg viewBox="0 0 24 24"><path d="M8 13l-3 9 4-2 2 3 2-8zM16 13l3 9-4-2-2 3-2-8z" fill="#5b8def"/><circle cx="12" cy="9" r="6.5" fill="#ffcf3f" stroke="#e0a400" stroke-width="1.5"/></svg>', sa=STAR_AT[W.stars]||0, sn=STAR_AT[W.stars+1], sp=sn?clamp((starPts()-sa)/(sn-sa),0,1):1;
@@ -2666,7 +2668,7 @@ function owlHoot(){ const vis=owls.filter(o=>o.k>0.9); if(!vis.length)return; co
 const PERCH_Y=2.92;
 function perchOwl(o,T){ T.t.add(o.g); o.g.position.set(0,PERCH_Y,0); o.g.rotation.set(0,rand(-0.5,0.5)-T.t.rotation.y,0); o.inv=1/T.sc; o.tree=T; }
 // boop: ruffle and hoot, then fly to a free tree nearby; a second boop sends it off for the night
-function boopOwl(o){ if(o.fly||o.flyT>0)return; o.boops++; o.hoot=1.4; Snd.owl(0.55); { const wp=o.g.getWorldPosition(new V3()); wp.y+=0.4; spawnFx('spark',wp,4,0.25,0.14); }
+function boopOwl(o){ if(o.fly||o.flyT>0)return; o.boops++; W.stat.owlBoops=(W.stat.owlBoops||0)+1; updateAch(); o.hoot=1.4; Snd.owl(0.55); { const wp=o.g.getWorldPosition(new V3()); wp.y+=0.4; spawnFx('spark',wp,4,0.25,0.14); }
   const from=o.g.getWorldPosition(new V3()); let to, away=o.boops>=2;
   if(!away){ const free=owlTrees.filter(T=>T!==o.tree&&!owls.some(x=>x.tree===T&&!x.gone)).map(T=>({T,d:dist2(T.t.position,o.tree.t.position)})).filter(x=>x.d>2).sort((a,b)=>a.d-b.d);
     if(free.length){ const T=free[Math.floor(Math.random()*Math.min(3,free.length))].T; o.dest=T; to=T.t.localToWorld(new V3(0,PERCH_Y,0)); } else away=true; }

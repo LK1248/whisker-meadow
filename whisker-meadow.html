@@ -37,7 +37,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 .tool{width:66px;height:62px;border-radius:18px;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 13px var(--display);color:var(--muted);position:relative}
 .tool svg{width:30px;height:30px}
 .tool.on{background:#ffe3ec;color:var(--pinkd)}
-body.tutLock .tool.tutOk:not(.on){animation:pulse 1.1s ease-in-out infinite;background:#ffe3ec;color:var(--pinkd);box-shadow:0 0 0 3px var(--pink)}
+body.tutLock .tool.tutOk:not(.on){animation:pulse 1.1s ease-in-out infinite;background:#ffefb8;color:#b06d0c;box-shadow:0 0 0 3px #f6c443}
 .tool.locked{opacity:.45}
 .tool .lock{position:absolute;top:4px;right:6px;font:700 10px var(--body);background:var(--gold);color:#5a3d00;border-radius:8px;padding:1px 5px}
 #tag{position:fixed;left:0;top:0;background:rgba(255,250,242,.95);border-radius:16px;padding:6px 10px 8px;width:132px;pointer-events:none;z-index:4;box-shadow:0 4px 14px rgba(74,52,38,.18)}
@@ -94,7 +94,7 @@ body.shopLock:not(.shopOpen)::after,body.wandLock::after{opacity:1}#intro.slow{t
 @keyframes tapRing{0%{opacity:.95;transform:scale(.3)}100%{opacity:0;transform:scale(1.5)}}
 #introSkip,#lessonSkip{position:fixed;right:14px;bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:7;width:46px;height:46px;border-radius:50%;background:rgba(255,250,242,.85);font-size:20px;color:#8c7666}
 body.intro .dock,body.intro #hud,body.intro .top{opacity:.25;pointer-events:none}body.intro.tools .dock{opacity:1;pointer-events:auto;z-index:7}
-.tool.tutGlow{animation:tutGlow 1.1s ease-in-out infinite;background:#fff6d6}
+.tool.tutGlow:not(.on),body.tutLock .tool.tutOk.tutGlow:not(.on){animation:tutGlow 1.1s ease-in-out infinite;background:#ffefb8;color:#b06d0c}
 @keyframes tutGlow{0%,100%{box-shadow:0 0 0 0 rgba(246,196,67,.95);transform:scale(1)}50%{box-shadow:0 0 0 12px rgba(246,196,67,0);transform:scale(1.14)}}
 .tool.nudge{animation:nudge .45s ease-in-out}
 @keyframes nudge{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg) scale(1.15)}45%{transform:rotate(12deg) scale(1.15)}70%{transform:rotate(-6deg)}}

@@ -2988,7 +2988,7 @@ function updateFamilyMeshes(dt,t){ updateCars(dt); if(!W.paused)adayTick(dt); co
   const ps=[...(f?f.members:[]),...(W.dropoff&&W.dropoff.p?[W.dropoff.p]:[])]; if(ps.length>1)sepPeople(ps,dt); }
 let pRen=null, pScene=null, pCam=null;
 function portrait(c){ try{
-  if(!pRen){ pRen=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); pRen.setSize(320,240,false); pScene=new THREE.Scene(); pScene.add(new THREE.HemisphereLight(0xfff8ee,0xc9a27a,0.62)); const d=new THREE.DirectionalLight(0xffe6c4,0.98); d.position.set(2.6,4,2.4); pScene.add(d); pCam=new THREE.PerspectiveCamera(30,4/3,0.1,50); }
+  if(!pRen){ pRen=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); pRen.setSize(320,240,false); pScene=new THREE.Scene(); pScene.add(new THREE.HemisphereLight(0xfff8ee,0xc9a27a,HEMI_K)); const d=new THREE.DirectionalLight(0xffe6c4,SUN_K); d.position.set(2.6,4,2.4); pScene.add(d); pCam=new THREE.PerspectiveCamera(30,4/3,0.1,50); }
   const parent=c.g.parent, pos=c.g.position.clone(), rot=c.g.rotation.y, iv=c.icon.visible, go=c.glow.material.opacity;
   pScene.add(c.g); c.g.position.set(0,0,0); c.g.rotation.y=0.6; c.icon.visible=false; c.glow.material.opacity=0;
   const s=c.g.scale.x; pCam.position.set(1.5*s,1.0*s,2.5*s); pCam.lookAt(0,0.5*s,0); pRen.render(pScene,pCam);
@@ -3051,8 +3051,9 @@ const CARD_SCENES={
   carpet:{line:(n,m)=>`${n} and ${m} haven't stopped playing since they got here.`}};
 function cardPose(c,state,sit,rotY,extra){ c.state=state; c.sit=sit; c.stT=9; c.heading=0; c.g.rotation.y=rotY; for(let i=0;i<30;i++)animateCat(c,0.05,W.time+i*0.05); if(extra)extra(c); c.g.rotation.y=rotY; }
 const cardX=[];
+const HEMI_K=0.5, SUN_K=0.72, BELLY_CAM=[0.5,2.0,2.6];
 function postcard(cats){ try{
-  if(!pRen){ pRen=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); pRen.setSize(320,240,false); pScene=new THREE.Scene(); pScene.add(new THREE.HemisphereLight(0xfff8ee,0xc9a27a,0.62)); const d=new THREE.DirectionalLight(0xffe6c4,0.98); d.position.set(2.6,4,2.4); pScene.add(d); pCam=new THREE.PerspectiveCamera(30,4/3,0.1,50); }
+  if(!pRen){ pRen=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); pRen.setSize(320,240,false); pScene=new THREE.Scene(); pScene.add(new THREE.HemisphereLight(0xfff8ee,0xc9a27a,HEMI_K)); const d=new THREE.DirectionalLight(0xffe6c4,SUN_K); d.position.set(2.6,4,2.4); pScene.add(d); pCam=new THREE.PerspectiveCamera(30,4/3,0.1,50); }
   const seen=new Set(W.stat.cards||[]), pool=Object.keys(CARD_SCENES).filter(k=>k!=='carpet'), fresh=pool.filter(k=>!seen.has(k));
   const scene=cats.length>1?'carpet':pick(fresh.length&&Math.random()<0.8?fresh:pool);
   const saved=cats.map(c=>({c,parent:c.g.parent,pos:c.g.position.clone(),rot:c.g.rotation.y,hd:c.heading,st:c.state,stT:c.stT,sit:c.sit,iv:c.icon.visible,go:c.glow.material.opacity}));
@@ -3060,7 +3061,7 @@ function postcard(cats){ try{
   pCam.fov=30; pCam.rotation.set(0,0,0); let rect=[40,22,240,180];
   const camAt=(p,l)=>{ pCam.position.set(p[0]*sc,p[1]*sc,p[2]*sc); pCam.lookAt(l[0]*sc,l[1]*sc,l[2]*sc); };
   if(scene==='selfie'){ cardPose(a,'idle',true,0); a.g.updateMatrixWorld(true); const h=a.head.getWorldPosition(new V3()); pCam.fov=60; pCam.position.set(h.x+0.12*sc,0.06*sc,h.z+1.15*sc); pCam.lookAt(h.x-0.05*sc,h.y+0.75*sc,h.z-0.2*sc); pCam.rotateZ(0.2); rect=[0,0,320,240]; }
-  else if(scene==='belly'){ cardPose(a,'flop',false,0.3); camAt([0.2,2.3,1.1],[0,0.25,0]); rect=[20,10,280,210]; }
+  else if(scene==='belly'){ cardPose(a,'flop',false,0.3); camAt(BELLY_CAM,[0,0.15,0.3]); rect=[20,10,280,210]; }
   else if(scene==='dresser'){ cardPose(a,'idle',true,1.25,c=>{ c.bat=0.5; animateCat(c,0.02,W.time); }); camAt([0.3,0.9,2.8],[0,0.45,0]); rect=[40,30,200,150]; }
   else if(scene==='window'){ cardPose(a,'watch',true,Math.PI+0.55); camAt([0.9,0.9,2.6],[0,0.5,0]); rect=[90,40,200,150]; }
   else if(scene==='box'||scene==='laundry'){ cardPose(a,'idle',true,0.35); camAt([1.2,1.1,2.6],[0,0.5,0]); rect=[60,scene==='box'?46:36,200,150]; } /* sits in the box, not on it */

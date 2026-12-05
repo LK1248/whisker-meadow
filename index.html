@@ -2059,6 +2059,8 @@ canvas.addEventListener('pointerdown',e=>{
   if(pl.a&&pl.stage==='carry'&&hit&&hit.cat!==pl.a)hit=null;
   { const L=tutLock(); if(L&&!(L.wandOk&&W.tool==='wand')){ if(!(hit&&hit.cat&&L.cats.includes(hit.cat))&&!(tips.cur&&tips.cur.kind==='butt')){ const nc=L.cats.find(c=>nearPet(c,e)); if(nc)hit={cat:nc,zone:'back'}; } if(hit&&(!hit.cat||!L.cats.includes(hit.cat)))hit=null; if(!hit||W.tool==='wand'||W.tool==='laser'){ P.mode='pan'; P.lockPan=true; groundAt(e,P.grab); handVis(); return; } } else if(L)hit=null; }
   if(hit&&hit.item&&hit.item.kind!=='shelter'){ P.mode='item'; P.item=hit.item; handVis(); return; }
+  if((W.tool==='wand'||W.tool==='laser')&&!(hit&&hit.cat)){ const nc=nearCat(e,e.pointerType!=='mouse'); if(nc&&nc.cat&&nc.cat.blinkBackT>0)hit=nc; }
+  if((W.tool==='wand'||W.tool==='laser')&&hit&&hit.cat&&hit.cat.blinkBackT>0){ P.mode='catPending'; P.cat=hit.cat; P.zone=hit.zone; return; } /* boop a blinking cat with any tool */
   if(W.tool==='wand'){ P.mode='wand'; wandDown(e); return; }
   if(W.tool==='laser'){ P.mode='laser'; laserMove(e); return; }
   if(hit&&hit.cat){ P.mode='catPending'; P.cat=hit.cat; hit.cat.held=true; P.zone=hit.zone; hit.cat.petT=Math.max(hit.cat.petT,1); handVis(); return; }

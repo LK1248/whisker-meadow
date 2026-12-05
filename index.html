@@ -1409,6 +1409,7 @@ function reward(c,f,atWand){ if(atWand)W.stat.wandPounces=(W.stat.wandPounces||0
 
 /* ---------- carrying (vet-style two-hand hold) ---------- */
 const carryHands=[0,1].map(()=>{ const m=mesh(G.sph,0xffd8bd,{s:[0.2,0.08,0.17]}); m.visible=false; scene.add(m); return m; });
+const EAR_BACK=1.05;
 const PICK_MS=1000, PICK_SHOW=200; // long press to pick a cat up (ms), and when its ring appears
 function startCarry(c){ $('#ring').hidden=true; if(c.state==='path'&&c.pathEnd==='home'&&!c.leaving&&!c.away){ c.path=null; c.pathEnd=null; c.outside=false; setState(c,'idle',1); if(W.runaway&&W.runaway.c===c)W.runaway=null; } if(c.away>0||c.outside||c.leaving||['greet','path','bye','hiding','boop'].includes(c.state))return; P.mode='carry'; P.cat=c; setState(c,'carried'); c.carried=true; c.purr=0; c.holdT=0;
   c.tol=c.s.aff>=75?9999:4+c.s.aff*0.12; /* love sets how long a cat puts up with being held */ Snd.meow(c.s.aff<40?0.9:1.3,0.4); handVis(); }
@@ -1485,7 +1486,7 @@ function animateCat(c,dt,t){
   if(c.away>0)return;
   const st=c.state, moving=c.speed>0.05; c.phase+=dt*(2+c.speed*8);
   const sw=moving?Math.sin(c.phase)*0.6*Math.min(1,c.speed*1.5):0;
-  let coreY=0.46, rx=0, rz=0, hx=0, hz=0, hy=0, legA=[sw,-sw,-sw,sw], tailUp=0.55, swish=0.18, swSpd=2.2, eye=1, baseY=0, earOut=0;
+  let coreY=0.46, rx=0, rz=0, hx=0, hz=0, hy=0, legA=[sw,-sw,-sw,sw], tailUp=0.55, swish=0.18, swSpd=2.2, eye=1, baseY=0, earOut=0, earBack=0;
   const purring=c.purr>0.2, warn=c.over>=1.4;
   if((st==='idle'&&c.sit||st==='watch'||st==='pondwatch')&&!moving){ rx=-0.45; coreY=0.44; legA=[0.45,0.45,-1.0,-1.0]; tailUp=-0.2; swish=0.08; if(st==='watch'){hx=-0.45; swish=0.3;} }
   else if(st==='romp'&&c.rompPhase==='wrestle'){ const ph=t*7+c.id; rz=Math.sin(ph)*0.95; coreY=0.38; rx=0.1; hx=-0.3; legA=[Math.sin(t*13)*1.1-0.4,Math.sin(t*13+1.5)*1.1-0.4,Math.sin(t*11)*0.8,Math.sin(t*11+2)*0.8]; tailUp=0.3; swish=0.5; swSpd=9; eye=0.85; earOut=0.5; }
@@ -1565,6 +1566,7 @@ function animateCat(c,dt,t){
     else { arch=0.22*k2; coreY=lerp(coreY,0.5,k2); hx=lerp(hx,0.4,k2); rx=lerp(rx,0,k2); legA=legA.map(v=>lerp(v,0,k2)); tailUp=lerp(tailUp,1.1,k2); earOut=Math.max(earOut,0.3*k2); } }
   if(c.elev>0&&!c.carried){ c.elev-=dt; const k3=Math.sin(clamp(1-c.elev/1.2,0,1)*Math.PI); rx=lerp(rx,0.3,k3); legA[2]=lerp(legA[2],-0.3,k3); legA[3]=lerp(legA[3],-0.3,k3); tailUp=lerp(tailUp,1.45,k3); swish=0.03; eye=Math.min(eye,0.5); }
   if(c.trap>0)c.trap-=dt;
+  if(warn||c.trap>0){ earBack=1; earOut=Math.max(earOut,0.55); } /* pinned back: angry, ready to pounce */
   if(warn){ swish=0.45; swSpd=9; earOut=Math.max(earOut,0.7); }
   if(c.state==='pet'&&c.petT>0&&!c.carried){ swish=Math.max(swish,0.3); swSpd=Math.PI/strokeT(c); }
   { const on=c.buttLike&&!c.carried&&!c.loafPet&&!moving&&['pet','idle'].includes(st)&&W.time-(c.buttAnimT??-99)<BUTT_HOLD;
@@ -1600,7 +1602,7 @@ function animateCat(c,dt,t){
   else if(c.blink>0)eye=0.08;
   c.eyes.forEach(e=>{ e.scale.y=lerp(e.scale.y,eye,Math.min(1,dt*14)); });
   c.earT-=dt; if(c.earT<=0){ c.earT=rand(2,6); c.earTw=0.25; } if(c.earTw>0)c.earTw-=dt;
-  c.ears.forEach((e,i)=>{ const sx=i?-1:1; e.rotation.z=lerp(e.rotation.z,(-0.35-earOut*0.9)*sx+(c.earTw>0&&i===0?0.3*Math.sin(t*40):0)+(c.flop||0),c.flop?1:k); }); // flop: both ears swing the same way during a head shake
+  c.ears.forEach((e,i)=>{ const sx=i?-1:1; e.rotation.x=lerp(e.rotation.x,-EAR_BACK*earBack,Math.min(1,dt*(earBack?14:5))); e.rotation.z=lerp(e.rotation.z,(-0.35-earOut*0.9)*sx+(c.earTw>0&&i===0?0.3*Math.sin(t*40):0)+(c.flop||0),c.flop?1:k); }); // flop: both ears swing the same way during a head shake
   const sp=0.075*(c.tailLen||1); let x=0,y=0,z=0;
   c.tail.forEach((m,i)=>{ const f=i/8; const th=tailUp+f*0.9*(tailUp>0.3?1:-0.4); const side=Math.sin(t*swSpd-i*0.45)*swish*f*3;
     x+=Math.sin(side)*sp*0.6; y+=Math.sin(th)*sp; z-=Math.cos(th)*sp; m.position.set(x,y,z); });

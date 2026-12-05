@@ -2590,8 +2590,11 @@ function stepPerson(m,dt,t,wave){
   m.hips.position.y=lerp(m.hips.position.y,m.kneel?0.32:0.62,kk); m.legs[0].rotation.x=m.kneel?lerp(m.legs[0].rotation.x,-1.5,kk):sw; m.legs[1].rotation.x=m.kneel?lerp(m.legs[1].rotation.x,-0.2,kk):-sw;
   const wv=wave&&!m.kneel&&m.speed<0.05; m.arms[0].rotation.x=m.kneel?lerp(m.arms[0].rotation.x,-1.1,kk):wv?-2.6:m.carry?-0.9:-sw*0.8; m.arms[0].rotation.z=wv?Math.sin(t*6)*0.4:0; m.arms[1].rotation.x=m.carry?-0.9:sw*0.8; m.g.rotation.y=m.heading; }
 function arrived(m){ return (!m.route||!m.route.length)&&dist2(m.g.position,m.target)<0.2; }
-function routeIn(h,i,n){ const gx=(i-(n-1)/2)*0.65; return [new V3(-3.6+gx*0.5,0,-h-8.3),new V3(-3.6,0,-h-2.9),new V3(gx,0,-h-1.05)]; }
-function routeOut(h,i){ return [new V3(-3.6,0,-h-2.9),new V3(-3.6+i*0.3-0.3,0,-h-8.3)]; }
+function routeIn(h,i,n){ const gx=(i-(n-1)/2)*0.65, ox=(i-(n-1)/2)*0.6; /* each person keeps their own lane */ return [new V3(-3.6+ox,0,-h-8.3),new V3(-3.6+ox,0,-h-2.9-ox*0.5),new V3(gx,0,-h-1.05)]; }
+function routeOut(h,i,n=3){ const ox=(i-(n-1)/2)*0.6; return [new V3(-3.6+ox,0,-h-2.9+ox*0.5),new V3(-3.6+ox,0,-h-8.3)]; }
+// people never overlap: a soft push keeps them about half a metre apart
+function sepPeople(ps,dt){ const R=0.5, k=Math.min(1,dt*12); for(let a=0;a<ps.length;a++)for(let b=a+1;b<ps.length;b++){ if(!ps[a].g.visible||!ps[b].g.visible)continue; const A=ps[a].g.position, B=ps[b].g.position, dx=B.x-A.x, dz=B.z-A.z, d=Math.hypot(dx,dz);
+  if(d<R){ const ux=d>1e-4?dx/d:1, uz=d>1e-4?dz/d:0, push=(R-d)*0.5*k; A.x-=ux*push; A.z-=uz*push; B.x+=ux*push; B.z+=uz*push; } } }
 function startDropoff(gift){ if(firstAdopt()||tutQuiet()||(!gift&&tutAny()))return; if(W.dropoff||(!gift&&W.cats.length>=LV().cap))return; const h=LV().half; rec('stray',gift?'gift':'dropoff');
   const per=personMesh(); per.g.visible=false; per.g.position.set(-3.6,0,-h-8.3); per.heading=0; per.target=per.g.position.clone(); per.route=[]; per.carry=true; per.face=0; scene.add(per.g);
   const box=new THREE.Group(); box.position.set(0,0.2,0.3); if(gift){ box.add(mesh(G.box,0xd9b07a,{s:[0.34,0.42,0.2]})); box.add(mesh(G.sph,0xd9b07a,{p:[0,0.22,0],s:[0.15,0.06,0.09]})); box.add(mesh(G.sph,0xf2b04a,{p:[0,0.02,0.105],s:[0.09,0.06,0.01],cast:false})); } else { box.add(mesh(G.box,0x7fb2e5,{s:[0.42,0.3,0.3]})); box.add(mesh(G.box,0x3d3532,{p:[0,0,0.155],s:[0.26,0.18,0.01],cast:false})); } per.hips.add(box); per.box=box;
@@ -2873,7 +2876,7 @@ function famDue(){ return !W.family&&visitT<=0&&(W.night||0)<0.55&&(W.cats.some(
 const FIRST_ADOPT_MIN=4; // the first family waits until more than this many cats are home
 function spawnFamily(){ const ready=W.cats.filter(readyHome); if(!ready.length)return; const h=LV().half; rec('family',`arrive, ${ready.length} ready | ${holdWhy()}`);
   const neat=ready.filter(c=>c.s.groom>=GROOM_HOME), want=ready.length&&!W.homes.length?pick(neat.length?neat:ready).trait:ready.length&&Math.random()<0.7?pick(ready).trait:pick(TRAITS); const n=Math.random()<0.5?2:3; const members=[];
-  for(let i=0;i<n;i++){ const kid=i===2||(n===2&&i===1&&Math.random()<0.4); const m=personMesh({scale:kid?0.68:1}); m.g.visible=false; m.g.position.set(-3.6+i*0.3,0,-h-8.3); m.target=m.g.position.clone(); m.route=[]; m.heading=0; m.face=0; m.speed=0; m.phase=0; scene.add(m.g); members.push(m); }
+  for(let i=0;i<n;i++){ const kid=i===2||(n===2&&i===1&&Math.random()<0.4); const m=personMesh({scale:kid?0.68:1}); m.g.visible=false; m.g.position.set(-3.6+(i-(n-1)/2)*0.6,0,-h-8.3); m.target=m.g.position.clone(); m.route=[]; m.heading=0; m.face=0; m.speed=0; m.phase=0; scene.add(m.g); members.push(m); }
   const car=carVisit(()=>{ members.forEach((m,i)=>{ m.g.visible=true; m.route=routeIn(h,i,n); }); });
   W.family={members,want,tries:0,t:0,name:pick(FAM_NAMES),state:'arrive',car,atGate:false}; $('#family').hidden=true; }
 let famGlows=null;
@@ -2910,13 +2913,14 @@ function adoptOK(c){ const f=W.family; rec('family','adopt '+c.name); if(!W.home
   { const pc=postcard(f.cats); for(const k of f.cats){ k.leaving=true; k.img=pc?pc.img:portrait(k); k.card=pc; } if(pc&&f.cats[1])f.cats[1].cardDup=true; } setState(c,'bye'); c.heading=Math.PI; c.gaze=2.8; c.gazeBl=false;
   spawnFx('h',c.g.position.clone().setY(1),6,.5,0.4); Snd.chime(); cam.focus=c; cam.focusT=4; }
 function familyLeave(msg){ const f=W.family; if(!f||f.state==='leaving'||f.state==='bye')return; rec('family','leave: '+msg); W.pickHome=false; renderFamily(msg,true); f.state='leaving'; f.msgT=2.5; const h=LV().half;
-  f.members.forEach((m,i)=>{ m.kneel=false; m.g.visible=true; m.route=routeOut(h,i); }); if(f.cat&&!f.cat.leaving&&['path','greet'].includes(f.cat.state))backFromGate(f.cat); }
+  f.members.forEach((m,i)=>{ m.kneel=false; m.g.visible=true; m.route=routeOut(h,i,f.members.length); }); if(f.cat&&!f.cat.leaving&&['path','greet'].includes(f.cat.state))backFromGate(f.cat); }
 function removeFamily(){ const f=W.family; if(!f)return; for(const m of f.members)scene.remove(m.g); if(f.first&&f.car)f.car.first=true; carLeave(f.car); W.family=null; W.pickHome=false; $('#family').hidden=true; visitT=rand(110,160); }
 function finishAdoption(c){ const f=W.family; scene.remove(c.g); const i=W.cats.indexOf(c); if(i>=0)W.cats.splice(i,1); if(tag.c===c)tag.c=null; if(cam.focus===c)cam.focus=null;
   const pc=c.card; W.homes.push({name:c.name,coat:coatName(c.coat),img:c.img||null,fam:f?f.name:'',line:pc?pc.line:pick(LINES)(c.name),scene:pc&&pc.scene,thanks:pc&&pc.thanks,who:pc&&pc.who,noCard:!!(pc&&pc.noCard)||!!c.cardDup}); if(c.love0<15)W.stat.patient++;
   for(const o of W.cats)if(getBond(o,c)>=30&&o.away<=0&&!o.outside){ spawnFx('h',o.g.position.clone().setY(1),1); if(o.state==='walk')setState(o,'idle',4); }
   if(!W.homes[W.homes.length-1].noCard)W.postQ.push({i:W.homes.length-1,t:W.time+35}); strayT=Math.min(strayT,rand(30,50)); hud(); saveGame(); }
-function updateFamilyMeshes(dt,t){ updateCars(dt); const f=W.family; if(f)f.members.forEach((m,i)=>stepPerson(m,dt,t,i===1&&(f.state==='arrive'||f.state==='bye'))); if(W.dropoff)stepPerson(W.dropoff.p,dt,t,false); }
+function updateFamilyMeshes(dt,t){ updateCars(dt); const f=W.family; if(f)f.members.forEach((m,i)=>stepPerson(m,dt,t,i===1&&(f.state==='arrive'||f.state==='bye'))); if(W.dropoff)stepPerson(W.dropoff.p,dt,t,false);
+  const ps=[...(f?f.members:[]),...(W.dropoff&&W.dropoff.p?[W.dropoff.p]:[])]; if(ps.length>1)sepPeople(ps,dt); }
 let pRen=null, pScene=null, pCam=null;
 function portrait(c){ try{
   if(!pRen){ pRen=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}); pRen.setSize(320,240,false); pScene=new THREE.Scene(); pScene.add(new THREE.HemisphereLight(0xfff8ee,0xc9a27a,0.62)); const d=new THREE.DirectionalLight(0xffe6c4,0.98); d.position.set(2.6,4,2.4); pScene.add(d); pCam=new THREE.PerspectiveCamera(30,4/3,0.1,50); }
@@ -3098,7 +3102,7 @@ function extraUpdate(dt){
     else if(f.state==='bye'){ f.byeT+=dt; const h=LV().half;
       for(const k of f.cats){ if(!W.cats.includes(k))continue; if(!f.walking&&!['bye','path'].includes(k.state)){ setState(k,'bye'); k.heading=Math.PI; }
         if(f.catsGo&&k.state!=='path')walkPath(k,[new V3(rand(-.2,.2),0,-h-0.9),new V3(-3.6,0,-h-2.9),new V3(-3.6,0,-h-8.2)],'out',0.85); }
-      if(f.byeT>3.2&&!f.walking){ f.walking=true; f.members.forEach((m,i)=>m.route=routeOut(h,i)); }
+      if(f.byeT>3.2&&!f.walking){ f.walking=true; f.members.forEach((m,i)=>m.route=routeOut(h,i,f.members.length)); }
       if(f.walking&&!f.catsGo&&f.byeT>4.2){ f.catsGo=true; const two=f.cats.length>1; f.cats.forEach((k,i)=>{ const o=i*0.6, gx=two?(i?0.24:-0.24):rand(-.15,.15); walkPath(k,[new V3(gx,0,-h+0.3),new V3(gx,0,-h-0.9-o*0.4),new V3(-3.6+o,0,-h-2.9-o*0.3),new V3(-3.6+o,0,-h-8.2)],'out',0.85); }); } /* through the opening side by side (clear of the posts), after the family has moved off */
       if(f.walking&&!f.cats.some(k=>W.cats.includes(k))&&f.members.every(arrived))removeFamily(); }
     else if(f.state==='leaving'){ f.msgT-=dt; if(f.msgT<=0)$('#family').hidden=true; if(f.members.every(arrived))removeFamily(); }

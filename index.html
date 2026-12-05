@@ -536,7 +536,12 @@ function MG(c){ if(glossCache[c])return glossCache[c]; const m=new THREE.MeshToo
     ' float rim=pow(1.0-max(dot(geometry.normal,geometry.viewDir),0.0),3.0); vec3 tint=mix(vec3(0.5),material.diffuseColor,0.55);'+
     ' reflectedLight.directDiffuse += directLight.color*tint*(pow(nh,8.0)*0.17+rim*nl*0.26);')); };
   m.customProgramCacheKey=()=>'gloss'; return glossCache[c]=m; }
-const G={sph:new THREE.SphereGeometry(1,24,18),sphLo:new THREE.SphereGeometry(1,10,8),cyl:new THREE.CylinderGeometry(1,1,1,16),cone:new THREE.ConeGeometry(1,1,14),box:new THREE.BoxGeometry(1,1,1)};
+const G={bud:new THREE.SphereGeometry(1,6,4),blade:new THREE.ConeGeometry(1,1,5),stem:new THREE.CylinderGeometry(1,1,1,5),sph:new THREE.SphereGeometry(1,24,18),sphLo:new THREE.SphereGeometry(1,10,8),cyl:new THREE.CylinderGeometry(1,1,1,16),cone:new THREE.ConeGeometry(1,1,14),box:new THREE.BoxGeometry(1,1,1)};
+function instancer(){ const L=new Map(), o=new THREE.Object3D(), par=new THREE.Object3D();
+  return { par(x,z,ry){ par.position.set(x,0,z); par.rotation.set(0,ry||0,0); par.scale.set(1,1,1); par.updateMatrix(); return par; },
+    put(geo,col,parent,p,sc,r){ o.position.set(...p); o.scale.set(...sc); o.rotation.set(...(r||[0,0,0])); o.updateMatrix(); const m=o.matrix.clone(); if(parent)m.premultiply(parent.matrix); let e=L.get(geo); if(!e)L.set(geo,e=[]); e.push([m,col]); },
+    build(grp,cast){ const c=new THREE.Color(); for(const [geo,e] of L){ const im=new THREE.InstancedMesh(geo,new THREE.MeshToonMaterial({color:0xffffff,gradientMap:gradTex}),e.length);
+      e.forEach(([m,cc],i)=>{ im.setMatrixAt(i,m); im.setColorAt(i,c.set(cc)); }); im.instanceMatrix.needsUpdate=true; im.instanceColor.needsUpdate=true; im.frustumCulled=false; im.castShadow=!!cast; im.raycast=()=>{}; grp.add(im); } L.clear(); } }; }
 function mesh(geo,color,o={}){ const m=new THREE.Mesh(geo,typeof color==='number'?M(color):color); if(o.p)m.position.set(...o.p); if(o.s)m.scale.set(...o.s); if(o.r)m.rotation.set(...o.r);
   m.castShadow=o.cast!==false; m.receiveShadow=!!o.recv; return m; }
 function placeRod(m,a,b,r){ const d=b.clone().sub(a); const len=d.length()||0.001; m.position.copy(a).addScaledVector(d,0.5); m.scale.set(r,len,r); m.quaternion.setFromUnitVectors(UP,d.normalize()); }
@@ -578,13 +583,13 @@ function pondSwipe(c,dt){ const pd=c.pondAt; if(!pd)return; c.swipeT=(c.swipeT??
       f.flee=1.2; const away=Math.atan2(fp.x-edge.x,fp.z-edge.z)+rand(-0.6,0.6); f.h=away; f.tgt={x:fp.x+Math.sin(away)*f.r*0.6,z:fp.z+Math.cos(away)*f.r*0.6};
       c.s.fun=Math.min(100,c.s.fun+3); if(Math.random()<0.4)showIcon(c,'huff',1); if(Snd.ac){ const t=Snd.ac.currentTime; Snd.note(320,t,0.06,0.12,'sine'); Snd.note(190,t+0.05,0.05,0.15,'sine'); } c.lure=null; } } }
 function buildEnclosure(){
-  const h=LV().half, B=bnd(); if(fenceGroup)scene.remove(fenceGroup); fenceGroup=new THREE.Group();
+  const h=LV().half, B=bnd(); if(fenceGroup)scene.remove(fenceGroup); fenceGroup=new THREE.Group(); const FI=instancer();
   const W2=B.x1-B.x0, D2=B.z1-B.z0, cx=(B.x0+B.x1)/2, cz=(B.z0+B.z1)/2;
   fenceGroup.add(mesh(new THREE.PlaneGeometry(W2,D2),0x97d06d,{r:[-Math.PI/2,0,0],p:[cx,0.006,cz],cast:false,recv:true}));
   const sides=[[[B.x0,B.z0],[B.x1,B.z0]],[[B.x1,B.z0],[B.x1,B.z1]],[[B.x1,B.z1],[B.x0,B.z1]],[[B.x0,B.z1],[B.x0,B.z0]]];
   sides.forEach(([a,b],side)=>{ const L=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.ceil(L/1.1);
     for(let i=0;i<n;i++){ const f=i/n, x=a[0]+(b[0]-a[0])*f, z=a[1]+(b[1]-a[1])*f; if(side===0&&Math.abs(x)<0.75)continue;
-      fenceGroup.add(mesh(G.box,0xc99a6b,{p:[x,0.42,z],s:[0.14,0.84,0.14]})); fenceGroup.add(mesh(G.cone,0xc99a6b,{p:[x,0.9,z],s:[0.1,0.14,0.1]})); }
+      FI.put(G.box,0xc99a6b,null,[x,0.42,z],[0.14,0.84,0.14]); FI.put(G.cone,0xc99a6b,null,[x,0.9,z],[0.1,0.14,0.1]); }
     for(const y of [0.36,0.68]){
       if(side===0){ for(const [xa,xb] of [[B.x0,-0.62],[0.62,B.x1]]){ const seg=xb-xa; fenceGroup.add(mesh(G.box,0xe3bd90,{p:[(xa+xb)/2,y,B.z0],s:[seg,0.09,0.06]})); } continue; }
       const horiz=side===2; fenceGroup.add(mesh(G.box,0xe3bd90,{p:[(a[0]+b[0])/2,y,(a[1]+b[1])/2],s:horiz?[L,0.09,0.06]:[0.06,0.09,L]})); } });
@@ -592,7 +597,7 @@ function buildEnclosure(){
   for(const [px,pz,r] of ponds()){ const pg=new THREE.Group(); pg.position.set(px,0,pz); fenceGroup.add(pg);
     pg.add(mesh(new THREE.CircleGeometry(r,32),0x7fc4e8,{r:[-Math.PI/2,0,0],p:[0,0.025,0],cast:false,recv:true}));
     pg.add(mesh(new THREE.CircleGeometry(r*0.55,24),0x6ab6de,{r:[-Math.PI/2,0,0],p:[0,0.03,0],cast:false}));
-    const n=Math.round(r*7); for(let i=0;i<n;i++){ const a=i/n*6.28; pg.add(mesh(G.sphLo,0xb9b2a6,{p:[Math.cos(a)*(r+0.12),0.06,Math.sin(a)*(r+0.12)],s:[rand(.15,.26),rand(.08,.14),rand(.15,.24)]})); }
+    const n=Math.round(r*7); for(let i=0;i<n;i++){ const a=i/n*6.28; FI.put(G.sphLo,0xb9b2a6,FI.par(px,pz),[Math.cos(a)*(r+0.12),0.06,Math.sin(a)*(r+0.12)],[rand(.15,.26),rand(.08,.14),rand(.15,.24)]); }
     for(let i=0;i<Math.round(r*2.6);i++){ const a=rand(0,6.28), d=rand(0.15,0.72)*r, lx=Math.cos(a)*d, lz=Math.sin(a)*d, sz=rand(0.17,0.27);
       const lg=new THREE.Group(); lg.position.set(lx,0,lz); pg.add(lg); pondPads.push({g:lg,pg,x:lx,z:lz,sz,bob:0,ph:0,fl:null});
       lg.add(mesh(new THREE.CircleGeometry(sz,16,0.35,5.6),i%2?0x6db657:0x5fa84c,{r:[-Math.PI/2,0,rand(0,6.28)],p:[0,0.042,0],cast:false}));
@@ -607,7 +612,8 @@ function buildEnclosure(){
       if(col===0xffffff){ const sp=new THREE.Mesh(G.sphLo,new THREE.MeshBasicMaterial({color:0xff6a2e,transparent:true,opacity:0.85,depthWrite:false})); sp.scale.set(0.03,0.013,0.05); sp.position.z=0.03; fg.add(sp); }
       const a=rand(0,6.28), d=rand(0.2,0.6)*r; fg.position.set(Math.cos(a)*d,0.034,Math.sin(a)*d);
       pondFish.push({g:fg,tail,px,pz,r,h:rand(0,6.28),sp:0.25,tgt:null,flee:0,tease:0,ph:rand(0,6)}); }
-    for(let i=0;i<Math.round(r*4);i++){ const a=rand(0,6.28); pg.add(mesh(G.cone,0x5e9e48,{p:[Math.cos(a)*(r-0.2),0.3,Math.sin(a)*(r-0.2)],s:[0.03,rand(.5,.8),0.03]})); } }
+    for(let i=0;i<Math.round(r*4);i++){ const a=rand(0,6.28); FI.put(G.cone,0x5e9e48,FI.par(px,pz),[Math.cos(a)*(r-0.2),0.3,Math.sin(a)*(r-0.2)],[0.03,rand(.5,.8),0.03]); } }
+  FI.build(fenceGroup,true);
   // gate with arch sign
   for(const sx of [-1,1]) fenceGroup.add(mesh(G.box,0xa5754a,{p:[sx*0.62,0.7,-h],s:[0.18,1.4,0.18]}));
   fenceGroup.add(mesh(G.box,0xa5754a,{p:[0,1.42,-h],s:[1.5,0.14,0.16]}));
@@ -622,9 +628,9 @@ function bigDecor(grp){ const A=area(), k=(A-200)/100; W.decoObst=[]; if(k<=0)re
   const cols=[0xffffff,0xffd84d,0xff9ec7,0xb89cff,0xff8a65,0x9ad0ff], fl=[];
   for(let c=0;c<Math.round(k*3);c++){ const q=rIn(2); if(!okSpot(q.x,q.z,1.5))continue; const c1=pick(cols), c2=pick(cols);
     for(let i=0;i<22;i++){ const a=rand(0,6.28), r=Math.sqrt(Math.random())*1.3; fl.push([q.x+Math.cos(a)*r,q.z+Math.sin(a)*r,Math.random()<0.7?c1:c2]); } }
-  if(fl.length){ const hm=new THREE.InstancedMesh(G.sphLo,new THREE.MeshToonMaterial({color:0xffffff,gradientMap:gradTex}),fl.length), sm=new THREE.InstancedMesh(G.cyl,M(0x5fa443),fl.length), o=new THREE.Object3D(), col=new THREE.Color();
+  if(fl.length){ const hm=new THREE.InstancedMesh(G.bud,new THREE.MeshToonMaterial({color:0xffffff,gradientMap:gradTex}),fl.length), sm=new THREE.InstancedMesh(G.stem,M(0x5fa443),fl.length), o=new THREE.Object3D(), col=new THREE.Color();
     fl.forEach(([x,z,cc],i)=>{ const hg=rand(0.14,0.26); o.position.set(x,hg,z); o.scale.set(0.06,0.04,0.06); o.updateMatrix(); hm.setMatrixAt(i,o.matrix); hm.setColorAt(i,col.set(cc)); o.position.set(x,hg/2,z); o.scale.set(0.012,hg,0.012); o.updateMatrix(); sm.setMatrixAt(i,o.matrix); });
-    hm.instanceMatrix.needsUpdate=true; if(hm.instanceColor)hm.instanceColor.needsUpdate=true; sm.instanceMatrix.needsUpdate=true; grp.add(hm,sm); }
+    hm.instanceMatrix.needsUpdate=true; if(hm.instanceColor)hm.instanceColor.needsUpdate=true; sm.instanceMatrix.needsUpdate=true; hm.frustumCulled=sm.frustumCulled=false; grp.add(hm,sm); }
   const along=[], step=7.5;
   for(let x=B.x0+3;x<B.x1-2;x+=step){ along.push([x+rand(-1,1),B.z1-1.3]); if(Math.abs(x)>4)along.push([x+rand(-1,1),B.z0+1.4]); }
   for(let z=B.z0+4;z<B.z1-2;z+=step){ along.push([B.x0+1.3,z+rand(-1,1)]); along.push([B.x1-1.3,z+rand(-1,1)]); }
@@ -639,9 +645,13 @@ function bigDecor(grp){ const A=area(), k=(A-200)/100; W.decoObst=[]; if(k<=0)re
   for(const [px,pz,r] of ponds()){ const a=rand(0,6.28), bx=px+Math.cos(a)*(r+1.1), bz=pz+Math.sin(a)*(r+1.1); if(!inB(bx,bz,0.8))continue; const bg=new THREE.Group(); bg.position.set(bx,0,bz); bg.rotation.y=Math.atan2(px-bx,pz-bz);
     bg.add(mesh(G.box,0xc99a6b,{p:[0,0.4,0],s:[1.1,0.08,0.38]})); bg.add(mesh(G.box,0xc99a6b,{p:[0,0.65,-0.17],s:[1.1,0.28,0.06]})); for(const sx of [-0.45,0.45])bg.add(mesh(G.box,0x8a5a3b,{p:[sx,0.2,0],s:[0.08,0.4,0.34]})); grp.add(bg); W.decoObst.push([bx,bz,0.5,'low',0.85]); }
 }
+function mergeGeo(list){ const pos=[], nor=[], idx=[]; let off=0; for(const [g0,m] of list){ const g=g0.clone(); g.applyMatrix4(m); const p=g.attributes.position.array, n=g.attributes.normal.array, id=g.index.array;
+    for(let i=0;i<p.length;i++){ pos.push(p[i]); nor.push(n[i]); } for(let i=0;i<id.length;i++)idx.push(id[i]+off); off+=p.length/3; }
+  const out=new THREE.BufferGeometry(); out.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); out.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); out.setIndex(idx); out.computeBoundingSphere(); return out; }
+function crownGeo(){ if(!G.crown){ const s=new THREE.SphereGeometry(1,14,10), M4=(p,sc)=>new THREE.Matrix4().compose(new V3(...p),new THREE.Quaternion(),new V3(...sc));
+  G.crown=mergeGeo([[s,M4([0,2.1,0],[1,0.9,1])],[s,M4([0.6,1.8,0.2],[0.7,0.6,0.7])],[s,M4([-0.55,1.85,-0.2],[0.65,0.6,0.65])]]); } return G.crown; }
 function treeMesh(s){ const g=new THREE.Group(); g.scale.setScalar(s); const fc=pick([0x6fbf5a,0x5eae4f,0x83c766,0x76b85c]);
-  g.add(mesh(G.cyl,0x9b6b43,{p:[0,0.8,0],s:[0.18,1.6,0.18]})); g.add(mesh(G.sph,fc,{p:[0,2.1,0],s:[1,0.9,1]}));
-  g.add(mesh(G.sph,fc,{p:[0.6,1.8,0.2],s:[0.7,0.6,0.7]})); g.add(mesh(G.sph,fc,{p:[-0.55,1.85,-0.2],s:[0.65,0.6,0.65]})); g.userData.parts=g.children.slice(); g.userData.fade=1; TREES.push(g); return g; }
+  g.add(mesh(G.cyl,0x9b6b43,{p:[0,0.8,0],s:[0.18,1.6,0.18]})); g.add(mesh(crownGeo(),fc)); g.userData.parts=g.children.slice(); g.userData.fade=1; TREES.push(g); return g; }
 // ---- everyday snapshots: candid photos of the live sanctuary, pinned with the postcards ----
 const SNAP_KEY='wm_snaps';
 const SNAP_KINDS={zoomies:'💨',pounce:'⚡',herd:'🐾',nap:'💤',boop:'😽',flop:'🙃',perch:'🌳',kittens:'🍼',rain:'☔',feast:'🍽️',pond:'🐟',night:'🌙',crowd:'📸'};
@@ -811,11 +821,12 @@ function sanctuaryHouse(){
 }
 function buildDecor(){
   const h=LV().half, B=bnd(); if(decorGroup)scene.remove(decorGroup); decorGroup=new THREE.Group(); W.glows=[];
-  const fc=[0xffffff,0xffd84d,0xff9ec7,0xb89cff,0xff8a65];
-  for(let i=0;i<Math.round(Math.min(area()*0.35,900));i++){ const g=new THREE.Group(); const q=rIn(0.3); g.position.set(q.x,0,q.z);
-    g.add(mesh(G.cyl,0x5fa443,{p:[0,0.09,0],s:[0.012,0.18,0.012],cast:false})); g.add(mesh(G.sphLo,pick(fc),{p:[0,0.19,0],s:[0.055,0.035,0.055],cast:false})); decorGroup.add(g); }
-  for(let i=0;i<Math.round(Math.min(area()*0.5,1300));i++){ const g=new THREE.Group(); const q=rIn(0); g.position.set(q.x,0,q.z); g.rotation.y=rand(0,6);
-    for(let k=0;k<3;k++) g.add(mesh(G.cone,0x7cbb55,{p:[k*0.05-0.05,0.07,rand(-.03,.03)],s:[0.03,0.15,0.03],r:[0,0,(k-1)*0.3],cast:false})); decorGroup.add(g); }
+  const fc=[0xffffff,0xffd84d,0xff9ec7,0xb89cff,0xff8a65], IN=instancer(); /* thousands of little things, drawn in a few batches */
+  for(let i=0;i<Math.round(Math.min(area()*0.35,900));i++){ const q=rIn(0.3);
+    IN.put(G.stem,0x5fa443,null,[q.x,0.09,q.z],[0.012,0.18,0.012]); IN.put(G.bud,pick(fc),null,[q.x,0.19,q.z],[0.055,0.035,0.055]); }
+  for(let i=0;i<Math.round(Math.min(area()*0.5,1300));i++){ const q=rIn(0), pg=IN.par(q.x,q.z,rand(0,6));
+    for(let k=0;k<3;k++) IN.put(G.blade,0x7cbb55,pg,[k*0.05-0.05,0.07,rand(-.03,.03)],[0.03,0.15,0.03],[0,0,(k-1)*0.3]); }
+  IN.build(decorGroup);
   const house=sanctuaryHouse(); house.position.set(0,0,-h-4.4); decorGroup.add(house);
   const jar=new THREE.Group(); jar.position.set(1.35,0,-h-0.75); jar.add(mesh(G.box,0xa5754a,{p:[0,0.35,0],s:[0.4,0.7,0.4]})); const glass=new THREE.Mesh(G.cyl,new THREE.MeshBasicMaterial({color:0xcfeefc,transparent:true,opacity:0.55})); glass.position.set(0,0.88,0); glass.scale.set(0.15,0.36,0.15); jar.add(glass); for(let i=0;i<5;i++)jar.add(mesh(G.cyl,0xf6c443,{p:[rand(-.05,.05),0.74+i*0.035,rand(-.05,.05)],s:[0.05,0.012,0.05],cast:false})); decorGroup.add(jar); W.jarPos=new V3(1.35,0,-h-0.75);
   decorGroup.add(mesh(new THREE.PlaneGeometry(1.1,3.6),0xe8d3a8,{r:[-Math.PI/2,0,0],p:[0,0.01,-h-1.85],cast:false,recv:true}));
@@ -1151,7 +1162,7 @@ function splashFx(at){ for(let i=0;i<16;i++){ const m=mesh(G.sphLo,0xcfeefc,{p:[
 function updateDrops(dt){ for(let i=drops.length-1;i>=0;i--){ const d=drops[i]; d.v.y-=9.8*dt; d.m.position.addScaledVector(d.v,dt); if(d.m.position.y<0){ scene.remove(d.m); drops.splice(i,1); } } }
 function startSplash(c){ c.splashIn=false; c.vault=false; const p=c.g.position, pd=ponds().find(([px,pz,r])=>Math.hypot(p.x-px,p.z-pz)<r);
   if(!pd){ setState(c,'idle',1); c.shake=SH_D; return; } splashFx(p); const [px,pz,r]=pd, dx=p.x-px, dz=p.z-pz, d=Math.hypot(dx,dz)||1;
-  c.swimOut=new V3(px+dx/d*(r+0.45),0,pz+dz/d*(r+0.45)); c.swimT=rand(1.2,2.2); setState(c,'swim',99); W.stat.splashes=(W.stat.splashes||0)+1; }
+  c.swimOut=new V3(px+dx/d*(r+0.45),0,pz+dz/d*(r+0.45)); c.swimT=rand(1.2,2.2); setState(c,'swim',99); W.stat.splashes=(W.stat.splashes||0)+1; updateAch(); }
 // kittens warm up faster: x1.8 for a newborn, easing to x1 when grown
 function kt(c){ return c.age<1?1.8-0.8*c.age:1; }
 
@@ -2360,9 +2371,9 @@ const ACH=[['rhythm','Gentle Hands','On-beat strokes',()=>W.stat.good,[10,60,250
   ['coats','Rainbow Meadow','Different coats at once',()=>W.stat.coatsMax||0,[4,6,9]],['cards','Postcard Collector','Different postcards from new homes',()=>(W.stat.cards||[]).length,[3,6,10]],['rare','Rare Coat','Rare coats and breeds',()=>W.stat.rare||0,[1,3,6]],['breeds','Exotic Friends','Different breeds rescued',()=>(W.stat.breedSeen||[]).length,[1,3,6]],['spotless','Spotless','Litter scoops',()=>W.stat.cleaned,[10,50,150]],
   ['zoomies','Zoomies','Laser pounces',()=>W.stat.laserP,[25,150,500]],['deluxe','Deluxe Living','Upgrades bought',()=>W.stat.upgrades,[1,5,12]],['ouch','Band-Aid Club','Scratches (oops)',()=>W.stat.scratches,[1,5,15]],
   ['herd','Herding Cats','Cats led together with the laser',()=>W.stat.herd||0,[3,6,10]],['album','Photo Album','Everyday moments caught on camera',()=>SNAPS.length,[3,7,11]],
-  ['allgone','All Gone','Every cat at the fair at once',()=>W.stat.allGone||0,[1,1,1]],['kittenlove','Kitten Love','Two unrelated kittens became friends',()=>W.stat.kittenLove||0,[1,1,1]],
+  ['allgone','All Gone','Every cat at the fair at once',()=>W.stat.allGone||0,[1,1,1]],['kittenlove','Kitten Love','Two unrelated kittens became friends',()=>W.stat.kittenLove||0,[1,1,1]],['splash','Cannonball!','A cat leapt into the pond',()=>W.stat.splashes||0,[1,3,10]],
   ['owls','Hoo Goes There?','Owls booped',()=>W.stat.owlBoops||0,[1,5,15]]];
-const ACH_SECRET=new Set(['owls']); // a mystery badge until earned
+const ACH_SECRET=new Set(['owls','splash']); // a mystery badge until earned
 const TIER_N=['','Bronze','Silver','Gold'];
 const GROOM_HOME=30, GROOM_FAIR=50, FLEA_AT=20, FLEA_M=new THREE.MeshBasicMaterial({color:0x161010}), FLEA_M2=new THREE.MeshBasicMaterial({color:0xc8a27a});
 // fleas: tiny black dots that crawl over the back and hop now and then
@@ -2924,9 +2935,9 @@ function outsideDecor(grp,h){ const BB=bnd(), X0=BB.x0, X1=BB.x1, Z1=BB.z1;
   // fallen log, rocks, wildflowers, stepping stones
   grp.add(mesh(G.cyl,0x8a5a3b,{p:[X1+2.6,0.22,-h-2.4],s:[0.22,1.8,0.22],r:[0,0.6,Math.PI/2]}));
   for(let i=0;i<10;i++){ const q=outPt(rand(1.6,6)); grp.add(mesh(G.sphLo,0xb9b2a6,{p:[q.x,0.08,q.z],s:[rand(.15,.35),rand(.1,.2),rand(.15,.3)]})); }
-  const fc=[0xffffff,0xffd84d,0xff9ec7,0xb89cff,0xff8a65];
+  const fc=[0xffffff,0xffd84d,0xff9ec7,0xb89cff,0xff8a65], IN2=instancer(), IN3=instancer();
   for(let i=0;i<Math.round(40+h*6);i++){ const q=outPt(rand(0.6,8)), x=q.x, z=q.z; if(Math.abs(z-(-h-9.5))<1.4)continue;
-    grp.add(mesh(G.sphLo,pick(fc),{p:[x,0.12,z],s:[0.06,0.04,0.06],cast:false})); grp.add(mesh(G.cyl,0x5fa443,{p:[x,0.06,z],s:[0.01,0.12,0.01],cast:false})); }
+    IN2.put(G.bud,pick(fc),null,[x,0.12,z],[0.06,0.04,0.06]); IN2.put(G.stem,0x5fa443,null,[x,0.06,z],[0.01,0.12,0.01]); }
   // road behind the cottage + driveway to the gate
   const rz=-h-9.5;
   grp.add(mesh(G.box,0x8f949a,{p:[0,0.012,rz],s:[90,0.02,2.3],cast:false,recv:true}));
@@ -2959,12 +2970,13 @@ function outsideDecor(grp,h){ const BB=bnd(), X0=BB.x0, X1=BB.x1, Z1=BB.z1;
   for(let i=0;i<Math.min(perch.length,2+Math.floor((W.level||1)/2),5);i++){ const j=Math.floor(Math.random()*perch.length), P0=perch.splice(j,1)[0], t=P0.t, ow=owlMesh();
     ow.g.position.set(0,2.92,0); ow.g.rotation.y=rand(-0.5,0.5)-t.rotation.y; ow.g.visible=false; t.add(ow.g);
     owls.push(Object.assign(ow,{inv:1/P0.sc,tree:P0,home:P0,boops:0,k:0,blink:rand(1,4),bl:0,turnT:rand(1,3),yaw:0,hoot:0})); }
-  for(let k=0,n=0;k<300&&n<Math.round(14+h*2);k++){ const q=outPt(rand(1.4,6)); if(clear(q.x,q.z))continue; const b=new THREE.Group(); b.position.set(q.x,0,q.z); grp.add(b);
-    for(let j=0;j<3;j++)b.add(mesh(G.sphLo,pick([0x6db657,0x7fc463,0x5fa84c]),{p:[rand(-.3,.3),rand(.18,.3),rand(-.3,.3)],s:[rand(.3,.5),rand(.28,.4),rand(.3,.5)]}));
-    if(Math.random()<0.4)for(let j=0;j<5;j++)b.add(mesh(G.sphLo,pick([0xff9ec7,0xffffff,0xffd84d]),{p:[rand(-.4,.4),rand(.35,.55),rand(-.4,.4)],s:[0.05,0.05,0.05],cast:false})); n++; }
+  for(let k=0,n=0;k<300&&n<Math.round(14+h*2);k++){ const q=outPt(rand(1.4,6)); if(clear(q.x,q.z))continue; const b=IN3.par(q.x,q.z,0);
+    for(let j=0;j<3;j++)IN3.put(G.sphLo,pick([0x6db657,0x7fc463,0x5fa84c]),b,[rand(-.3,.3),rand(.18,.3),rand(-.3,.3)],[rand(.3,.5),rand(.28,.4),rand(.3,.5)]);
+    if(Math.random()<0.4)for(let j=0;j<5;j++)IN2.put(G.bud,pick([0xff9ec7,0xffffff,0xffd84d]),b,[rand(-.4,.4),rand(.35,.55),rand(-.4,.4)],[0.05,0.05,0.05]); n++; }
   const fcol=[0xffffff,0xffd84d,0xff9ec7,0xb89cff,0xff8a65,0x8ecbff];
   for(let k=0,n=0;k<300&&n<Math.round(16+h*2);k++){ const q=outPt(rand(1,7)); if(clear(q.x,q.z))continue; const col=pick(fcol);
-    for(let j=0;j<9;j++){ const f=new THREE.Group(); f.position.set(q.x+rand(-.7,.7),0,q.z+rand(-.7,.7)); f.add(mesh(G.cyl,0x5fa443,{p:[0,0.1,0],s:[0.012,0.2,0.012],cast:false})); f.add(mesh(G.sphLo,j%4?col:pick(fcol),{p:[0,0.21,0],s:[0.06,0.04,0.06],cast:false})); grp.add(f); } n++; }
+    for(let j=0;j<9;j++){ const fx=q.x+rand(-.7,.7), fz=q.z+rand(-.7,.7); IN2.put(G.stem,0x5fa443,null,[fx,0.1,fz],[0.012,0.2,0.012]); IN2.put(G.bud,j%4?col:pick(fcol),null,[fx,0.21,fz],[0.06,0.04,0.06]); } n++; }
+  IN2.build(grp); IN3.build(grp,true);
   W.hideSpots=[{via:[[X1+1.6,-h-1.4]],p:[X1+5.8,h*0.3+0.6]},{via:[[X0-1.4,-h-1.4]],p:[X0-5.2,-h-1.5]},{via:[[X0-1.6,-h-1.4]],p:[X0-4.9,h*0.4+1.7]},{via:[[X1+1.4,-h-1.4]],p:[X1+3.6,-h-3.0]},
     {via:[[X1+1.4,-h-1.4]],p:[X1+6.7,-h-6.7]},{via:[[X0-1.4,-h-1.4]],p:[X0-7.6,-h-4.2]},{via:[[-3,-h-2.4],[-4.4,-h-6.6]],p:[-5.6,-h-7.8]},{via:[[X1+1.6,-h-1.4],[X1+1.8,Z1+2]],p:[h*0.5,Z1+3.4]},
     {via:[[-3.6,-h-3],[-3.6,-h-9.5]],p:[-10,-h-13.4]},{via:[[-3.6,-h-3],[-3.6,-h-9.5],[6,-h-11.5]],p:[8.6,-h-13.8]},{via:[[X1+1.6,-h-1.4],[X1+9,-h-1]],p:[X1+11.2,h*0.2]},{via:[[X0-1.4,-h-1.4],[X0-9,-h]],p:[X0-11.4,2]},

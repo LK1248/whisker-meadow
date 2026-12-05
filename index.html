@@ -984,7 +984,9 @@ function useItem(it){
 const COATS={orange:{body:0xf2a35e,belly:0xfbe3c4,stripe:0xd27a35},black:{body:0x3d3532,belly:0x564c48,stripe:0x2a2421},grey:{body:0x9da6b0,belly:0xdde1e6,stripe:0x6e7782},
   cream:{body:0xf3dcb5,belly:0xfff4e2,stripe:0xdcb57f},white:{body:0xf7f4ef,belly:0xffffff,stripe:0xe6e0d6},lilac:{body:0xc7b3cc,belly:0xf0e6f1,stripe:0xa58fab,rare:1},golden:{body:0xe9c157,belly:0xfff0c0,stripe:0xc6902a,rare:1},
   bengal:{body:0xe3a352,belly:0xfbe8cc,stripe:0x5a3a22,rare:1},savannah:{body:0xe8cc92,belly:0xfaf1de,stripe:0x2a2220,rare:1},jet:{body:0x1f1c1f,belly:0x282427,stripe:0x141214},mainecoon:{body:0x8c6a4c,belly:0xeadac4,stripe:0x4e3826,rare:1},
-  siamese:{body:0xf1e4cf,belly:0xfbf5ea,stripe:0x4a3426,rare:1},ragdoll:{body:0xf4ede4,belly:0xffffff,stripe:0x8b7d74,rare:1},fold:{body:0xa3abb6,belly:0xe0e4ea,stripe:0x6e7782,rare:1}};
+  siamese:{body:0xf1e4cf,belly:0xfbf5ea,stripe:0x4a3426,rare:1},ragdoll:{body:0xf4ede4,belly:0xffffff,stripe:0x8b7d74,rare:1},fold:{body:0xa3abb6,belly:0xe0e4ea,stripe:0x6e7782,rare:1},
+  angora:{body:0xfbf9f5,belly:0xffffff,stripe:0xece6dc,rare:1},russianblue:{body:0x8592a3,belly:0xa9b3c1,stripe:0x707d8f,rare:1},abyssinian:{body:0xc8834a,belly:0xeac29a,stripe:0x8e5730,rare:1},
+  british:{body:0x939eac,belly:0xb9c1cc,stripe:0x7d8896,rare:1},norwegian:{body:0x9a7656,belly:0xeee2d0,stripe:0x4a3524,rare:1},mau:{body:0xa7abaf,belly:0xd6d9dc,stripe:0x4b4744,rare:1}};
 // body plans: len = body length, leg = leg length, size = overall, ear = ear size
 const BREEDS={
   bengal:{name:'Bengal',pattern:'solid',eye:0x8fd14f,len:1.1,leg:1.06,size:1.02,ear:0.95,rosettes:15},
@@ -992,8 +994,14 @@ const BREEDS={
   mainecoon:{name:'Maine Coon',pattern:'tabby',eye:0xd9a441,len:1.12,leg:1.06,size:1.2,ear:1.18,ruff:1,tufts:1,bushy:1.6},
   siamese:{name:'Siamese',pattern:'solid',eye:0x5fb8f2,len:1.08,leg:1.12,size:0.96,ear:1.3,points:1},
   ragdoll:{name:'Ragdoll',pattern:'socks',eye:0x4f9ff0,len:1.05,leg:1.0,size:1.12,ear:1.0,points:1,ruff:1,bushy:1.35},
-  fold:{name:'Scottish Fold',pattern:'solid',eye:0xe08a2a,len:0.94,leg:0.92,size:1.0,ear:0.75,fold:1,round:1.12}};
-function exoticCoat(){ const owned=new Set(W.cats.map(c=>c.coat.base)), all=Object.keys(BREEDS), pool=all.filter(b=>!owned.has(b)); const b=pick(pool.length?pool:all); return {base:b,pattern:BREEDS[b].pattern,eye:BREEDS[b].eye}; }
+  fold:{name:'Scottish Fold',pattern:'solid',eye:0xe08a2a,len:0.94,leg:0.92,size:1.0,ear:0.75,fold:1,round:1.12,noArrive:1},
+  angora:{name:'Turkish Angora',pattern:'solid',eye:0x5fb8f2,eye2:0xf2c232,len:1.08,leg:1.04,size:0.98,ear:1.15,bushy:1.45},
+  russianblue:{name:'Russian Blue',pattern:'solid',eye:0x6fcf5a,len:1.08,leg:1.1,size:0.97,ear:1.2},
+  abyssinian:{name:'Abyssinian',pattern:'solid',eye:0xc9b13a,len:1.1,leg:1.16,size:0.96,ear:1.4},
+  british:{name:'British Shorthair',pattern:'solid',eye:0xe8932a,len:0.98,leg:0.92,size:1.12,ear:0.82,round:1.15},
+  norwegian:{name:'Norwegian Forest Cat',pattern:'tabby',eye:0x8fd14f,len:1.1,leg:1.05,size:1.18,ear:1.1,ruff:1,tufts:1,bushy:1.7},
+  mau:{name:'Egyptian Mau',pattern:'solid',eye:0x8fd14f,len:1.08,leg:1.12,size:0.98,ear:1.15,spots:16}};
+function exoticCoat(){ const owned=new Set(W.cats.map(c=>c.coat.base)), all=Object.keys(BREEDS).filter(b=>!BREEDS[b].noArrive), pool=all.filter(b=>!owned.has(b)); const b=pick(pool.length?pool:all), B=BREEDS[b]; return B.eye2?{base:b,pattern:B.pattern,eye:B.eye,eye2:B.eye2}:{base:b,pattern:B.pattern,eye:B.eye}; }
 const PATTERNS=['solid','tabby','tuxedo','calico','socks'];
 const EYES=[0x8fd14f,0xf2b632,0x6ec3f0,0xd9a441];
 const TRAITS=['shy','playful','cuddly','calm','curious'];
@@ -1046,7 +1054,7 @@ function buildCatMesh(cat){
   for(const sx of [1,-1]){ const ear=new THREE.Group(); ear.position.set(0.15*sx,0.19,0); ear.rotation.z=-0.35*sx; head.add(ear);
     add(ear,G.cone,body,[0,0.09,0],[0.1,0.2,0.07],'head'); add(ear,G.cone,0xf6b7c0,[0,0.075,0.028],[0.06,0.13,0.03],'head'); cat.ears.push(ear); }
   for(const sx of [1,-1]){ const e=new THREE.Group(); e.position.set(0.105*sx,0.03,0.236); head.add(e);
-    add(e,G.sph,cat.coat.eye,[0,0,0],[0.062,0.074,0.035],'head'); add(e,G.sph,0x1d1a1a,[0,0,0.022],[0.032,0.062,0.02],'head'); add(e,G.sph,0xffffff,[0.018,0.03,0.037],[0.015,0.015,0.01],'head');
+    add(e,G.sph,sx<0&&cat.coat.eye2?cat.coat.eye2:cat.coat.eye,[0,0,0],[0.062,0.074,0.035],'head'); add(e,G.sph,0x1d1a1a,[0,0,0.022],[0.032,0.062,0.02],'head'); add(e,G.sph,0xffffff,[0.018,0.03,0.037],[0.015,0.015,0.01],'head');
     e.traverse(o=>{if(o.isMesh)o.castShadow=false;}); cat.eyes.push(e); }
   [[0.17,0.33],[-0.17,0.33],[0.17,-0.33],[-0.17,-0.33]].forEach(([x,z])=>{ const L=new THREE.Group(); L.position.set(x,-0.14,z); core.add(L);
     add(L,G.cyl,body,[0,-0.13,0],[0.075,0.28,0.075],'leg'); add(L,G.sph,white?0xffffff:body,[0,-0.28,0.02],[0.085,0.06,0.1],'leg'); cat.legs.push(L); });
@@ -2114,7 +2122,8 @@ function awardCard(){ AW.queued=false; const L=AW.list.splice(0); if(!L.length){
 function awardTick(){ if(AW.list.length&&!AW.queued&&W.time>=AW.at&&!W.paused){ AW.queued=true; showCard(awardCard); } }
 function inherit(x,y){ let base=Math.random()<0.5?x.base:y.base, pattern=Math.random()<0.5?x.pattern:y.pattern, eye=Math.random()<0.5?x.eye:y.eye;
   if(Math.random()<0.15)base=pick(['orange','black','grey','cream','white','jet']); if(Math.random()<0.07)base=pick(['lilac','golden']);
-  if(Math.random()<0.15)pattern=pick(PATTERNS); if(Math.random()<0.1)eye=pick(EYES); if(base==='jet'&&Math.random()<0.5)pattern='solid'; return fixCoat({base,pattern,eye}); }
+  if(Math.random()<0.15)pattern=pick(PATTERNS); if(Math.random()<0.1)eye=pick(EYES); if(base==='jet'&&Math.random()<0.5)pattern='solid';
+  const odd=[x,y].find(p=>p.eye2), k=fixCoat({base,pattern,eye}); if(odd&&Math.random()<0.4&&['white','angora'].includes(k.base)){ k.eye=odd.eye; k.eye2=odd.eye2; } /* odd eyes run in white cats */ return k; }
 function firstAdopt(){ return !!(W.family&&!W.homes.length&&!W.stat.faSkip); }
 function skipLesson(){ rec('skip',recLesson()); PACE.res='skip'; if(firstAdopt()){ const f=W.family; W.stat.faSkip=1; if(!['walking','greet','bye'].includes(f.state))familyLeave('Maybe another day!'); return; }
   if(tips.cur&&(tips.cur.kind==='butt'||tips.cur.kind==='flea')){ endTip(); return; }

@@ -490,6 +490,8 @@ const Snd={ac:null,musicOn:true,
   pat(){ if(!this.ac)return; const ac=this.ac,t=ac.currentTime, s=ac.createBufferSource(); s.buffer=this.noise; const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=rand(420,560); f.Q.value=1.2; const g=ac.createGain();
     g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.22,t+0.004); g.gain.exponentialRampToValueAtTime(0.0001,t+0.07); s.connect(f); f.connect(g); g.connect(this.sfx); s.start(t,Math.random()*0.5,0.08); },
   pop(){ if(!this.ac)return; const t=this.ac.currentTime; this.note(660,t,0.15,0.12,'sine'); },
+  plop(){ if(!this.ac)return; const ac=this.ac, t=ac.currentTime, o=ac.createOscillator(), g=ac.createGain(); o.type='sine'; o.frequency.setValueAtTime(rand(820,980),t); o.frequency.exponentialRampToValueAtTime(240,t+0.13);
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.11,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.2); o.connect(g); g.connect(this.sfx); o.start(t); o.stop(t+0.25); },
   scoop(){ if(!this.ac)return; const ac=this.ac,t=ac.currentTime; const s=ac.createBufferSource(); s.buffer=this.noise; const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=900; f.Q.value=1.5; const g=ac.createGain();
     g.gain.setValueAtTime(0.3,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.3); s.connect(f); f.connect(g); g.connect(this.sfx); s.start(t); s.stop(t+0.32); this.note(880,t+0.25,0.1,0.25,'sine'); },
   cricket(v=1){ if(!this.ac)return; const ac=this.ac, t=ac.currentTime, f=rand(4200,5200), pan=ac.createStereoPanner?ac.createStereoPanner():null; if(pan)pan.pan.value=rand(-0.8,0.8);
@@ -546,9 +548,17 @@ for(let i=0;i<9;i++){ const g=new THREE.Group(); for(let k=0;k<4;k++) g.add(mesh
   g.position.set(rand(-100,100),rand(52,62),rand(-100,60)); g.scale.setScalar(rand(1,1.8)); scene.add(g); clouds.push(g); }
 
 let fenceGroup=null, decorGroup=null;
-const pondFish=[];
-function updateFish(dt){ for(const f of pondFish){ const p=f.g.position;
-    if(!f.tgt||Math.hypot(f.tgt.x-p.x,f.tgt.z-p.z)<0.08){ const a=rand(0,6.28), d=rand(0.1,0.7)*f.r; f.tgt={x:Math.cos(a)*d,z:Math.sin(a)*d}; f.tease=0; }
+const pondFish=[], pondPads=[], ripples=[];
+function ripple(pg,x,z,sz=1){ if(!G.ring)G.ring=new THREE.RingGeometry(0.85,1,32); const m=new THREE.Mesh(G.ring,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.65,depthWrite:false}));
+  m.rotation.x=-Math.PI/2; m.position.set(x,0.046,z); m.scale.setScalar(0.04); m.raycast=()=>{}; pg.add(m); ripples.push({m,pg,t:0,sz}); }
+function updatePond(dt){ for(let i=ripples.length-1;i>=0;i--){ const R=ripples[i]; R.t+=dt; const k=R.t/1.1; R.m.scale.setScalar((0.04+k*0.5)*R.sz); R.m.material.opacity=0.65*(1-k); if(k>=1){ R.pg.remove(R.m); R.m.material.dispose(); ripples.splice(i,1); } }
+  for(const L of pondPads){ if(L.bob<=0)continue; L.bob=Math.max(0,L.bob-dt); L.ph+=dt*9; const k=L.bob/1.6, w=Math.sin(L.ph)*k;
+    L.g.position.y=-0.01*k*Math.abs(Math.sin(L.ph*0.45)); L.g.rotation.x=w*0.09; L.g.rotation.z=Math.cos(L.ph*0.8)*k*0.07; L.g.position.x=L.x+Math.sin(L.ph*0.5)*0.03*k; L.g.position.z=L.z+Math.cos(L.ph*0.5)*0.03*k;
+    if(L.fl)L.fl.rotation.z=w*0.35; if(L.bob===0){ L.g.position.set(L.x,0,L.z); L.g.rotation.set(0,0,0); if(L.fl)L.fl.rotation.z=0; } } }
+// a startled koi darts to the far side of its pond
+function scareFish(f){ const p=f.g.position, a=Math.atan2(p.z,p.x)+Math.PI+rand(-0.7,0.7), d=rand(0.55,0.75)*f.r; f.tgt={x:Math.cos(a)*d,z:Math.sin(a)*d}; f.flee=1.6; f.tease=0; }
+function updateFish(dt){ updatePond(dt); for(const f of pondFish){ const p=f.g.position;
+    if(!f.tgt||Math.hypot(f.tgt.x-p.x,f.tgt.z-p.z)<0.08){ const a=rand(0,6.28), d=rand(0.1,0.7)*f.r; f.tgt={x:Math.cos(a)*d,z:Math.sin(a)*d}; f.tease=0; f.flee=Math.min(f.flee,0.3); }
     f.flee=Math.max(0,f.flee-dt); f.tease=Math.max(0,f.tease-dt);
     const want=Math.atan2(f.tgt.x-p.x,f.tgt.z-p.z); f.h=angLerp(f.h,want,dt*(f.flee>0?9:2.2)); const sp=f.flee>0?1.4:f.tease>0?0.35:0.22;
     p.x+=Math.sin(f.h)*sp*dt; p.z+=Math.cos(f.h)*sp*dt; const d=Math.hypot(p.x,p.z), lim=f.r*0.82; if(d>lim){ p.x*=lim/d; p.z*=lim/d; }
@@ -575,14 +585,15 @@ function buildEnclosure(){
     for(const y of [0.36,0.68]){
       if(side===0){ for(const [xa,xb] of [[B.x0,-0.62],[0.62,B.x1]]){ const seg=xb-xa; fenceGroup.add(mesh(G.box,0xe3bd90,{p:[(xa+xb)/2,y,B.z0],s:[seg,0.09,0.06]})); } continue; }
       const horiz=side===2; fenceGroup.add(mesh(G.box,0xe3bd90,{p:[(a[0]+b[0])/2,y,(a[1]+b[1])/2],s:horiz?[L,0.09,0.06]:[0.06,0.09,L]})); } });
-  pondFish.length=0;
+  pondFish.length=0; pondPads.length=0; ripples.length=0;
   for(const [px,pz,r] of ponds()){ const pg=new THREE.Group(); pg.position.set(px,0,pz); fenceGroup.add(pg);
     pg.add(mesh(new THREE.CircleGeometry(r,32),0x7fc4e8,{r:[-Math.PI/2,0,0],p:[0,0.025,0],cast:false,recv:true}));
     pg.add(mesh(new THREE.CircleGeometry(r*0.55,24),0x6ab6de,{r:[-Math.PI/2,0,0],p:[0,0.03,0],cast:false}));
     const n=Math.round(r*7); for(let i=0;i<n;i++){ const a=i/n*6.28; pg.add(mesh(G.sphLo,0xb9b2a6,{p:[Math.cos(a)*(r+0.12),0.06,Math.sin(a)*(r+0.12)],s:[rand(.15,.26),rand(.08,.14),rand(.15,.24)]})); }
     for(let i=0;i<Math.round(r*2.6);i++){ const a=rand(0,6.28), d=rand(0.15,0.72)*r, lx=Math.cos(a)*d, lz=Math.sin(a)*d, sz=rand(0.17,0.27);
-      pg.add(mesh(new THREE.CircleGeometry(sz,16,0.35,5.6),i%2?0x6db657:0x5fa84c,{r:[-Math.PI/2,0,rand(0,6.28)],p:[lx,0.042,lz],cast:false}));
-      if(i%3===0){ const fl=new THREE.Group(); fl.position.set(lx+rand(-.05,.05),0.05,lz+rand(-.05,.05)); pg.add(fl);
+      const lg=new THREE.Group(); lg.position.set(lx,0,lz); pg.add(lg); pondPads.push({g:lg,pg,x:lx,z:lz,sz,bob:0,ph:0,fl:null});
+      lg.add(mesh(new THREE.CircleGeometry(sz,16,0.35,5.6),i%2?0x6db657:0x5fa84c,{r:[-Math.PI/2,0,rand(0,6.28)],p:[0,0.042,0],cast:false}));
+      if(i%3===0){ const fl=new THREE.Group(); fl.position.set(rand(-.05,.05),0.05,rand(-.05,.05)); lg.add(fl); pondPads[pondPads.length-1].fl=fl;
         for(let k=0;k<6;k++){ const pa=k/6*6.28; fl.add(mesh(G.sph,k%2?0xffb3cf:0xff9fc2,{p:[Math.cos(pa)*0.045,0.02,Math.sin(pa)*0.045],s:[0.04,0.022,0.018],r:[0,-pa,0.5],cast:false})); }
         fl.add(mesh(G.sph,0xffe27a,{p:[0,0.03,0],s:[0.022,0.02,0.022],cast:false})); } }
     // koi gliding under the pads
@@ -819,6 +830,11 @@ const iconTex={};
 function heartPath(x,cx,cy,s){ x.beginPath(); x.moveTo(cx,cy+s*0.9); x.bezierCurveTo(cx-s*1.6,cy-s*0.1,cx-s*0.7,cy-s*1.3,cx,cy-s*0.45); x.bezierCurveTo(cx+s*0.7,cy-s*1.3,cx+s*1.6,cy-s*0.1,cx,cy+s*0.9); x.fill(); }
 function iconTexture(kind){
   if(iconTex[kind])return iconTex[kind];
+  if(kind.startsWith('house:')){ /* house + the cat's type badge (the svg loads async, then the texture refreshes) */
+    const tr=kind.slice(6), base=iconTexture('house'), c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'); x.drawImage(base.image,0,0);
+    x.fillStyle='#fff'; x.strokeStyle='#e8d9c6'; x.lineWidth=3; x.beginPath(); x.arc(99,84,24,0,7); x.fill(); x.stroke();
+    const t=new THREE.CanvasTexture(c); iconTex[kind]=t; const im=new Image(); im.onload=()=>{ x.drawImage(im,99-17,84-17,34,34); t.needsUpdate=true; };
+    im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="68" height="68">${TRAIT_SVG[tr]||''}</svg>`); return t; }
   const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d');
   if(!['h','spark','glow','paw','glowY','fly'].includes(kind)){ x.fillStyle='rgba(255,250,242,.95)'; x.beginPath(); x.arc(64,56,44,0,7); x.fill(); x.beginPath(); x.moveTo(52,92); x.lineTo(64,116); x.lineTo(76,92); x.fill(); }
   x.textAlign='center'; x.textBaseline='middle'; x.font='800 60px Nunito, sans-serif';
@@ -1087,7 +1103,7 @@ function buildCatMesh(cat){
   Object.assign(cat,{g,core,head,icon,glow});
 }
 function applyAge(c){ const a=c.age, B=BREEDS[c.coat.base]; c.g.scale.setScalar((0.52+0.48*a)*(B?B.size:1)); c.head.scale.setScalar((1+0.28*(1-a))*(B&&B.round||1)); }
-function showIcon(c,kind,dur=2.5){ if(tutQuiet()&&!lessonCat(c)&&!(W.family&&W.family.cats&&W.family.cats.includes(c))&&!c.carried&&S.cat!==c&&P.cat!==c&&!(c.petT>0&&handOn(c)))return; c.icon.material.map=iconTexture(kind); c.icon.material.needsUpdate=true; c.iconKind=kind; c.icon.visible=true; c.icon.material.opacity=1; c.iconT=dur; c.iconKind=kind; }
+function showIcon(c,kind,dur=2.5){ if(tutQuiet()&&!lessonCat(c)&&!(W.family&&W.family.cats&&W.family.cats.includes(c))&&!c.carried&&S.cat!==c&&P.cat!==c&&!(c.petT>0&&handOn(c)))return; c.icon.material.map=iconTexture(kind==='house'&&TRAIT_SVG[c.trait]?'house:'+c.trait:kind); c.icon.material.needsUpdate=true; c.iconKind=kind; c.icon.visible=true; c.icon.material.opacity=1; c.iconT=dur; c.iconKind=kind; }
 function dist2(a,b){ return Math.hypot(a.x-b.x,a.z-b.z); }
 const bk=(a,b)=>a.id<b.id?a.id+'|'+b.id:b.id+'|'+a.id;
 const getBond=(a,b)=>bonds[bk(a,b)]||0;
@@ -2696,6 +2712,10 @@ function tapWildlife(e){
       const c=active().filter(c=>!c.carried&&!c.outside&&['idle','walk','pet'].includes(c.state)).sort((p,q)=>dist2(p.g.position,b.g.position)-dist2(q.g.position,b.g.position))[0]; if(c&&dist2(c.g.position,b.g.position)<3.5){ c.watch=b; setState(c,'watch',4); } return true; } }
   for(const b of birds){ const sc=toScreen(b.g.position); if(sc.ok&&Math.hypot(sc.x-e.clientX,sc.y-e.clientY)<46){ if(b.state==='fly')return true; const near=active().some(c=>dist2(c.g.position,b.g.position)<1.6); if(near)birdFlee(b); else { b.tilt=0.9; b.hopY=0.25; Snd.tweet(); }
       for(const c of active())if(!c.outside&&dist2(c.g.position,b.g.position)<4){ c.earTw=0.4; if(c.state==='idle'){ c.watchBird=b; c.stT=Math.max(c.stT,2); } } return true; } }
+  { let best=null, bd=40; for(const f of pondFish){ const sc=toScreen(f.g.getWorldPosition(new V3())); if(!sc.ok)continue; const d=Math.hypot(sc.x-e.clientX,sc.y-e.clientY); if(d<bd){ bd=d; best=f; } }
+    if(best){ const p=best.g.position; ripple(best.g.parent,p.x,p.z,0.6); scareFish(best); Snd.plop(); return true; } }
+  { let best=null, bd=46; for(const L of pondPads){ const sc=toScreen(L.g.getWorldPosition(new V3())); if(!sc.ok)continue; const d=Math.hypot(sc.x-e.clientX,sc.y-e.clientY); if(d<bd){ bd=d; best=L; } }
+    if(best){ best.bob=1.6; best.ph=0; ripple(best.pg,best.x,best.z,best.sz*3.2); Snd.plop(); for(const f of pondFish)if(f.g.parent===best.pg&&Math.hypot(f.g.position.x-best.x,f.g.position.z-best.z)<best.sz+0.35)scareFish(f); return true; } }
   for(const o of owls){ if(!o.g.visible||o.gone||o.fly||o.k<0.9)continue; const sc=toScreen(o.head.getWorldPosition(new V3())); if(sc.ok&&Math.hypot(sc.x-e.clientX,sc.y-e.clientY)<52){ boopOwl(o); return true; } }
   return false; }
 // ---- the world outside the fence ----
@@ -3638,7 +3658,7 @@ const musT={b:$('#bMusic')}; musT.home=musT.b.parentElement; musT.next=musT.b.ne
 $('#bPlay').onclick=()=>{ if(hasSave){ try{ loadGame(saved); }catch(e){ console.error(e); } } begin(); };
 $('#bNew').onclick=()=>{ try{ localStorage.removeItem(SAVE); localStorage.removeItem(SNAP_KEY); }catch(e){} SNAPS=[]; boardSync(true); begin(); };
 setInterval(saveGame,15000); addEventListener('pagehide',saveGame); document.addEventListener('visibilitychange',()=>{ if(document.hidden)saveGame(); });
-window.__wm={openStars,openShop,upCost,SHOP,volGear,bellyBusy,bellyTeach,readyHome,setTool,tutLock,arriveStray,meetQ,strayIn,nextMeet,holdWhy,famPhoto,startCarry,updateAch,addBond,updateCamera,camUser,LV,gateSt:()=>({open:gateOpen,rot:gateHinge&&gateHinge.rotation.y}),helpers,makeHelper,runaway,S,finishStroke,planTo,walkTo,addItem,makeCat,cam,belly,showTip,tips,BELLY_TIP,DM,demoShow,boxPhoto,arriveStray,startPairTut,endPairTut,pl,shopForce,guidePick,curHintId:()=>curHint&&curHint.id,birth,meetQ,holdWhy,recText,buttTap,setButtHead:(x,z,y)=>{ BUTT_HX=x; BUTT_HZ=z; BUTT_HY=y; },AW,cardQ,uiGapOk,petRecent,PACE,evGap,teachOk,LT,achPush,flopLook,i18nMiss:T.miss,LANG,tutAny,evBusy,addBond,forceEv:()=>{ strayT=0; visitT=0; runT=0; weather.t=0; tryFamily(); },Snd,pickAt,setButtAim:(y,z)=>{BUTT_AIM=[y,z];},dropCat,wandForce,runaway,setRunMeow:(a,b,c)=>{ RUN_MEOW0=a; RUN_PEAK=b; RUN_SWELL=c; },setMouseScare:v=>{MOUSE_SCARE=v;},setButtZoom:v=>{BUTT_ZOOM=v;},fairForce,camera,shopForce,getHint:()=>curHint,startCarry,tutLock,mixHex,catScreenH,playerBusy,calmHold,eventOn,coatNow,tolFast,rPhase,metroLearn,updateBeat,shopRefresh,openShop,tempoOf,tempoTol,strokeT,updateTempo,S,endPairTut,strayHold,endBrushTut,openShop,weather,tickAll:(dt)=>{ const t=performance.now()/1000; update(dt); for(const c of W.cats)animateCat(c,dt,t); updateWand(dt,t); updateLaser(t); updateFamilyMeshes(dt,t); updateFx(dt); },snapNow,snapTake,snapFrame,snapBlocked,snapRay,snapMoments,snapTick,openSnap,getSnaps:()=>SNAPS,strayGap,getStrayT:()=>strayT,setShot:(y,c,a)=>{ SHOT_YAW=y; SHOT_CAM=c; SHOT_AT=a; },firstBye,cars,pickForHome,HINTS,showReady,updateTag,lessonOn,TREES,fadeTrees,tips,showTip,FLEA_TIP,owls,boopOwl,owlTrees,ensureBurrs,updateScruff,dustPuff,updateFleas,laser,wand,openWall,openCard,boardSync,drawBoard,wallCards,get cardBoard(){return cardBoard;},animateCat,tutQuiet,lessonCat,steerAround,obstAround,moveToward,cam,makeHelper,owls,owlHoot,helpers,personMesh,petMove,S,mice,br,startBrushTut,pondFish,petReact,giftFood,updateSafetyNet,postcard,CARD_SCENES,burrCount,brushScrub,scruffiest,firstAdopt,slowNag,showSlow,floatHourglass,guidePick,toScreen,catScreenH,step:dt=>{ update(dt); updateCamera(dt); renderer.render(scene,camera); },focusClose,leaveClose,BREEDS,exoticCoat,makeCat,applyAge,arriveStray,scratchFx,pl,startPairTut,tips,bt,startBlinkTut,tag,intro,startIntro,endIntro,fairShot,returnFromShow,W,items,cam,cars,startRomp,setDay:v=>{dayT=v;},setCollar,openCollars,P,startDropoff,updateFamilyMeshes,helpers,birds,spawnFamily,runaway,readyHome,saveGame,loadGame,pickForHome,buildItem,boop,buttTap,tapWildlife,update,enterShow,openShop,snapshot,onStroke,startCarry,makeHelper,addItem,weather,setTool,arriveStray,birth,meet};
+window.__wm={showIcon,pondPads,tapWildlife,toScreen,openStars,openShop,upCost,SHOP,volGear,bellyBusy,bellyTeach,readyHome,setTool,tutLock,arriveStray,meetQ,strayIn,nextMeet,holdWhy,famPhoto,startCarry,updateAch,addBond,updateCamera,camUser,LV,gateSt:()=>({open:gateOpen,rot:gateHinge&&gateHinge.rotation.y}),helpers,makeHelper,runaway,S,finishStroke,planTo,walkTo,addItem,makeCat,cam,belly,showTip,tips,BELLY_TIP,DM,demoShow,boxPhoto,arriveStray,startPairTut,endPairTut,pl,shopForce,guidePick,curHintId:()=>curHint&&curHint.id,birth,meetQ,holdWhy,recText,buttTap,setButtHead:(x,z,y)=>{ BUTT_HX=x; BUTT_HZ=z; BUTT_HY=y; },AW,cardQ,uiGapOk,petRecent,PACE,evGap,teachOk,LT,achPush,flopLook,i18nMiss:T.miss,LANG,tutAny,evBusy,addBond,forceEv:()=>{ strayT=0; visitT=0; runT=0; weather.t=0; tryFamily(); },Snd,pickAt,setButtAim:(y,z)=>{BUTT_AIM=[y,z];},dropCat,wandForce,runaway,setRunMeow:(a,b,c)=>{ RUN_MEOW0=a; RUN_PEAK=b; RUN_SWELL=c; },setMouseScare:v=>{MOUSE_SCARE=v;},setButtZoom:v=>{BUTT_ZOOM=v;},fairForce,camera,shopForce,getHint:()=>curHint,startCarry,tutLock,mixHex,catScreenH,playerBusy,calmHold,eventOn,coatNow,tolFast,rPhase,metroLearn,updateBeat,shopRefresh,openShop,tempoOf,tempoTol,strokeT,updateTempo,S,endPairTut,strayHold,endBrushTut,openShop,weather,tickAll:(dt)=>{ const t=performance.now()/1000; update(dt); for(const c of W.cats)animateCat(c,dt,t); updateWand(dt,t); updateLaser(t); updateFamilyMeshes(dt,t); updateFx(dt); },snapNow,snapTake,snapFrame,snapBlocked,snapRay,snapMoments,snapTick,openSnap,getSnaps:()=>SNAPS,strayGap,getStrayT:()=>strayT,setShot:(y,c,a)=>{ SHOT_YAW=y; SHOT_CAM=c; SHOT_AT=a; },firstBye,cars,pickForHome,HINTS,showReady,updateTag,lessonOn,TREES,fadeTrees,tips,showTip,FLEA_TIP,owls,boopOwl,owlTrees,ensureBurrs,updateScruff,dustPuff,updateFleas,laser,wand,openWall,openCard,boardSync,drawBoard,wallCards,get cardBoard(){return cardBoard;},animateCat,tutQuiet,lessonCat,steerAround,obstAround,moveToward,cam,makeHelper,owls,owlHoot,helpers,personMesh,petMove,S,mice,br,startBrushTut,pondFish,petReact,giftFood,updateSafetyNet,postcard,CARD_SCENES,burrCount,brushScrub,scruffiest,firstAdopt,slowNag,showSlow,floatHourglass,guidePick,toScreen,catScreenH,step:dt=>{ update(dt); updateCamera(dt); renderer.render(scene,camera); },focusClose,leaveClose,BREEDS,exoticCoat,makeCat,applyAge,arriveStray,scratchFx,pl,startPairTut,tips,bt,startBlinkTut,tag,intro,startIntro,endIntro,fairShot,returnFromShow,W,items,cam,cars,startRomp,setDay:v=>{dayT=v;},setCollar,openCollars,P,startDropoff,updateFamilyMeshes,helpers,birds,spawnFamily,runaway,readyHome,saveGame,loadGame,pickForHome,buildItem,boop,buttTap,tapWildlife,update,enterShow,openShop,snapshot,onStroke,startCarry,makeHelper,addItem,weather,setTool,arriveStray,birth,meet};
 })();
 </script>
 

@@ -1190,6 +1190,7 @@ function decide(c){
   if(wand.active&&s.fun<97&&s.aff>8&&dist2(p,wand.feather)<6&&Math.random()<0.85){ setState(c,'chase',8); return; }
   if(c.dryT>0&&c.age>0.25&&!(c.shake>0)&&Math.random()<0.45){ selfLick(c); return; } // just out of the rain: lots of licking
   if(lickSocial(c))return;
+  if(c.age>0.25&&W.time>(c.washT??(c.washT=W.time+rand(10,50)))){ selfLick(c); return; } /* a regular wash, clean or not */
   const r=Math.random();
   if(W.time>20&&(W.night||0)<0.5&&Math.random()<0.11){ setState(c,'sleep',rand(5,11)); return; } // daytime catnap
   if(r<0.16&&s.fun<88){ const b=nearest(items.filter(i=>i.kind==='ball'),c); if(b){ goTo(c,b.pos.x,b.pos.z,'play',b); return; } }
@@ -2701,8 +2702,8 @@ const FLEA_DRAIN=0.05, FLEA_FLOOR=40; // health lost per second with fleas, and 
 const BUTT_TAPS=6, BUTT_LOVE=6/7, BUTT_RINGS=7, BUTT_RESET=10; // 6 taps per small reward, 7 rewards per session (same total love as 5 x 1.2) // taps to fill the ring, and the love it gives when full
 const SH_D=0.95, BUTT_HOLD=2.5; // butt-tap pose holds this long after the last tap (s)
  // head shake length (s)
-const LICK_GAIN=0.15, LICKED_GAIN=0.12, LICKED_KIT=0.2, RAIN_GROOM=0.08, DRY_T=20;
-function selfLick(c,short){ setState(c,'groom',short?rand(2.5,4):rand(3.5,6)); c.groomKind=pick(['paw','paw','paw','paw','flank','behind']); }
+const LICK_GAIN=0.17, LICKED_GAIN=0.12, LICKED_KIT=0.2, RAIN_GROOM=0.08, DRY_T=20;
+function selfLick(c,short){ c.washT=W.time+rand(35,65); setState(c,'groom',short?rand(2.5,4):rand(4,7)); c.groomKind=pick(['paw','paw','paw','paw','flank','behind']); }
 function lickable(o){ return o&&!o.carried&&o.away<=0&&!o.outside&&!o.leaving&&o.age>0.05&&['idle','groom','watch','sleep'].includes(o.state)&&!(o.petT>0); }
 function kidsOf(c){ return W.cats.filter(k=>k.age<1&&k.parents&&k.parents.includes(c.id)&&lickable(k)); }
 // a parent licks its kitten (any stats); a loving cat licks a bonded friend's head

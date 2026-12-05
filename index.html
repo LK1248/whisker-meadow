@@ -2572,13 +2572,14 @@ function runStats(){ const cs=W.cats, n=cs.length||1; const avg=k=>cs.reduce((a,
   const score=Math.round(W.homes.length*80+cs.length*50+coats*40+W.ribbons*30+avg('health')*2+avg('aff')*2+badges*25+W.level*60+W.earned*0.5);
   return {cats:cs.length,coats,health:Math.round(avg('health')),love:Math.round(avg('aff')),ribbons:W.ribbons,badges,earned:Math.round(W.earned),minutes:Math.round(W.time/60),score}; }
 function snapshot(){
-  const saved={t:cam.target.clone(),d:cam.dist,w:cam.want,ph:cam.phi}; const wv=wand.g.visible, lv=laser.g.visible; wand.g.visible=false; laser.g.visible=false; tag.c=null;
-  { const B=bnd(); cam.target.set((B.x0+B.x1)/2,0.3,(B.z0+B.z1)/2-1); } cam.dist=cam.want=LV().zoom*1.15; cam.phi=0.92; updateCamera(0); W.cats.forEach(c=>c.icon.visible=false); renderer.render(scene,camera);
-  const cv=document.createElement('canvas'); cv.width=1200; cv.height=800; const x=cv.getContext('2d');
-  x.fillStyle='#fffaf2'; x.fillRect(0,0,1200,800);
-  const sw=canvas.width, sh=canvas.height, ar=1120/500; let cw=sw,ch=sw/ar; if(ch>sh){ch=sh;cw=sh*ar;}
-  x.save(); x.beginPath(); x.roundRect?x.roundRect(40,40,1120,500,28):x.rect(40,40,1120,500); x.clip(); x.drawImage(canvas,(sw-cw)/2,(sh-ch)/2,cw,ch,40,40,1120,500); x.restore();
-  Object.assign(cam,{dist:saved.d,want:saved.w,phi:saved.ph}); cam.target.copy(saved.t); wand.g.visible=wv; laser.g.visible=lv;
+  /* the player's own view, as it is now: only the in-world bubbles and tool props are left out */
+  const wv=wand.g.visible, lv=laser.g.visible; wand.g.visible=false; laser.g.visible=false; tag.c=null; const iv=W.cats.map(c=>c.icon.visible); W.cats.forEach(c=>c.icon.visible=false);
+  renderer.render(scene,camera);
+  const sw=canvas.width, sh=canvas.height, PW=1120, PH=Math.round(clamp(PW*sh/sw,380,840)), dy=PH-500; let cw=sw,ch=sw*PH/PW; if(ch>sh){ch=sh;cw=sh*PW/PH;}
+  const cv=document.createElement('canvas'); cv.width=1200; cv.height=800+dy; const x=cv.getContext('2d');
+  x.fillStyle='#fffaf2'; x.fillRect(0,0,1200,800+dy);
+  x.save(); x.beginPath(); x.roundRect?x.roundRect(40,40,PW,PH,28):x.rect(40,40,PW,PH); x.clip(); x.drawImage(canvas,(sw-cw)/2,(sh-ch)/2,cw,ch,40,40,PW,PH); x.restore();
+  W.cats.forEach((c,i)=>c.icon.visible=iv[i]); wand.g.visible=wv; laser.g.visible=lv; x.translate(0,dy);
   const r=runStats(), prev=store.get('wm_last');
   x.fillStyle='#4a3426'; x.font='700 46px Fredoka, sans-serif'; x.fillText('Whisker Meadow',48,610);
   x.fillStyle='#ff7aa2'; x.font='700 30px Fredoka, sans-serif'; x.fillText(`Score ${r.score}`,48,656);

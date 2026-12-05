@@ -913,7 +913,7 @@ function earlyDone(){ return (W.stat.shows||0)>0||!!W.stat.fairSkip||W.time>600;
 function blinkPending(){ return !W.stat.blinkBack&&!bt.skipped&&!bt.c&&!intro.c&&earlyDone(); }
 function focusClose(c){ cam.userT=-99; /* a cat was chosen: pan to it now, together with the zoom */ if(!cam.close)cam.close={want:cam.want}; cam.close.c=c; cam.close.idle=0; cam.want=Math.min(cam.want,3.8); cam.focus=c; cam.focusT=0.3; tagFor(c,4); Snd.chirp(); }
 function leaveClose(restore){ const k=cam.close; if(!k)return; cam.close=null; if(cam.focus===k.c)cam.focus=null; if(restore)cam.want=Math.max(cam.want,k.want); }
-let BUTT_ZOOM=2.4, BUTT_AIM=[0.15,-0.4]; // BUTT_AIM: rump spot in the body's own frame (up, back) // camera distance for the butt-tap lesson
+let BUTT_ZOOM=2.4, BUTT_AIM=[0.28,-0.31]; // BUTT_AIM: rump spot in the body's own frame (up, back) // camera distance for the butt-tap lesson
 function updateClose(dt){ const k=cam.close; if(!k)return; const c=k.c;
   if(lessonOn()||cam.meet||!W.cats.includes(c)||c.away>0||c.outside||c.leaving){ leaveClose(false); return; }
   if(P.mode==='pinch'||(P.mode==='pan'&&P.moved)){ leaveClose(false); return; }

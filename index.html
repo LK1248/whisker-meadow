@@ -2228,7 +2228,7 @@ function holdWhy(){ const r=[]; try{ const L=recLesson(); if(L!=='free')r.push('
   if(FAM)r.push('birthMoment'); if(W.family)r.push('family:'+W.family.state); if(W.dropoff)r.push('stray'); if(W.runaway)r.push('runaway'); if(playerBusy())r.push('playerBusy'); if(petRecent())r.push('petting');
   if(!uiGapOk())r.push('uiGap'); if(W.paused)r.push('paused'); }catch(e){ r.push('err'); } return r.join(' ')||'none'; }
 function strayHold(){ return calmHold()||lessonBusy()||(!W.stat.brushTut&&LT()<900)||W.time<(W.stat.brushTutT||0)+40||!!(curHint&&HINT_HOLD.has(curHint.id)); }
-function strayGap(){ const f=W.cats.length/LV().cap; return f<0.5?rand(45,70):f<0.8?rand(75,110):rand(110,150); }
+function strayGap(){ const open=Math.max(1,LV().cap-W.cats.length); return clamp(150/(open+1),18,75)*rand(0.85,1.15); } /* more room, more strays */
 function arriveStray(){
   const h=LV().half, room=LV().cap-W.cats.length; if(room<=0)return;
   if(room>=3&&Math.random()<0.25){ const mama=makeCat({sex:'f',coat:randomCoat(),age:1,origin:'stray',fixed:true,x:0,z:-h-2.8,s:{aff:rand(15,25),full:35,fun:40,groom:20,health:50,clean:70}}); mama.litters=1; mama.heading=0; strayWait(mama,0,-h-0.85,0,-h+2.2);
@@ -3011,7 +3011,7 @@ function adayDecor(on){ if(adayG){ scene.remove(adayG); adayG.traverse(o=>{ if(o
 function finishAdoption(c){ const f=W.family; scene.remove(c.g); const i=W.cats.indexOf(c); if(i>=0)W.cats.splice(i,1); if(tag.c===c)tag.c=null; if(cam.focus===c)cam.focus=null;
   const pc=c.card; W.homes.push({name:c.name,coat:coatName(c.coat),img:c.img||null,fam:f?f.name:'',line:pc?pc.line:pick(LINES)(c.name),scene:pc&&pc.scene,thanks:pc&&pc.thanks,who:pc&&pc.who,noCard:!!(pc&&pc.noCard)||!!c.cardDup}); if(c.love0<15)W.stat.patient++;
   for(const o of W.cats)if(getBond(o,c)>=30&&o.away<=0&&!o.outside){ spawnFx('h',o.g.position.clone().setY(1),1); if(o.state==='walk')setState(o,'idle',4); }
-  if(!W.homes[W.homes.length-1].noCard)W.postQ.push({i:W.homes.length-1,t:W.time+35}); strayT=Math.min(strayT,rand(30,50));
+  if(!W.homes[W.homes.length-1].noCard)W.postQ.push({i:W.homes.length-1,t:W.time+35}); strayT=Math.min(strayT,Math.min(rand(30,50),strayGap()));
   adayHome(); if(W.homes.length%5===0){ W.stat.adayTix=(W.stat.adayTix||0)+1; setTimeout(()=>toast(`${hIco(IC.aday,22)} Free Adoption Day in the shop!`,'badge',3600),2500); }
   hud(); saveGame(); }
 function updateFamilyMeshes(dt,t){ updateCars(dt); if(!W.paused)adayTick(dt); const f=W.family; if(f)f.members.forEach((m,i)=>stepPerson(m,dt,t,i===1&&(f.state==='arrive'||f.state==='bye'))); if(W.dropoff)stepPerson(W.dropoff.p,dt,t,false);

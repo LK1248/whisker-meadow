@@ -1129,7 +1129,7 @@ function steerAround(c,dx,dz,d){ let want=Math.atan2(dx,dz); if(c.outside||c.car
   for(const o of obstAround(c)){ const rx=o[0]-p.x, rz=o[1]-p.z, along=rx*ux+rz*uz; if(along<=0||along>Math.min(d-o[2]*0.6,sprint?3.2:2.2))continue;
     const lat=rx*uz-rz*ux, R=o[2]+0.3*sc; if(Math.abs(lat)>=R)continue;
     const jumpable=o[3]!=='big'&&!(o[3]==='low'&&o[2]>0.8);
-    if(sprint&&jumpable){ if(c.hopT<=0&&c.leapCD<=0&&along-o[2]<0.45+c.speed*0.1){ const dist=along+o[2]+0.4*sc, dur=clamp(dist/Math.max(c.speed,2),0.34,0.72);
+    if(sprint&&jumpable){ if(c.hopT<=0&&c.leapCD<=0&&along-o[2]<0.45+c.speed*(c.state==='laser'||c.state==='chase'?0.16:0.1)){ const dist=along+o[2]+0.4*sc, dur=clamp(dist/Math.max(c.speed,2),0.34,0.72);
         hop(c,(o[4]||0.4)+0.12,dur); c.leap=true; c.leapCD=dur+0.2; if(o[3]==='cat')W.stat.leaps=(W.stat.leaps||0)+1; }
       continue; }
     if(c.leap&&c.hopT>0)continue;
@@ -1156,7 +1156,12 @@ function shelterPick(c){ const sh=items.filter(i=>i.kind==='shelter'); if(!sh.le
 function shelterOf(p){ return items.find(i=>i.kind==='shelter'&&Math.abs(p.x-i.pos.x)<1.0&&Math.abs(p.z-i.pos.z)<1.0); }
 
 const LASER_SEE=['idle','watch','groom','sit'];
-function laserGo(c){ setState(c,'laser',c.s.fun>=95?rand(3,5):rand(7,11)); } // a cat with full fun chases in short bursts
+// is a tall obstacle (tree, pond, scenery, shelter post) between the cat and a point?
+function losBlocked(c,q){ const p=c.g.position, dx=q.x-p.x, dz=q.z-p.z, L2=dx*dx+dz*dz; if(L2<0.5)return false; const pad=0.3*c.g.scale.x;
+  const big=[]; for(const it of items){ if(it.kind==='tree'){ big.push([it.pos.x,it.pos.z,itemR(it)]); } else if(it.kind==='shelter'){ for(const [x,z] of it.posts)big.push([it.pos.x+x,it.pos.z+z,0.1]); } }
+  for(const [x,z,r,k] of ponds().concat(W.decoObst||[]))if(k!=='low')big.push([x,z,r]);
+  for(const [ox,oz,r] of big){ const t=clamp(((ox-p.x)*dx+(oz-p.z)*dz)/L2,0,1); if(Math.hypot(p.x+dx*t-ox,p.z+dz*t-oz)<r+pad)return true; } return false; }
+function laserGo(c){ setState(c,'laser',c.s.fun>=95?rand(5,8):rand(12,20)); c.lpT=0; c.lPath=null; } // a cat with full fun chases in short bursts
 function decide(c){
   const s=c.s, p=c.g.position;
   if(c.age<0.7&&c.mother){ const mum=W.cats.find(m=>m.id===c.mother&&m.away<=0&&!m.outside&&!m.leaving); if(mum&&Math.random()<0.5){ const mp=mum.g.position; goTo(c,mp.x+rand(-0.7,0.7),mp.z+rand(-0.7,0.7),null); return; } }
@@ -1167,7 +1172,7 @@ function decide(c){
     if(s.full<35&&c.age>0.2){ setState(c,'idle',rand(5,8)); c.sit=true; c.beg=c.stT; showIcon(c,'hungry',2.5); c.meowT=Math.min(c.meowT,rand(0.5,1.5)); return; } /* ask the player for food */
     if(Math.random()<0.5)showIcon(c,'hungry',2.5); }
   if(c.litterNeed>rand(70,100)){ const L=nearest(items.filter(i=>i.kind==='litter'&&i.dirt<i.cap-0.5&&!i.occupant),c); if(L){ goTo(c,L.pos.x,L.pos.z,'litter',L); return; } c.litterNeed=45; showIcon(c,'smell',3); }
-  if(laser.active&&W.time>(c.laserCD||0)&&dist2(p,laser.pos)<9){ laserGo(c); return; }
+  if(laser.active&&W.time>(c.laserCD||0)&&dist2(p,laser.pos)<30){ laserGo(c); return; }
   if(wand.active&&s.fun<97&&s.aff>8&&dist2(p,wand.feather)<6&&Math.random()<0.85){ setState(c,'chase',8); return; }
   if(c.dryT>0&&c.age>0.25&&!(c.shake>0)&&Math.random()<0.45){ selfLick(c); return; } // just out of the rain: lots of licking
   if(lickSocial(c))return;
@@ -1312,7 +1317,7 @@ function updateCat(c,dt){
   if(c.held&&!c.carried){ c.speed=0; return; }
   if(c.carried){ c.speed=0; c.holdT+=dt; if(pl.a===c&&pl.stage==='carry')c.holdT=0; if(c.holdT>=c.tol){ if(c.s.aff<35){ c.bat=0.5; c.snap=0.3; Snd.meow(0.8,0.9); scratchFx(); c.s.aff=Math.max(0,c.s.aff-4); } hopFree(c); } return; }
   c.stT-=dt;
-  if(laser.active&&W.time>(c.laserCD||0)&&(LASER_SEE.includes(c.state)||(c.state==='walk'&&!c.after))&&c.away<=0&&!c.outside&&!c.leaving&&c.age>0.1&&!(c.petT>0)&&!c.helped&&dist2(c.g.position,laser.pos)<9&&Math.random()<dt*(c.s.fun>=95?0.6:1.8))laserGo(c);
+  if(laser.active&&W.time>(c.laserCD||0)&&(LASER_SEE.includes(c.state)||(c.state==='walk'&&!c.after))&&c.away<=0&&!c.outside&&!c.leaving&&c.age>0.1&&!(c.petT>0)&&!c.helped&&dist2(c.g.position,laser.pos)<30&&Math.random()<dt*(c.s.fun>=95?0.8:3.2))laserGo(c);
   if(!['walk','chase','laser','stalkBird','watch','path','boop','romp','hiding'].includes(c.state)) c.speed=lerp(c.speed,0,Math.min(1,dt*8));
   if(c.lunge>0){ c.lunge-=dt; const p=c.g.position, ls=c.lungeSp||1.6; p.x+=Math.sin(c.heading)*ls*dt; p.z+=Math.cos(c.heading)*ls*dt; if(c.lunge<=0)c.lungeSp=0; }
   switch(c.state){
@@ -1370,7 +1375,9 @@ function updateCat(c,dt){
       else if(d<1.1&&wand.fSpeed<0.5){ c.crouch=0.3; c.heading=angLerp(c.heading,Math.atan2(f.x-c.g.position.x,f.z-c.g.position.z),dt*6); }
       else moveToward(c,dt,adult?2.0:2.2,0.6);
       if(c.stT<=0&&s.fun>90)setState(c,'idle',2); break; }
-    case 'laser': { if(!laser.active){ setState(c,'idle',1.5); break; } if(c.stT<=0.05){ c.laserCD=W.time+(s.fun>=95?rand(4,9):rand(1.5,3.5)); setState(c,'idle',rand(1,2)); break; } c.target.copy(laser.pos); const d=dist2(c.g.position,laser.pos);
+    case 'laser': { if(!laser.active){ setState(c,'idle',1.5); break; } if(c.stT<=0.05){ c.laserCD=W.time+(s.fun>=95?rand(3,6):rand(0.6,1.5)); setState(c,'idle',rand(1,2)); break; } { c.lpT=(c.lpT||0)-dt; if(c.lpT<=0){ c.lpT=0.5; c.lPath=losBlocked(c,laser.pos)?planTo(c,laser.pos.x,laser.pos.z):null; }
+        const p0=c.g.position; while(c.lPath&&c.lPath.length&&Math.hypot(c.lPath[0].x-p0.x,c.lPath[0].z-p0.z)<0.45)c.lPath.shift(); if(c.lPath&&!c.lPath.length)c.lPath=null;
+        c.target.copy(c.lPath?c.lPath[0]:laser.pos); c.target.y=0; } const d=dist2(c.g.position,laser.pos);
       if(d<1.4&&c.pounceT<=0&&c.hopT<=0){ c.heading=Math.atan2(laser.pos.x-c.g.position.x,laser.pos.z-c.g.position.z); hop(c,(0.25+d*0.18)*c.g.scale.x,0.45); c.lunge=0.45; c.lungeSp=d/0.45; c.reach=0.2; c.pounceT=0.9; s.fun=Math.min(100,s.fun+3.5); W.stat.laserP++;
         if(W.tier.laser>=2&&W.stat.laserP%8===0){ s.aff=Math.min(100,s.aff+1.5); s.full=Math.min(100,s.full+5); spawnFx('h',c.g.position.clone().setY(.8),2); floatWorld(c.g.position.clone().setY(1),'Treat!'); } }
       if(c.hopT<=0||c.leap)moveToward(c,dt,4.6,0.3); break; }
@@ -1714,7 +1721,7 @@ const laser={pos:new V3(),lastMove:-99,active:false};
   laser.glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(gc),transparent:true,depthWrite:false})); laser.glow.scale.set(0.45,0.45,0.45); laser.glow.position.y=0.05;
   laser.g=new THREE.Group(); laser.g.add(laser.dot,laser.glow); laser.g.visible=false; scene.add(laser.g); })();
 function laserMove(e){ const p=groundAt(e,tmp); if(!p)return; laser.pos.copy(clampIn(p)); laser.lastMove=W.time; }
-function updateLaser(t){ laser.active=W.tool==='laser'&&W.time-laser.lastMove<4; laser.g.visible=W.tool==='laser'&&(laser.active||P.type==='mouse'); laser.g.position.set(laser.pos.x,0.02,laser.pos.z); laser.glow.material.opacity=0.6+Math.sin(t*20)*0.2; }
+function updateLaser(t){ laser.active=W.tool==='laser'&&W.time-laser.lastMove<6; laser.g.visible=W.tool==='laser'&&(laser.active||P.type==='mouse'); laser.g.position.set(laser.pos.x,0.02,laser.pos.z); laser.glow.material.opacity=0.6+Math.sin(t*20)*0.2; }
 
 /* ================= WILDLIFE: butterflies & birds ================= */
 const butterflies=[];

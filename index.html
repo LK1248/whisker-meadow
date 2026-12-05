@@ -419,10 +419,10 @@ const ICO_H='<svg viewBox="0 0 24 24"><path d="M9 2.5h6a1 1 0 0 1 1 1V8h4.5a1 1 
 
 /* ================= STATE ================= */
 const LEVELS=[null,{half:3.2,cap:4,cost:0,zoom:8.5},{half:5,cap:8,cost:120,zoom:12.5},{half:7.5,cap:14,cost:300,zoom:17.5},{half:11,cap:24,cost:700,zoom:25},
-  {half:11,x0:-11,x1:21,z1:11,cap:30,cost:1100,zoom:31,homes:3,name:'East wing',ponds:[[12,1.5,3.2]]},
-  {half:11,x0:-21,x1:21,z1:11,cap:36,cost:1600,zoom:35,homes:6,name:'West wing',ponds:[[12,1.5,3.2],[-14,-2.5,2.4]]},
-  {half:11,x0:-21,x1:21,z1:23,cap:44,cost:2300,zoom:40,homes:10,name:'North meadow',ponds:[[12,1.5,3.2],[-14,-2.5,2.4],[2,15,4.2]]},
-  {half:11,x0:-27,x1:28,z1:27,cap:52,cost:3200,zoom:46,homes:16,name:'Grand sanctuary',ponds:[[12,1.5,3.2],[-14,-2.5,2.4],[2,15,4.2],[-20,18,2.8],[22,19,3]]}];
+  {half:11,x0:-11,x1:21,z1:11,cap:30,cost:1500,zoom:31,homes:3,name:'East wing',ponds:[[12,1.5,3.2]]},
+  {half:11,x0:-21,x1:21,z1:11,cap:36,cost:2500,zoom:35,homes:6,name:'West wing',ponds:[[12,1.5,3.2],[-14,-2.5,2.4]]},
+  {half:11,x0:-21,x1:21,z1:23,cap:44,cost:3800,zoom:40,homes:10,name:'North meadow',ponds:[[12,1.5,3.2],[-14,-2.5,2.4],[2,15,4.2]]},
+  {half:11,x0:-27,x1:28,z1:27,cap:52,cost:5400,zoom:46,homes:16,name:'Grand sanctuary',ponds:[[12,1.5,3.2],[-14,-2.5,2.4],[2,15,4.2],[-20,18,2.8],[22,19,3]]}];
 function bnd(){ const L=LEVELS[W.level]; return {x0:L.x0??-L.half,x1:L.x1??L.half,z0:-L.half,z1:L.z1??L.half}; }
 function ponds(){ return LEVELS[W.level].ponds||[]; }
 function inPond(x,z,m=0){ return ponds().some(([px,pz,r])=>Math.hypot(x-px,z-pz)<r+m); }
@@ -2453,10 +2453,12 @@ const IC={treats:'<path d="M3.5 14.5c1.6-1.1 3.1-1.3 4.6-.6l2.6 1.2c.9.4 1.2 1.3
   helper:'<circle cx="12" cy="7" r="4" fill="#f6d2b4"/><path d="M5 21c0-5 3-8 7-8s7 3 7 8z" fill="#6cbf8a"/>'};
 const TIERS={tree:['Cat tree','Tall tree','Cat castle'],bed:['Cushion','Heated bed','Canopy bed'],ball:['Jingle ball','Ball track','Tunnel maze'],bowl:['Bowl','Raised bowl','Water fountain'],litter:['Litter box','Big litter box','Covered box'],shelter:['Rain roof','Gazebo','Sunroom'],wand:['Feather wand','Ribbon wand','Mouse on a string'],laser:['Laser','Laser + treats']};
 const TIER_DESC={tree:['','2 perches + hammock','3 floors, hidey-hole, toys'],bed:['','Warm naps heal faster','Royal naps heal best'],ball:['','Cats bat it on their own','Tunnel to hide & pounce'],bowl:['','Holds more food','Fresh water: healthier cats'],litter:['','Fills up slower','Stays fresh by itself'],shelter:['','Cushions: a nice hangout','Glass walls, cosy in rain'],wand:['','Twirly ribbon, more fun','Cats go wild for it'],laser:['','A treat to catch at the end']};
-function upCost(k,n){ const own=k==='laser'||k==='wand'?1:Math.max(1,countItems(k)); return Math.round([0,0,80,240][n]*(k==='tree'||k==='shelter'?1.4:1)*(1+0.4*(own-1))); } // upgrading more copies costs more
+function upCost(k,n){ const own=k==='laser'||k==='wand'?1:Math.max(1,countItems(k)); return nicePrice([0,0,80,240][n]*(k==='tree'||k==='shelter'?1.4:1)*(1+0.4*(own-1))*PRICE_LV()); } // upgrading more copies costs more
 function starsFor(n){ return n===2?2:4; }
 const PRICE_G={ball:1.15,bed:1.25,tree:1.25,shelter:1.25,bowl:1.2,litter:1.2}; // each extra copy costs this much more than the last
-const grow=(id,base)=>Math.round(base*Math.pow(PRICE_G[id]||1,countItems(id)));
+const PRICE_LV=()=>1+0.6*Math.max(0,W.level-2); /* bigger meadow, bigger income, bigger prices */
+const nicePrice=v=>v>50?Math.round(v/5)*5:Math.round(v);
+const grow=(id,base)=>nicePrice(base*Math.pow(PRICE_G[id]||1,countItems(id))*PRICE_LV());
 const SHOP=[
   {id:'food',name:()=>'Kibble',desc:'+12 meals',cost:()=>8,buy(){W.food+=12;}},
   {id:'premium',name:()=>'Premium food',desc:'+12 meals · healthier, cuddlier cats',cost:()=>22,buy(){W.premium=(W.premium||0)+12;}},

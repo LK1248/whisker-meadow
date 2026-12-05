@@ -1319,6 +1319,9 @@ function updateCat(c,dt){
     case 'path': { const wp=c.path&&c.path[0]; if(!wp&&c.gateWait){ c.speed=0; c.heading=0; c.stT=9;
         if(!W.paused){ c.gateT=(c.gateT||0)+dt; if(c.gateT>120&&!(meetCur&&(meetCur.kits||[meetCur.c]).includes(c))&&!meetQ.some(m=>(m.kits||[m.c]).includes(c)))strayIn(c); } break; } /* waiting at the gate to be welcomed */
       if(!wp){ pathDone(c); break; }
+      { c.vaultT=(c.vaultT||0)+dt; c.vaultCD=Math.max(0,(c.vaultCD||0)-dt); if(c.vaultT>0.8){ const moved=c.vaultP?Math.hypot(c.vaultP.x-c.g.position.x,c.vaultP.z-c.g.position.z):1;
+          if(moved<0.12&&c.hopT<=0&&c.vaultCD<=0&&Math.hypot(wp.x-c.g.position.x,wp.z-c.g.position.z)>0.3){ hop(c,0.55,0.7); c.leap=true; c.vault=true; c.vaultCD=1.6; rec('vault',c.name); } /* stuck: jump over it */
+          c.vaultP=c.g.position.clone(); c.vaultT=0; } }
       if(c.plan){ c.stuckT=(c.stuckT||0)+dt; if(c.stuckT>1.2){ if(c.stuckP&&dist2(c.stuckP,c.g.position)<0.02){ c.path=planTo(c,c.goal.x,c.goal.z); rec('replan',c.name); } c.stuckP=c.g.position.clone(); c.stuckT=0; } } /* not getting anywhere: plan again from here */ c.target.copy(wp); if(moveToward(c,dt,c.pathSpeed||1,0.2)){ c.path.shift(); if(!c.path.length)pathDone(c); } break; }
     case 'hiding': { if(!c.hideC){ c.hideC=c.g.position.clone(); c.hideMode='sit'; c.modeT=rand(6,12); c.hideA=0; }
       c.modeT-=dt; if(c.modeT<=0){ c.hideMode=c.hideMode==='sit'?'circle':'sit'; c.modeT=c.hideMode==='sit'?rand(8,16):rand(6,12); }
@@ -1418,12 +1421,13 @@ function collide(){
       for(const ca of catCircles(a))for(const cb of catCircles(b)){ const dx=cb[0]-ca[0],dz=cb[1]-ca[1],d=Math.hypot(dx,dz)||0.001,m=ca[2]+cb[2];
         if(d<m){ const wa=a.pinP?0:1, wb=b.pinP?0:1; if(!wa&&!wb)continue; const pa=(m-d)*wa/(wa+wb), pb=(m-d)*wb/(wa+wb), nx=dx/d, nz=dz/d; a.g.position.x-=nx*pa; a.g.position.z-=nz*pa; b.g.position.x+=nx*pb; b.g.position.z+=nz*pb; } } }
     for(const c of cs){ if(c.pinP){ c.g.position.x=c.pinP.x; c.g.position.z=c.pinP.z; continue; }
-      for(const it of items){ if(c.afterData===it||c.useItem===it||(air(c)&&it.kind!=='tree'&&it.kind!=='shelter'))continue;
+      if(c.vault&&!(c.hopT>0))c.vault=false;
+      for(const it of items){ if(c.afterData===it||c.useItem===it||(air(c)&&((it.kind!=='tree'&&it.kind!=='shelter')||c.vault)))continue;
         if(it.kind==='ball'&&it.tier===1){ for(const cc of catCircles(c)){ const dx=it.pos.x-cc[0],dz=it.pos.z-cc[1],d=Math.hypot(dx,dz)||0.001,m=cc[2]+0.14; if(d<m){ const nx=dx/d,nz=dz/d; it.pos.x+=nx*(m-d); it.pos.z+=nz*(m-d); it.vel.x+=nx*(1.2+c.speed*1.3); it.vel.z+=nz*(1.2+c.speed*1.3); if(it.jT<=0){ Snd.jingle(); it.jT=0.4; } } } continue; }
         const obs=it.kind==='shelter'?it.posts.map(([x,z])=>[it.pos.x+x,it.pos.z+z,0.1]):itemR(it)?[[it.pos.x,it.pos.z,itemR(it)]]:[];
         for(const o of obs)for(const cc of catCircles(c)){ const dx=cc[0]-o[0],dz=cc[1]-o[1],d=Math.hypot(dx,dz)||0.001,m=cc[2]+o[2]; if(d<m){ c.g.position.x+=dx/d*(m-d); c.g.position.z+=dz/d*(m-d); } } }
       for(const [px,pz,r,kd] of ponds().concat(W.decoObst||[])){ if(kd==='low'&&air(c))continue; for(const cc of catCircles(c)){ const dx=cc[0]-px,dz=cc[1]-pz,d=Math.hypot(dx,dz)||0.001,m=cc[2]+r; if(d<m){ c.g.position.x+=dx/d*(m-d); c.g.position.z+=dz/d*(m-d); } } }
-      for(const hp of helpers){ const hpp=hp.g.position; for(const cc of catCircles(c)){ const dx=cc[0]-hpp.x,dz=cc[1]-hpp.z,d=Math.hypot(dx,dz)||0.001,m=cc[2]+0.3; if(d<m){ c.g.position.x+=dx/d*(m-d); c.g.position.z+=dz/d*(m-d); } } }
+      for(const hp of helpers){ if(c.vault)break; const hpp=hp.g.position; for(const cc of catCircles(c)){ const dx=cc[0]-hpp.x,dz=cc[1]-hpp.z,d=Math.hypot(dx,dz)||0.001,m=cc[2]+0.3; if(d<m){ c.g.position.x+=dx/d*(m-d); c.g.position.z+=dz/d*(m-d); } } }
     }
   }
   for(const c of cs){ const p=c.g.position; p.x=clampX(p.x,0.35); p.z=clampZ(p.z,0.35); }

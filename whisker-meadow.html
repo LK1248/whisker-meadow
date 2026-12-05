@@ -1123,6 +1123,7 @@ function hop(c,h,dur=0.5){ c.hopT=dur; c.hopDur=dur; c.hopH=h; }
 function vaultBlock(p,ux,uz,ahead=1.2){ let best=null; for(const it of items){ const r=itemR(it)||(it.kind==='shelter'||it.kind==='spa'?0.5:0); if(!r)continue; const ox=it.pos.x-p.x, oz=it.pos.z-p.z, t=ox*ux+oz*uz, perp=Math.abs(ox*uz-oz*ux); if(t>-r&&t<r+ahead&&perp<r+0.35&&(!best||t<best.t))best={t,r,it}; } return best; }
 function vaultOver(c,wp){ const p=c.g.position, dx=wp.x-p.x, dz=wp.z-p.z, L=Math.hypot(dx,dz)||1, ux=dx/L, uz=dz/L, best=vaultBlock(p,ux,uz,1.8);
   const tall=!!best&&['tree','gym','shelter'].includes(best.it.kind), dist=Math.min(best?clamp(best.t+best.r+0.45,0.6,3):0.9,L+0.5), dur=tall?1.1:0.75;
+  for(let k=1;k<=8;k++){ const x=p.x+ux*dist*k/8, z=p.z+uz*dist*k/8; if(inPond(x,z,0.3)||!inB(x,z,0.2)){ c.vaultCD=1.6; if(c.goal&&c.state==='path')c.path=planTo(c,c.goal.x,c.goal.z); rec('vault',c.name+' no: pond'); return; } } /* never into or over a pond */
   hop(c,tall?1.7:0.7,dur); c.leap=true; c.vault=true; c.vaultCD=1.6; c.vaultD=new V3(ux,0,uz); c.vaultV=dist/dur; c.heading=Math.atan2(ux,uz); rec('vault',c.name+(best?' over '+best.it.kind:'')); }
 function vaultMove(c,wp,dt){ const p=c.g.position; p.x+=c.vaultD.x*c.vaultV*dt; p.z+=c.vaultD.z*c.vaultV*dt; c.heading=Math.atan2(c.vaultD.x,c.vaultD.z); c.speed=0; return Math.hypot(wp.x-p.x,wp.z-p.z)<0.25; }
 // kittens warm up faster: x1.8 for a newborn, easing to x1 when grown

@@ -2922,7 +2922,8 @@ function boxPhoto(c){ try{ if(!pRen)portrait(c); const sc=c.g.scale.x, sv={paren
   return cv.toDataURL('image/png'); }catch(e){ return null; } }
 function famPhoto(par,kits){ try{ if(!pRen)portrait(par[0]||kits[0]); const all=[...par,...kits], sc=(par[0]||kits[0]).g.scale.x;
   const saved=all.map(c=>({c,parent:c.g.parent,pos:c.g.position.clone(),rot:c.g.rotation.y,hd:c.heading,st:c.state,stT:c.stT,sit:c.sit,iv:c.icon.visible,go:c.glow.material.opacity,vis:c.g.visible}));
-  for(const c of all){ pScene.add(c.g); c.g.visible=true; /* a parent at the fair is still in the family picture */ c.icon.visible=false; c.glow.material.opacity=0; }
+  for(const c of all){ pScene.add(c.g); c.g.visible=true; /* a parent at the fair is still in the family picture */ c.icon.visible=false; c.glow.material.opacity=0;
+    /* always clean in the picture */ if(c.coatMode==='dull')setCoat(c,''); if(c.scruff){ c.scruff.parts.forEach(m=>m.visible=false); c.scruff.bits.forEach(m=>m.visible=false); } if(c.fleaG)c.fleaG.forEach(m=>m.visible=false); }
   par.forEach((c,i)=>{ c.g.position.set((par.length>1?(i?0.48:-0.48):0)*sc,0,-0.35*sc); cardPose(c,'idle',true,par.length>1?(i?-0.4:0.4):0); });
   kits.forEach((c,i)=>{ const n=kits.length; c.g.position.set((n>1?(i?0.28:-0.28):0)*sc,0,0.42*sc); cardPose(c,'idle',true,n>1?(i?-0.3:0.3):0); });
   pCam.fov=30; pCam.position.set(0,1.4*sc,3.95*sc); pCam.lookAt(0,0.4*sc,0); pCam.aspect=1; pCam.updateProjectionMatrix(); pRen.setSize(440,440,false); pRen.render(pScene,pCam);
@@ -2930,7 +2931,8 @@ function famPhoto(par,kits){ try{ if(!pRen)portrait(par[0]||kits[0]); const all=
   const at=k=>x.setTransform(k,0,0,k,180-12*k,186-13.3*k); // heart centred at (180,186)
   at(21.5); const g=x.createLinearGradient(0,4,0,22); g.addColorStop(0,'#ff9fbf'); g.addColorStop(1,'#ff5f8f'); x.fillStyle=g; x.fill(H);
   at(19); x.fillStyle='#fff3f7'; x.fill(H); x.save(); x.clip(H); x.setTransform(1,0,0,1,0,0); x.fillStyle='rgba(255,182,206,.45)'; x.beginPath(); x.ellipse(180,262,120,30,0,0,7); x.fill(); x.drawImage(pRen.domElement,22,40,316,316); x.restore();
-  for(const v of saved){ const c=v.c; v.parent.add(c.g); c.g.position.copy(v.pos); c.g.rotation.y=v.rot; c.heading=v.hd; c.state=v.st; c.stT=v.stT; c.sit=v.sit; c.icon.visible=v.iv; c.glow.material.opacity=v.go; c.g.visible=v.vis; c.bat=0; }
+  for(const v of saved){ const c=v.c; v.parent.add(c.g); c.g.position.copy(v.pos); c.g.rotation.y=v.rot; c.heading=v.hd; c.state=v.st; c.stT=v.stT; c.sit=v.sit; c.icon.visible=v.iv; c.glow.material.opacity=v.go; c.g.visible=v.vis; c.bat=0;
+    if(c.coatMode==='dull')setCoat(c,'dull'); if(c.scruff){ const on=!!c.scruff.on; c.scruff.parts.forEach(m=>m.visible=on); c.scruff.bits.forEach(m=>m.visible=on); } if(c.fleaG)c.fleaG.forEach((m,i)=>m.visible=i<(c.fleas||0)); }
   pCam.aspect=4/3; pCam.updateProjectionMatrix(); pRen.setSize(320,240,false);
   return cv.toDataURL('image/png'); }catch(e){ return null; } }
 // ---- postcards from new homes: little staged photos ----

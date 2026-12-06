@@ -104,7 +104,7 @@ body.shopLock:not(.shopOpen)::after,body.wandLock::after{opacity:1}#intro.slow{t
 @keyframes scrDraw{to{stroke-dashoffset:0}}
 @keyframes scrFlash{0%{opacity:1;background:rgba(255,40,60,.32)}12%{background:rgba(255,40,60,.08)}22%{background:rgba(255,40,60,.22)}40%{opacity:1;background:transparent}100%{opacity:0}}
 #tapRing{position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:4px solid #fff;pointer-events:none;z-index:6;opacity:0;box-shadow:0 0 6px rgba(0,0,0,.3)}
-#tapRing.go{animation:tapRing .55s ease-out}#buttMark{position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:5;background:radial-gradient(closest-side,rgba(60,240,80,.75),rgba(60,240,80,.6) 70%,rgba(60,240,80,.3));box-shadow:0 0 0 5px rgba(170,255,140,1),0 0 22px 9px rgba(40,230,70,.85)}
+#tapRing.go{animation:tapRing .55s ease-out}#buttMark{position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:5;background:radial-gradient(closest-side,rgba(70,205,85,.5),rgba(70,205,85,.38) 70%,rgba(70,200,85,.12));box-shadow:0 0 0 4px rgba(150,240,130,.9),0 0 12px 4px rgba(50,190,70,.45)}
 @keyframes tapRing{0%{opacity:.95;transform:scale(.3)}100%{opacity:0;transform:scale(1.5)}}
 #introSkip,#lessonSkip{position:fixed;right:14px;bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:7;width:46px;height:46px;border-radius:50%;background:rgba(255,250,242,.85);font-size:20px;color:#8c7666}
 body.intro .dock,body.intro #hud,body.intro .top{opacity:.25;pointer-events:none}body.intro.tools .dock{opacity:1;pointer-events:auto;z-index:7}
@@ -1382,7 +1382,7 @@ function updateCat(c,dt){
   if((c.purrBlock||0)>W.time)c.purr=0; if(c.petT<=0){ c.purr=Math.max(0,c.purr-dt*0.6); c.joy=Math.max(0,(c.joy||0)-dt*0.25); }
   if(c.over>=3)overReact(c);
   // look up at you and slow-blink
-  if(s.aff>=35&&!c.carried&&!shopForce()&&!wandForce()&&!fairForce()&&['idle','pet','shelter','watch'].includes(c.state)&&c.gaze<=0&&(c.state!=='pet'||Math.abs(angDiff(c.heading,Math.atan2(camera.position.x-c.g.position.x,camera.position.z-c.g.position.z)))<0.95)&&(!tutQuiet()||(blinkPending()&&!lessonOn()&&!S.cat&&P.mode!=='carry'))){ c.gazeT-=dt; if(c.gazeT<=0){ c.gazeT=rand(22,45)*(s.aff>70?0.6:1); c.gaze=10; c.gazeBl=false; c.gazeBl2=false; c.blinkBackT=10.5; W.stat.gazes++; if(!W.stat.blinkBack&&!bt.c&&!bt.skipped&&!intro.c&&W.started&&!W.paused&&earlyDone())startBlinkTut(c); if(c.state==='idle'){ c.stT=Math.max(c.stT,10); c.sit=true; } } }
+  if(s.aff>=35&&!c.carried&&!shopForce()&&!wandForce()&&!fairForce()&&!(tips.cur&&tips.cur.kind==='butt')&&['idle','pet','shelter','watch'].includes(c.state)&&c.gaze<=0&&(c.state!=='pet'||Math.abs(angDiff(c.heading,Math.atan2(camera.position.x-c.g.position.x,camera.position.z-c.g.position.z)))<0.95)&&(!tutQuiet()||(blinkPending()&&!lessonOn()&&!S.cat&&P.mode!=='carry'))){ c.gazeT-=dt; if(c.gazeT<=0){ c.gazeT=rand(22,45)*(s.aff>70?0.6:1); c.gaze=10; c.gazeBl=false; c.gazeBl2=false; c.blinkBackT=10.5; W.stat.gazes++; if(!W.stat.blinkBack&&!bt.c&&!bt.skipped&&!intro.c&&W.started&&!W.paused&&earlyDone())startBlinkTut(c); if(c.state==='idle'){ c.stT=Math.max(c.stT,10); c.sit=true; } } }
   c.stretchT-=dt; if(c.stretchT<=0&&c.state==='idle'&&!c.carried&&c.stretch<=0){ c.stretchT=rand(35,70); c.stretch=1.8; c.stretchKind=pick(['bow','arch']); c.stT=Math.max(c.stT,2.2); }
   if(c.petT>0&&!c.carried&&s.aff>=45&&c.hbCD<=0&&W.time-c.lastStroke>0.8&&W.time-(c.buttAnimT??-99)>3&&handOn(c)&&Math.random()<dt*1.8){ /* no head bumps (chirps) during butt taps */ c.hb=0.55; c.hbCD=rand(2,4); s.aff=Math.min(100,s.aff+1); handFx('bump'); Snd.chirp(); spawnFx('h',c.g.position.clone().setY(1),1); }
   c.meowT-=dt;
@@ -3806,15 +3806,16 @@ function buttMarkTick(c,t){ const m=$('#buttMark'), L=v=>toScreen(c.core.localTo
   const o=L([0,0.24,-0.38]), f=L([0,0.24,-0.25]), b=L([0,0.24,-0.52]), u=L([0,0.33,-0.38]), d=L([0,0.14,-0.38]), hd=L([0,0.3,0.3]);
   if(!o.ok||!f.ok||!b.ok){ m.hidden=true; return null; } m.hidden=false;
   const rx=Math.max(18,Math.hypot(f.x-b.x,f.y-b.y)/2+6), ry=Math.max(14,Math.hypot(u.x-d.x,u.y-d.y)/2+6), ang=Math.atan2(f.y-b.y,f.x-b.x);
-  const cyc=t%2.4, ph=cyc<1.6?(cyc%0.32)/0.32:1, hit=cyc<1.6&&ph>0.3&&ph<0.55; /* in step with the hand's pats */
+  const cyc=t%1.8, ph=cyc<1.2?(cyc%0.2)/0.2:1, hit=cyc<1.2&&ph>0.3&&ph<0.6; /* in step with the hand's pats */
   m.style.width=2*rx+'px'; m.style.height=2*ry+'px'; m.style.marginLeft=-rx+'px'; m.style.marginTop=-ry+'px';
-  m.style.transform=`translate(${o.x}px,${o.y}px) rotate(${ang}rad) scale(${hit?1.1:1})`; const pk=pickAt({clientX:o.x,clientY:o.y}), vis=pk&&pk.cat&&pk.cat!==c?0.15:1; /* another cat in front: barely there */ m.style.opacity=vis*(hit?1:0.8+0.15*Math.sin(t*7));
-  return {x:o.x,y:Math.min(o.y,u.y+4),a:Math.atan2(hd.y-o.y,hd.x-o.x),vis}; }
-function patGesture(t,x,y,a,vis=1){ const gh=$('#ghost'), cyc=t%2.4, n=Math.floor(cyc/0.32), ph=cyc<1.6?(cyc%0.32)/0.32:1;
-  const lift=ph<0.3?1-(ph/0.3)*(ph/0.3):ph<0.42?0:dS((ph-0.42)/0.58), hit=cyc<1.6&&ph>=0.3&&ph<0.42; /* drops fast, rests a beat, lifts */
+  m.style.transform=`translate(${o.x}px,${o.y}px) rotate(${ang}rad) scale(${hit?1.1:1})`; const pk=pickAt({clientX:o.x,clientY:o.y}), vis=pk&&pk.cat&&pk.cat!==c?0.15:1; /* another cat in front: barely there */ m.style.opacity=vis*(hit?0.95:0.65+0.15*Math.sin(t*7));
+  return {x:o.x,y:o.y,a:Math.atan2(hd.y-o.y,hd.x-o.x),vis}; }
+function patGesture(t,x,y,a,vis=1){ const gh=$('#ghost'), cyc=t%1.8, ph=cyc<1.2?(cyc%0.2)/0.2:1; /* six fast pats, a short rest */
+  const lift=ph<0.3?1-(ph/0.3)*(ph/0.3):ph<0.42?0:dS((ph-0.42)/0.58), hit=cyc<1.2&&ph>=0.3&&ph<0.42; /* drops fast, rests a beat, lifts */
   if(Math.cos(a)>=0)a=clamp(a,-0.4,0.4); else a=Math.PI+clamp(Math.atan2(Math.sin(a-Math.PI),Math.cos(a-Math.PI)),-0.4,0.4); /* mostly level, fingers toward the head */
-  const sg=Math.cos(a)>=0?1:-1, tilt=sg*0.22*lift, rot=a+Math.PI/2+tilt; /* fingertips dip a little as it comes down */
-  gh.style.opacity=0.95*vis; gh.style.transform=`translate(${x-29-Math.cos(a)*4}px,${y-44-36*lift}px) rotate(${rot}rad) scale(${hit?0.85:0.95},${hit?1.8:1.72})`; /* squashed across: seen palm-down */
+  const sg=Math.cos(a)>=0?1:-1, tilt=sg*(0.22-0.42*lift), rot=a+Math.PI/2+tilt, sy=hit?1.8:1.72, L=24*sy; /* fingertips lead down into the pat, flick up as it lifts */
+  const fx=x-Math.cos(a+tilt)*L, fy=y-Math.sin(a+tilt)*L-3-40*lift; /* placed so the fingertips, not the palm, land on the spot */
+  gh.style.opacity=0.95*vis; gh.style.transform=`translate(${fx-29}px,${fy-29}px) rotate(${rot}rad) scale(${hit?0.85:0.95},${sy})`; /* squashed across: seen palm-down */
   const ring=$('#tapRing'); ring.style.left=x+'px'; ring.style.top=y+'px'; ring.style.transform='';
   if(hit&&!patGesture.on){ ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go'); } patGesture.on=hit; }
 function tapGesture(t,x,y){ const cyc=t%1.5, gh=$('#ghost'), press=cyc>0.55&&cyc<0.75, hover=cyc<0.55?14*(1-cyc/0.55):0;
@@ -3902,7 +3903,7 @@ const FLEA_TIP=`<svg viewBox="0 0 160 60"><circle cx="26" cy="26" r="18" fill="#
   `<g fill="#2a1e1a"><circle cx="16" cy="33" r="2.4"/><circle cx="34" cy="20" r="2.4"/><circle cx="30" cy="35" r="2.4"/><circle cx="22" cy="21" r="2"/></g><path d="M17 31q5-13 11-5" fill="none" stroke="#e0505f" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/>`+
   `${ARROW(30)}<g transform="translate(92 6) scale(2)" color="#8a6a52"><g transform="rotate(-35 12 12)"><rect x="2.5" y="6.5" width="12.5" height="6.2" rx="2.6" fill="currentColor"/><path d="M4.6 13.6v3.4M7.3 13.6v3.4M10 13.6v3.4M12.7 13.6v3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M15 9.6h6.8" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></g></g></svg>`;
 function showTip(kind,c,svg,dur,tap){ if(kind==='butt'&&W.tool!=='hand')setTool('hand');
-  if(kind==='butt'){ c.buttLike=true; if(!cam.close)cam.close={want:cam.want}; cam.close.c=c; cam.close.idle=0; cam.want=Math.min(cam.want,BUTT_ZOOM); cam.focus=c; cam.focusT=0.3; } tips.cur={kind,c,dur,tap}; tips.t=0; $('#tip').innerHTML=svg; $('#tip').hidden=false; $('#tip').style.opacity=1; if(tap){ const gh=$('#ghost'); gh.innerHTML=`<svg viewBox="0 0 64 64">${HAND_SVG.replace(/id="h(Scr|Aid)"/g,'')}</svg>`; gh.classList.add('tap'); gh.hidden=false; } W.stat[kind+'Tip']=1; if(kind==='belly')W.stat.bellyTipN=(W.stat.bellyTipN||0)+1; }
+  if(kind==='butt'){ for(const o of active()){ o.gaze=0; o.blinkBackT=0; if(o.iconKind==='blink')o.iconT=0; } /* nothing else asked of the player meanwhile */ c.buttLike=true; if(!cam.close)cam.close={want:cam.want}; cam.close.c=c; cam.close.idle=0; cam.want=Math.min(cam.want,BUTT_ZOOM); cam.focus=c; cam.focusT=0.3; } tips.cur={kind,c,dur,tap}; tips.t=0; $('#tip').innerHTML=svg; $('#tip').hidden=false; $('#tip').style.opacity=1; if(tap){ const gh=$('#ghost'); gh.innerHTML=`<svg viewBox="0 0 64 64">${HAND_SVG.replace(/id="h(Scr|Aid)"/g,'')}</svg>`; gh.classList.add('tap'); gh.hidden=false; } W.stat[kind+'Tip']=1; if(kind==='belly')W.stat.bellyTipN=(W.stat.bellyTipN||0)+1; }
 function endTip(){ if(!tips.cur)return; { const T=tips.cur; if(T.kind==='belly'&&!T.n&&!T.res)W.stat.bellyTipN=Math.max(0,(W.stat.bellyTipN||1)-1); } if(tips.cur.tap||tips.cur.kind==='flea'||tips.cur.kind==='belly'){ const gh=$('#ghost'); gh.hidden=true; gh.classList.remove('tap'); gh.style.opacity=''; gh.style.transform=''; } $('#buttMark').hidden=true; if(tips.cur.kind==='flea'){ $('[data-tool=brush]').classList.remove('tutGlow','nudge'); tips.cur.c.fleaT=0; } if(tips.cur.kind==='belly')$('[data-tool=hand]').classList.remove('tutGlow','nudge'); tips.cur=null; $('#tip').hidden=true; $('#tip').classList.remove('hl1','hl2'); hintGap=Math.max(hintGap,3); }
 function updateTips(dt){ const busy=evBusy()||tutQuiet()||br.c||firstAdopt()||intro.c||bt.c||pl.a||!W.started||W.paused||!$('#modal').hidden;
   if(!tips.cur){ if(busy||!W.stat.brushTut||curHint||hintGap>0||!uiGapOk()||petRecent()||boopAsk())return; tips.wait=(tips.wait||0)-dt; if(tips.wait>0)return; tips.wait=2;

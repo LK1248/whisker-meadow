@@ -650,7 +650,7 @@ let SNAPS=store.get(SNAP_KEY)||[], snapCD=60, snapScanT=1, snapPend=null, snapWa
 const snapCam=new THREE.PerspectiveCamera(40,4/3,0.1,300), snapRay=new THREE.Raycaster();
 function snapSave(){ let L=SNAPS.slice(); for(let i=0;i<4;i++){ try{ localStorage.setItem(SNAP_KEY,JSON.stringify(L)); return; }catch(e){ L=L.slice(0,-1); } } }
 function snapHave(k){ return SNAPS.find(s=>s.k===k); }
-function snapOk(){ return W.started&&!W.paused&&W.stat.brushTut&&W.time>(W.stat.brushTutT||0)+30&&$('#modal').hidden&&!tutQuiet()&&!firstBye()&&!intro.c; }
+function snapOk(){ return W.started&&!W.paused&&W.stat.brushTut&&W.time>(W.stat.brushTutT||0)+30&&$('#modal').hidden&&!tutQuiet()&&!firstBye()&&!intro.c&&!uiUp()&&!tutAny()&&!boopAsk(); }
 const snapFree=c=>c.g.visible&&!c.outside&&!c.leaving&&!c.carried&&!(c.away>0);
 function snapNear(c,list,r){ return list.filter(o=>o!==c&&dist2(o.g.position,c.g.position)<r); }
 // what's worth a photo right now: [{k, cats, score, wait}]
@@ -905,7 +905,7 @@ function tutLockTick(){ goalStripTick(); const L=tutLock(), b=document.body; { c
 function lessonOn(){ return !!(intro.c||bt.c||pl.a||br.c); }
 function bellyTeach(){ return (W.stat.bellyTipN??(W.stat.bellyTip?1:0))<BELLY_TIPS; } // the belly bubble still has showings left
 function bellyBusy(){ return cardUp()||!!cam.meet||!!W.runaway||!!FAM; } // only what is actually on screen; a family waiting at the gate doesn't count
-function bellyTipFree(){ return W.started&&!W.paused&&$('#modal').hidden&&!tips.cur&&!lessonOn()&&!tutLock()&&!tutQuiet()&&!firstAdopt()&&!bellyBusy()&&!shopForce()&&!wandForce()&&!fairForce(); }
+function bellyTipFree(){ return !SF.on&&W.started&&!W.paused&&$('#modal').hidden&&!tips.cur&&!lessonOn()&&!tutLock()&&!tutQuiet()&&!firstAdopt()&&!bellyBusy()&&!shopForce()&&!wandForce()&&!fairForce(); }
 // quiet while a lesson runs, and until the opening lessons (pet, blink, pair, brush) are through
 function tutQuiet(){ return !!(W.started&&(lessonOn()||(!W.stat.brushTut&&W.time<480)||firstBye())); }
 // the first adopting family walking back to their car and driving away
@@ -2284,7 +2284,7 @@ const HINT_HOLD=new Set(['show0','show','feed','litter','carry','shop','wand','w
 // calm pacing: a player who is busy with a cat or a toy is never interrupted, and events get breathing room
 let uiOffT=-99, uiWas=false; const UI_GAP=4, PET_GAP=4;
 function petRecent(){ if(['stroke','catPending','carry'].includes(P.mode))return true; const t=W.time-PET_GAP; return W.cats.some(c=>(c.lastStroke??-99)>t||(c.buttAnimT??-99)>t||c.carried); } // petting, carrying or butt taps in the last 4 s
-function uiUp(){ return !$('#modal').hidden||!!cam.meet||!$('#meet').hidden||lessonOn()||!!tips.cur||!!curHint; }
+function uiUp(){ return SF.on||!$('#modal').hidden||!!cam.meet||!$('#meet').hidden||lessonOn()||!!tips.cur||!!curHint; }
 function uiGapOk(){ const up=uiUp(), now=performance.now()/1000; if(uiWas&&!up)uiOffT=now; uiWas=up; return !up&&now-uiOffT>=UI_GAP; } // nothing up, and the last one closed 4 s ago
 function playerBusy(){ if(W.time-(W.lastInput||-99)>=6)return false; return (W.tool!=='hand'&&W.tool!=='brush')||!!(S.cat&&S.cat.petT>0)||P.mode==='carry'||P.mode==='stroke'; }
 function eventOn(){ return !!(W.dropoff&&!W.dropoff.gift)||!!W.family||!!W.runaway||!!cam.meet||meetQ.length>0||!!FAM; }
@@ -3886,7 +3886,7 @@ const tips={cur:null,t:0}, BELLY_TIPS=5; // the belly bubble shows for this many
 const CLAW='<g stroke="#e0505f" stroke-width="4" stroke-linecap="round"><path d="M92 68l10-13M100 72l10-13M108 76l10-13"/></g>';
 const loveIco=(x,y,w)=>ICO_A.replace('<svg ',`<svg x="${x}" y="${y}" width="${w}" height="${w}" `);
 const ARROW=y=>`<path d="M50 ${y}h24m-8-7l8 7-8 7" fill="none" stroke="#b9a89a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
-const BELLY_TIP=`<svg viewBox="0 0 160 84"><g class="row1">${loveIco(4,2,36)}${ARROW(20)}${HEART(104,18,1.6)}</g><g class="row2">${loveIco(14,50,18)}${ARROW(60)}${CLAW}</g></svg>`;
+const BELLY_TIP=`<svg viewBox="0 0 160 84"><g class="row1">${loveIco(4,2,36)}${ARROW(20)}${HEART(97,18,1.5)}${HEART(130,18,1.5)}</g><g class="row2">${loveIco(14,50,18)}${ARROW(60)}${CLAW}</g></svg>`;
 const BUTT_TIP=`<svg viewBox="0 0 186 46">${HEART(36,22,1.8)}<path d="M72 36l14-26" stroke="#b9a89a" stroke-width="4" stroke-linecap="round"/><g fill="none" stroke="#e0505f" stroke-width="4" stroke-linecap="round"><path d="M110 14q6 6 0 12"/><path d="M128 14q-6 6 0 12"/><path d="M113 32q6-6 12 0"/></g><text x="166" y="38" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="34" fill="#8a6a52">?</text></svg>`;
 const FLEA_TIP=`<svg viewBox="0 0 160 60"><circle cx="26" cy="26" r="18" fill="#fff6ea" stroke="#b9a89a" stroke-width="4"/><path d="M39 39l11 11" stroke="#b9a89a" stroke-width="6" stroke-linecap="round"/>`+
   `<g fill="#2a1e1a"><circle cx="16" cy="33" r="2.4"/><circle cx="34" cy="20" r="2.4"/><circle cx="30" cy="35" r="2.4"/><circle cx="22" cy="21" r="2"/></g><path d="M17 31q5-13 11-5" fill="none" stroke="#e0505f" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/>`+

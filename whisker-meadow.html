@@ -3615,7 +3615,7 @@ function demoGood(D,dt){ const k=D.k, t=D.t=D.t+dt; /* no loop: keeps stroking *
   const R0=DG_R0, roll=dSeg(t,R0,R0+1.1)*(1-dSeg(t,R0+4.9,R0+5.9)), calm=dSeg(t,1,7);
   if(true){ const tt=t-DG_S0, ph=tt<0?-1:(tt%DG_PER);
     if(tt<0){ demoStrokeAt(D,0,0.5*(1-dSeg(t,0,DG_S0))+0.06,0); }
-    else if(ph<DG_ON){ const q=ph/DG_ON, u=demoWarp(k,dS(q)), press=0.022*Math.sin(Math.PI*q); demoStrokeAt(D,u,Math.max(0,0.05-ph*0.2),press); demoBar(D,DG_ON,DG_BK,ph,u);
+    else if(ph<DG_ON){ const q=ph/DG_ON, u=demoWarp(k,dS(q)), press=0.022*Math.sin(Math.PI*q); demoStrokeAt(D,u,Math.max(0,0.05-ph*0.2),press); demoBar(D,DG_ON,DG_BK,ph,q); /* even fill, not the hand's warped pace */
       k.head.rotation.x=-0.28*Math.max(0,1-u*3)*(0.6+0.4*calm); k.core.position.y+=0.018*Math.sin(Math.PI*u); }
     else { const r=(ph-DG_ON)/DG_BK; demoReturn(D,r*r*r*(10-15*r+6*r*r),0.2,0.05,0); demoBar(D,DG_ON,DG_BK,ph,1); } /* soft start and finish */
     k.eyes.forEach(e=>e.scale.y=1-0.68*calm); demoTail(k,t,0.2+0.08*calm,false,0.18*Math.sin(t*Math.PI/DG_PER)*(0.4+0.6*calm)); k.core.scale.setScalar(1+0.006*Math.sin(t*22)*calm);

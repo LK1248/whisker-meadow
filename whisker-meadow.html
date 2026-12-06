@@ -477,6 +477,7 @@ const Snd={ac:null,musicOn:true,
       g.gain.setValueAtTime(0.0001,t+dt); g.gain.exponentialRampToValueAtTime(v,t+dt+0.003); g.gain.exponentialRampToValueAtTime(0.0001,t+dt+0.045); s.connect(bp).connect(g).connect(this.sfx||ac.destination); s.start(t+dt,Math.random()*0.5,0.06); }
     this.note(1900,t+0.002,0.02,0.12,'square'); },
   step(i){ if(!this.ac)return; const P5=[0,2,4,7,9], k=Math.max(0,i|0), f=784*Math.pow(2,(P5[k%5]+12*Math.floor(k/5))/12), t=this.ac.currentTime, g=Math.pow(10,0.15*Math.min(k,6)/6); /* +3 dB by the 7th step */ this.note(f,t,0.08*g,0.4,'sine'); this.note(f*2,t,0.015*g,0.25,'sine'); }, // pentatonic steps up from G5
+  bstep(i){ if(!this.ac)return; const AM=[0,3,5,7,10], k=Math.max(0,i|0)%10, f=220*Math.pow(2,(AM[k%5]+12*Math.floor(k/5))/12), t=this.ac.currentTime; /* belly rubs: A minor pentatonic from A3, two octaves, then round again */ this.note(f,t,0.1,0.45,'sine'); this.note(f*2,t,0.02,0.3,'sine'); },
   ding(){ if(!this.ac)return; const t=this.ac.currentTime; this.note(1175+Math.random()*200,t,0.07,0.35,'sine'); },
   coin(){ if(!this.ac)return; const t=this.ac.currentTime; this.note(988,t,0.12,0.12,'square'); this.note(1319,t+0.08,0.12,0.3,'square'); },
   pat(){ if(!this.ac)return; const ac=this.ac,t=ac.currentTime, s=ac.createBufferSource(); s.buffer=this.noise; const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=rand(420,560); f.Q.value=1.2; const g=ac.createGain();
@@ -1318,7 +1319,7 @@ function belly(c,frantic){
       if(bellyOk(c)){ T.n=(T.n||0)+1; T.lastRub=tips.t; el.classList.add('hl1'); const r1=$('#tip .row1'); if(r1){ r1.classList.remove('pop'); void el.offsetWidth; r1.classList.add('pop'); } if(T.n>=3){ T.res='ok'; T.dur=tips.t+1.4; } } /* 3 good rubs, a pulse each */
       else { T.res='scratch'; T.dur=tips.t+2; T.fix=true; el.classList.add('hl2'); const r2=$('#tip .row2'); if(r2)r2.classList.add('pulse'); } } } /* bubble holds still while the cat runs off */
   if(bellyOk(c)){ s.aff=Math.min(100,s.aff+5*(1-s.aff/130)); s.aff=Math.min(100,s.aff+1); c.purr=1; c.stT=Math.max(c.stT,3); W.stat.belly++; if(W.stat.belly>=3)unlock('belly');
-    spawnFx('h',c.g.position.clone().setY(.8),2); if(W.time-(c.bellyT??-99)>BUTT_RESET)c.bellyN=0; c.bellyT=W.time; Snd.step(c.bellyN||0); c.bellyN=(c.bellyN||0)+1; return; } /* each rub a step up the scale, like butt taps */
+    spawnFx('h',c.g.position.clone().setY(.8),2); if(W.time-(c.bellyT??-99)>BUTT_RESET)c.bellyN=0; c.bellyT=W.time; Snd.bstep(c.bellyN||0); c.bellyN=(c.bellyN||0)+1; return; } /* each rub a step up the scale, like butt taps */
   c.trap=0.5; s.aff=Math.max(0,s.aff-4); s.aff=Math.max(0,s.aff-2); handScratch(c); setTimeout(()=>{ if(c.state==='flop')walkAway(c); },350);
 }
 function overReact(c){

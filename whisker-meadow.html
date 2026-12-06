@@ -1135,6 +1135,9 @@ function bestFriend(c){ let best=null,bv=0; for(const o of W.cats){ if(o===c)con
 function related(a,b){ const pa=a.parents||[], pb=b.parents||[]; return pa.includes(b.id)||pb.includes(a.id)||pa.some(p=>pb.includes(p)); }
 function active(){ return W.cats.filter(c=>c.away<=0); }
 function hop(c,h,dur=0.5){ c.hopT=dur; c.hopDur=dur; c.hopH=h; }
+function catDodge(c,hp){ c.bumpT=0; if(c.carried||c.hopT>0||['litter','eat','treat','perch','boop','greet','path','bye','pet','hiding','swim','leapIn','romp','gateWait','home'].includes(c.state))return;
+  const p=c.g.position, hpp=hp.g.position; let ax=p.x-hpp.x, az=p.z-hpp.z; const L=Math.hypot(ax,az)||1; ax/=L; az/=L; const sx=-Math.cos(hp.heading), sz=Math.sin(hp.heading), sd=(ax*sx+az*sz)>=0?1:-1; /* out of the person's way, to the side it's already on */
+  if(c.state==='sleep')showIcon(c,'huff',1); setState(c,'idle',0.4); hop(c,0.28,0.42); goTo(c,clampX(p.x+(ax*0.5+sx*sd)*1.1,0.5),clampZ(p.z+(az*0.5+sz*sd)*1.1,0.5),null); }
 /* stuck on the way somewhere: leap clean over the thing in the way - really high over trees, gyms and roofs */
 function vaultBlock(p,ux,uz,ahead=1.2){ let best=null; for(const it of items){ const r=itemR(it)||(it.kind==='shelter'||it.kind==='spa'?0.5:0); if(!r)continue; const ox=it.pos.x-p.x, oz=it.pos.z-p.z, t=ox*ux+oz*uz, perp=Math.abs(ox*uz-oz*ux); if(t>-r&&t<r+ahead&&perp<r+0.35&&(!best||t<best.t))best={t,r,it}; } return best; }
 function vaultOver(c,wp){ const p=c.g.position, dx=wp.x-p.x, dz=wp.z-p.z, L=Math.hypot(dx,dz)||1, ux=dx/L, uz=dz/L, best=vaultBlock(p,ux,uz,1.8);
@@ -1542,7 +1545,8 @@ function collide(){
         const obs=it.kind==='shelter'?it.posts.map(([x,z])=>[it.pos.x+x,it.pos.z+z,0.1]):itemR(it)?[[it.pos.x,it.pos.z,itemR(it)]]:[];
         for(const o of obs)for(const cc of catCircles(c)){ const dx=cc[0]-o[0],dz=cc[1]-o[1],d=Math.hypot(dx,dz)||0.001,m=cc[2]+o[2]; if(d<m){ c.g.position.x+=dx/d*(m-d); c.g.position.z+=dz/d*(m-d); } } }
       for(const [px,pz,r,kd] of (c.state==='swim'||c.state==='leapIn'?(W.decoObst||[]):ponds().concat(W.decoObst||[]))){ if(kd==='low'&&air(c))continue; for(const cc of catCircles(c)){ const dx=cc[0]-px,dz=cc[1]-pz,d=Math.hypot(dx,dz)||0.001,m=cc[2]+r; if(d<m){ c.g.position.x+=dx/d*(m-d); c.g.position.z+=dz/d*(m-d); } } }
-      for(const hp of helpers){ if(c.vault)break; const hpp=hp.g.position; for(const cc of catCircles(c)){ const dx=cc[0]-hpp.x,dz=cc[1]-hpp.z,d=Math.hypot(dx,dz)||0.001,m=cc[2]+0.3; if(d<m){ c.g.position.x+=dx/d*(m-d); c.g.position.z+=dz/d*(m-d); } } }
+      for(const hp of helpers){ if(c.vault)break; const hpp=hp.g.position; let hit=false; for(const cc of catCircles(c)){ const dx=cc[0]-hpp.x,dz=cc[1]-hpp.z,d=Math.hypot(dx,dz)||0.001,m=cc[2]+0.3; if(d<m){ hit=true; const k=m-d; hpp.x-=dx/d*k*0.9; hpp.z-=dz/d*k*0.9; c.g.position.x+=dx/d*k*0.1; c.g.position.z+=dz/d*k*0.1; } } /* the person steps back; the cat barely moves */
+        if(iter===0){ const mine=hp.task&&hp.task.cat===c; if(hit&&hp.state==='walk'&&!mine){ c.bumpT=(c.bumpT||0)+(c.lastDt||0.016); if(c.bumpT>0.6)catDodge(c,hp); } else if(!hit&&c.bumpT)c.bumpT=Math.max(0,c.bumpT-(c.lastDt||0.016)); } }
     }
   }
   for(const c of cs){ const p=c.g.position; p.x=clampX(p.x,0.35); p.z=clampZ(p.z,0.35);
@@ -1588,8 +1592,8 @@ function animateCat(c,dt,t){
       if(bk>0.01&&!c.loafPet){ /* back pets: head forward and low, rump lifts into the hand, tail tall and quivering */
         hy*=1-0.8*bk; hz*=1-0.7*bk; hx=lerp(hx,0.12,bk); rx=lerp(rx,0.1,bk); coreY+=0.025*bk; rz*=1-0.5*bk; tailUp=lerp(tailUp,1.45,bk); swish=lerp(swish,0.04,bk); swSpd=lerp(swSpd,14,bk); eye=lerp(eye,0.5,bk); } } }
   else if((st==='eat'||st==='treat')){ hx=0.6; rx=0.12; coreY=0.43; legA=[0,0,0,0]; }
-  else if(st==='greet'&&c.greetFlop===2){ rz=2.35+Math.sin(t*2.4)*0.1; coreY=0.36; legA=[Math.sin(t*4)*0.55-0.1,Math.sin(t*4+1.6)*0.55-0.1,0.35+Math.sin(t*3)*0.25,0.35+Math.sin(t*3+1)*0.25]; tailUp=0; swish=0.35; swSpd=4; eye=0.45; hz=-0.6; hx=-0.2; }
-  else if(st==='greet'&&c.greetFlop){ rz=1.55+Math.sin(t*2.4)*0.12; coreY=0.34; legA=[Math.sin(t*4)*0.5-0.3,Math.sin(t*4+1.6)*0.5-0.3,0.4,0.4]; tailUp=0.1; swish=0.35; swSpd=4; eye=0.45; hz=-0.5; hx=-0.2; }
+  else if(st==='greet'&&c.greetFlop===2){ rz=2.35+Math.sin(t*2.4)*0.1; coreY=0.36; legA=[Math.sin(t*4)*0.55-0.1,Math.sin(t*4+1.6)*0.55-0.1,0.35+Math.sin(t*3)*0.25,0.35+Math.sin(t*3+1)*0.25]; tailUp=0; swish=0.35; swSpd=4; eye=0.75; hx=1.1; hy=-0.5; hz=-1.1+Math.sin(t*2.4)*0.08; } /* looking at the family */
+  else if(st==='greet'&&c.greetFlop){ rz=1.55+Math.sin(t*2.4)*0.12; coreY=0.34; legA=[Math.sin(t*4)*0.5-0.3,Math.sin(t*4+1.6)*0.5-0.3,0.4,0.4]; tailUp=0.1; swish=0.35; swSpd=4; eye=0.75; hx=0.9; hy=0; hz=-0.8+Math.sin(t*2.4)*0.08; } /* looking at the family */
   else if(st==='greet'||st==='bye'){ rx=-0.45; coreY=0.44; legA=[0.45,0.45,-1.0,-1.0]; tailUp=0.7; swish=0.1; }
   else if(st==='itch'){ const D=c.itchDur||2, p=clamp(1-c.stT/D,0,1), hold=p>0.88; c.itchPh=(c.itchPh||0)+dt*(13+38*p*p); const amp=hold?0:0.34*(0.55+0.45*p);
     rx=-0.45; coreY=0.44; rz=-0.2; legA=[0.45,0.45,-2.55+Math.sin(c.itchPh)*amp,-1.0]; hx=0.12; hy=0.3; hz=-0.55+(hold?0:Math.sin(c.itchPh)*0.06); eye=hold?0.7:0.2; earOut=0.85; tailUp=-0.2; swish=hold?0.04:0.3; swSpd=6; }
@@ -1764,7 +1768,10 @@ function updateHelper(hp,dt,t){
     hp.routeT=(hp.routeT||0)-dt; if(!hp.route||hp.routeT<=0||!hp.routeGoal||Math.hypot(hp.routeGoal.x-hp.target.x,hp.routeGoal.z-hp.target.z)>0.5){ hp.route=planTo(hp,hp.target.x,hp.target.z); hp.routeGoal=hp.target.clone(); hp.routeT=1.5; }
     while(hp.route.length&&Math.hypot(hp.route[0].x-p.x,hp.route[0].z-p.z)<0.22)hp.route.shift(); const wp=hp.route.length>1||(hp.route[0]&&d>0.6)?hp.route[0]:hp.target, wx=wp.x-p.x, wz=wp.z-p.z;
     if(d<0.12||hp.t<=0){ hp.route=null; helperArrive(hp); }
-    else { hp.heading=angLerp(hp.heading,Math.atan2(wx,wz),dt*6); hp.speed=lerp(hp.speed,Math.min(hp.vol?0.6:1.1,d*2.5),Math.min(1,dt*4)); p.x+=Math.sin(hp.heading)*hp.speed*dt; p.z+=Math.cos(hp.heading)*hp.speed*dt; }
+    else { const h0=Math.atan2(wx,wz), fx=Math.sin(h0), fz=Math.cos(h0), tc=hp.task&&hp.task.cat; let off=0, wmax=0; /* sidestep cats ahead */
+      for(const c of active()){ if(c===tc||c.carried||c.outside)continue; const rx=c.g.position.x-p.x, rz=c.g.position.z-p.z, al=rx*fx+rz*fz; if(al<=0.05||al>Math.min(1.3,d+0.2))continue;
+        const lat=rx*fz-rz*fx, R=0.75; if(Math.abs(lat)>=R)continue; const w=(1-al/1.3)*(R-Math.abs(lat))/R+0.15; off+=(lat>=0?-1:1)*w*1.5; wmax=Math.max(wmax,w); }
+      hp.heading=angLerp(hp.heading,h0+clamp(off,-1.3,1.3),dt*6); hp.speed=lerp(hp.speed,Math.min(hp.vol?0.6:1.1,d*2.5)*(1-0.45*Math.min(1,wmax)),Math.min(1,dt*4)); p.x+=Math.sin(hp.heading)*hp.speed*dt; p.z+=Math.cos(hp.heading)*hp.speed*dt; }
   }
   else if(hp.state==='kneel'){
     hp.speed=0; const tk=hp.task;

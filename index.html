@@ -1556,7 +1556,9 @@ function collide(){
       for(const hp of helpers){ if(c.vault)break; const hpp=hp.g.position; for(const cc of catCircles(c)){ const dx=cc[0]-hpp.x,dz=cc[1]-hpp.z,d=Math.hypot(dx,dz)||0.001,m=cc[2]+0.3; if(d<m){ c.g.position.x+=dx/d*(m-d); c.g.position.z+=dz/d*(m-d); } } }
     }
   }
-  for(const c of cs){ const p=c.g.position; p.x=clampX(p.x,0.35); p.z=clampZ(p.z,0.35); }
+  for(const c of cs){ const p=c.g.position; p.x=clampX(p.x,0.35); p.z=clampZ(p.z,0.35);
+    const sc=c.g.scale.x, dx=Math.sin(c.heading), dz=Math.cos(c.heading); /* nose and rump clear of the fence too */
+    for(const L of [0.72*sc,-0.55*sc]){ const x=p.x+dx*L, z=p.z+dz*L; p.x+=clampX(x,0.18)-x; p.z+=clampZ(z,0.18)-z; } }
   { const O=navObst(); for(let i=0;i<helpers.length;i++){ const hp=helpers[i], p=hp.g.position; if(!hp.g.visible)continue;
     for(const [ox,oz,r] of O){ const dx=p.x-ox, dz=p.z-oz, d=Math.hypot(dx,dz)||0.001, m=r+0.22; if(d<m){ p.x+=dx/d*(m-d); p.z+=dz/d*(m-d); } }
     for(let j=i+1;j<helpers.length;j++){ const q=helpers[j].g.position, dx=q.x-p.x, dz=q.z-p.z, d=Math.hypot(dx,dz)||0.001; if(d<0.5){ const k=(0.5-d)/2; p.x-=dx/d*k; p.z-=dz/d*k; q.x+=dx/d*k; q.z+=dz/d*k; } }

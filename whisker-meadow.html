@@ -1329,7 +1329,7 @@ function overReact(c){
 function handScratch(c){ Snd.hiss(); showIcon(c,'angry',2); cam.shake=0.25; W.aidT=45; handFx('jerk'); $('#hScr').style.opacity=1; setTimeout(()=>$('#hScr').style.opacity=0,1100);
   if(P.mode==='stroke'||P.mode==='catPending')P.mode='none'; floatAt(P.hx,P.hy-50,'Ouch!'); W.stat.scratches++; scratchFx(); }
 function scratchFx(){ const el=$('#scratch'); el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); cam.shake=Math.max(cam.shake||0,0.25); if(navigator.vibrate)try{ navigator.vibrate([40,30,60]); }catch(e){} }
-function blinkBack(c){ if(!W.stat.blinkBack){ const s=toScreen(headOf(c).clone().add(new V3(0,0.3,0))); if(s.ok)floatAt(s.x,s.y,'Boop!','boop'); }
+function blinkBack(c){ if(!W.stat.blinkBack){ const s=toScreen(headOf(c).clone().add(new V3(0,0.3,0))); if(s.ok)floatAt(s.x,s.y,'Boop!','boop'); const hp=headOf(c).clone().add(new V3(0,0.25,0)); spawnFx('h',hp,8,0.5,0.45); setTimeout(()=>spawnFx('h',hp,5,0.4,0.4),350); } /* a burst of hearts: boops build love */
   c.blinkBackT=0; c.gaze=0; if(c.iconKind==='blink'&&c.iconT>0.9)c.iconT=0.9; c.slowBlink=1.8; const s=c.s; s.aff=Math.min(100,s.aff+3); s.aff=Math.min(100,s.aff+2); W.stat.blinkBack++;
   spawnFx('h',c.g.position.clone().setY(1.1*c.g.scale.x),3,.3); Snd.chirp(); unlock('slow_blink'); }
 

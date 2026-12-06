@@ -1330,7 +1330,7 @@ function belly(c,frantic){
       if(bellyOk(c)){ T.n=(T.n||0)+1; T.lastRub=tips.t; el.classList.add('hl1'); const r1=$('#tip .row1'); if(r1){ r1.classList.remove('pop'); void el.offsetWidth; r1.classList.add('pop'); } if(T.n>=3){ T.res='ok'; T.dur=tips.t+1.4; } } /* 3 good rubs, a pulse each */
       else { T.res='scratch'; T.dur=tips.t+2; T.fix=true; el.classList.add('hl2'); const r2=$('#tip .row2'); if(r2)r2.classList.add('pulse'); } } } /* bubble holds still while the cat runs off */
   if(bellyOk(c)){ s.aff=Math.min(100,s.aff+5*(1-s.aff/130)); s.aff=Math.min(100,s.aff+1); c.purr=1; c.stT=Math.max(c.stT,3); W.stat.belly++; if(W.stat.belly>=3)unlock('belly');
-    spawnFx('h',c.g.position.clone().setY(.8),2); Snd.ding(); return; }
+    spawnFx('h',c.g.position.clone().setY(.8),2); if(W.time-(c.bellyT??-99)>BUTT_RESET)c.bellyN=0; c.bellyT=W.time; Snd.step(c.bellyN||0); c.bellyN=(c.bellyN||0)+1; return; } /* each rub a step up the scale, like butt taps */
   c.trap=0.5; s.aff=Math.max(0,s.aff-4); s.aff=Math.max(0,s.aff-2); handScratch(c); setTimeout(()=>{ if(c.state==='flop')walkAway(c); },350);
 }
 function overReact(c){
@@ -1584,7 +1584,7 @@ function animateCat(c,dt,t){
     rz=2.45; coreY=0.36; legA=[Math.sin(t*2)*0.3,Math.sin(t*2+1)*0.3,0.3,0.3]; tailUp=0; swish=0.25; eye=purring?0.4:0.8; hz=-0.6;
     if(inv){ const ph=(t*0.5+c.id*0.37)%1, k2=0.5-0.5*Math.cos(ph*Math.PI*2); c.flopS=k2; /* slow rhythmic stretch: reach out, relax, reach out */
       rz=2.05+Math.sin(t*1.1+c.id)*0.08; legA=[-0.9-0.6*k2,-0.85-0.6*k2,0.8+0.6*k2,0.75+0.6*k2]; /* front legs reach forward, hind legs back */ hx=1.0-0.4*k2; hz=-0.6; /* face in three-quarter profile, chin reaching forward */ swish=0.3; swSpd=1.2; eye=purring?0.35:0.6-0.3*k2; }
-    else if(grd){ rz=2.3; legA=[1.15,1.05,-0.8,-0.9]; swish=0.55; swSpd=4.5; earOut=0.55; eye=0.95; hx=0.15; } /* not sure yet: paws tucked, ears back, tail flicking */
+    else if(grd){ rz=2.25; legA=[-0.8,-0.75,0.7,0.65]; swish=0.55; swSpd=4.5; earOut=0.55; eye=0.95; hx=0.15; } /* not sure yet: stretched out too, but ears back, wide eyes and a flicking tail */
     if(c.trap>0){ legA=[-1.2,-1.2,1.0,1.0]; }
     if(free){ const dx=camera.position.x-c.g.position.x, dz=camera.position.z-c.g.position.z, want=Math.atan2(-dz,dx); let d=want-c.heading; d=Math.atan2(Math.sin(d),Math.cos(d)); c.heading+=d*Math.min(1,dt*3); } } /* belly toward the player */
   else if(st==='pet'){ const j=c.joy||0; hz=Math.sin(t*2.2)*(0.18+0.15*j); hy=purring?Math.sin(t*2.6)*(0.3+0.3*j):0; rz=Math.sin(t*1.6)*(0.08+0.14*j); hx=-0.15-0.2*j; tailUp=0.95+0.35*j; swish=0.06+0.06*j; swSpd=2.2+6*j; eye=purring?0.42-0.2*j:1; legA=[0,0,0,0];

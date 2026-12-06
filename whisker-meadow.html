@@ -3675,12 +3675,14 @@ function demoBad(D,dt){ const k=D.k, t=D.t=(D.t+dt)%DB_T; demoReset(D); D.x=0; D
 /* ---- boop card: the cat slow-blinks, a hand boops its nose, a heart ---- */
 const BD_PER=4.6; let BD_DIR=[-0.66,0.05,0.75], BD_TIP=0.31, BD_NOSE=[0,-0.035,0.268], BD_TOP=0.03, BD_UP=0.3;
 function demoBoop(D,dt){ const k=D.k, t=D.t=D.t+dt, ph=t%BD_PER; demoReset(D);
-  const b=(ph-0.3)/1.6, eye=b<0||b>1?1:b<0.35?1-b/0.35*0.92:b<0.6?0.08:0.08+(b-0.6)/0.4*0.92; /* the slow blink */
-  const touch=2.45, h=D.h; h.visible=ph>1.45&&ph<3.6;
+  const touch=2.75, h=D.h; h.visible=ph>1.15&&ph<3.85;
+  const sb=(c,w,d)=>{ const x=(ph-c)/w; return x>-1&&x<1?d*(0.5+0.5*Math.cos(Math.PI*x)):0; }; /* one slow blink: centre, half-width, depth */
+  const lid=0.33-sb(0.7,0.45,0.27)-sb(1.75,0.5,0.2)-sb(2.4,0.3,0.12); /* a third open, slow blinks of different depth */
+  const eye=ph<touch+0.2?lid:ph<touch+0.7?lerp(lid,1,dS((ph-touch-0.2)/0.5)):ph>BD_PER-0.5?lerp(1,0.33,dS((ph-BD_PER+0.5)/0.5)):1; /* opens only after the boop */
   const nose=k.head.position.clone().add(new THREE.Vector3(...BD_NOSE)), dir=new THREE.Vector3(...BD_DIR).normalize(); /* from in front of the cat, a little to the side so the finger shows */
   /* drift in and slow to a hover just above the nose; the fingertip taps down onto it and lifts; ease back a little; leave */
-  const ap=dSeg(ph,1.55,2.2), in0=1-(1-ap)*(1-ap)*(1-ap), dn=ph<2.2?0:ph<touch?Math.pow((ph-2.2)/(touch-2.2),2):1-dSeg(ph,touch,touch+0.14);
-  const back=0.07*dSeg(ph,touch+0.1,touch+0.45)+0.45*dSeg(ph,3.05,3.45), off=0.45*(1-in0)+back;
+  const ap=clamp((ph-1.25)/1.1,0,1), in0=1-Math.pow(1-ap,4), dn=ph<2.5?0:ph<touch?Math.pow((ph-2.5)/(touch-2.5),2):1-dSeg(ph,touch,touch+0.16); /* slower in, settling to a stop, a beat's pause, then the boop */
+  const back=0.07*dSeg(ph,touch+0.1,touch+0.45)+0.45*dSeg(ph,3.35,3.75), off=0.45*(1-in0)+back;
   const top=nose.clone().add(new THREE.Vector3(0,BD_TOP,0)).addScaledVector(dir,0.012); /* fingertip pad on the top of the nose */
   const tipP=top.addScaledVector(dir,off+0.03*(1-dn)); tipP.y+=(ph<touch?0.035:0.02)*(1-dn)+0.06*off; /* hovers ~3 cm up, dips onto it, lifts a little less */
   const fwd=dir.clone().negate().add(new THREE.Vector3(0,BD_UP*(1-0.5*dn),0)).normalize(); /* finger tilted a little upward; tips down for the tap */

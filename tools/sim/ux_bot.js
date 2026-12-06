@@ -107,9 +107,29 @@ function* decide(){
   if(R()<CFG.follow){ const a=lessonAct(); if(a){ yield* a; yield Fr(rnd(0.1,0.6)*CFG.react); return; } }
   if(R()<CFG.follow*0.8){ const a=hintAct(); if(a){ yield* a; yield Fr(rnd(0.2,0.8)*CFG.react); return; } }
   yield* freeAct(); yield Fr(rnd(0.2,1.2)*(0.5+CFG.distract*2)); }
-function simFrame(dt){ __simAdv(dt*1000); recTick(); const t=performance.now()/1000;
+
+// ---- overlap monitor: everything that asks for the player's attention; logs anything that starts while another is up ----
+const MON={prev:new Set(),since:{}};
+function modalKind(){ const mb=$('#mbox'); if(!mb)return '?'; const h=mb.querySelector('h3,.nm,.center'); const t=(h&&h.textContent||mb.textContent||'').trim().replace(/\s+/g,' ').slice(0,18); return mb.querySelector('[data-buy]')?'shop':mb.querySelector('.cards')?'wall':mb.querySelector('#collect')?'prize':t||'?'; }
+function attn(){ const A=new Set(), add=x=>A.add(x);
+  if(intro.c)add('L:intro'); if(bt.c)add('L:blink'); if(pl.a)add('L:pair'); if(br.c)add('L:brush');
+  if(tips.cur)add('T:'+tips.cur.kind); if(curHint&&!hintEl.hidden)add('H:'+curHint.id);
+  if(firstAdopt())add('A:firstAdopt'); if(W.stat.aday)add('E:aday');
+  if(W.dropoff&&!W.dropoff.gift)add('E:dropoff'); if(W.family)add('E:family'); if(W.runaway)add('E:runaway'); if(cam.meet)add('E:meetCam'); if(FAM)add('E:FAM');
+  if(!$('#modal').hidden)add('M:'+modalKind()); if(!$('#meet').hidden)add('M:meet');
+  if(SF.on)add('S:snapFly'); { const b=$('#boopDemo'); if(b&&!b.hidden)add('D:boopCard'); }
+  if(W.cats.some(c=>c.away>0&&!c.outside&&!c.g.visible))add('E:atFair');
+  return A; }
+const GACC={n:0,boop:0,tut:0,ui:0,stray:0,calm:0,quiet:0};
+function gateTick(){ GACC.n++; try{ if(boopAsk())GACC.boop++; if(tutAny())GACC.tut++; if(uiUp())GACC.ui++; if(strayHold())GACC.stray++; if(calmHold())GACC.calm++; if(tutQuiet())GACC.quiet++; }catch(e){} if(GACC.n%3600===0)rec('gates',JSON.stringify(GACC)); }
+function monTick(){ gateTick(); if(!W.started)return; const A=attn(), P0=MON.prev, nw=[...A].filter(x=>!P0.has(x)), gone=[...P0].filter(x=>!A.has(x));
+  const t=+W.time.toFixed(1);
+  for(const x of nw){ MON.since[x]=t; const others=[...A].filter(y=>y!==x&&P0.has(y)); if(others.length)rec('ovl',`${x} STARTED-DURING ${others.join(',')}`); }
+  if(nw.length&&gone.length)for(const g of gone)rec('ovl',`${g} ENDED-AS ${nw.join(',')} STARTED (after ${(t-(MON.since[g]??t)).toFixed(1)}s)`);
+  MON.prev=A; }
+function simFrame(dt){ __simAdv(dt*1000); recTick(); const t=performance.now()/1000; if(W.started)uiGapOk();
   if(W.started&&!W.paused)update(dt); updateTag(dt); for(const c of W.cats)animateCat(c,W.paused?dt*0.6:dt,t);
-  updateWand(dt,t); updateLaser(t); updateFamilyMeshes(dt,t); updateFx(dt); if(!W.paused)updateBirds(dt,t); updateCamera(dt); scene.updateMatrixWorld(); camera.updateMatrixWorld(); }
+  updateWand(dt,t); updateLaser(t); updateFamilyMeshes(dt,t); updateFx(dt); if(!W.paused)updateBirds(dt,t); updateCamera(dt); scene.updateMatrixWorld(); camera.updateMatrixWorld(); try{ monTick(); }catch(e){ rec('monerr',String(e).slice(0,80)); } }
 function run(){ rec('cfg',JSON.stringify(CFG)); rec('storage',localStorage.length+' keys, hints='+W.hints); $('#bPlay').click(); let it=decide(), w=0; const lim=CFG.mins*60, t0=Date.now(); let real0=window.__rST?null:null;
   const r0=performance.timeOrigin; let lastWT=-1, lastWTms=0, wasPaused=false;
   function chunk(){ try{ chunkBody(); }catch(e){ rec('boterr','loop '+String(e).slice(0,120)); held.clear(); it=decide(); w=0; mc.port2.postMessage(0); } }

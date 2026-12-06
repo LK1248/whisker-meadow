@@ -3916,7 +3916,7 @@ function updateTips(dt){ const busy=evBusy()||tutQuiet()||br.c||firstAdopt()||in
     if(!W.stat.buttTip&&W.time>240&&!W.stat.butt&&W.tool==='hand'){ const c=active().filter(c=>!c.carried&&!c.outside&&c.away<=0&&c.s.aff>=45&&['idle','sit'].includes(c.state)).sort((x,y)=>dist2(x.g.position,cam.target)-dist2(y.g.position,cam.target))[0]; if(c)showTip('butt',c,BUTT_TIP,9,true); }
     return; }
   const T=tips.cur, c=T.c; tips.t+=dt; if((T.kind==='belly'?(bellyBusy()||lessonOn()||!W.started||W.paused||!$('#modal').hidden):busy)||c.away>0||c.carried||c.outside||(tips.t>T.dur&&T.kind!=='butt'&&T.kind!=='flea')||(T.kind==='belly'&&!T.res&&(c.state!=='flop'||(T.n&&tips.t-T.lastRub>8)))||(T.kind==='flea'&&!c.fleas)||(T.kind==='butt'&&c.buttKnown&&tips.t>1.5)){ endTip(); return; }
-  if(T.kind==='belly')tag.c=null; // the cat's card would cover the bubble
+  if(T.kind==='belly'||T.kind==='butt')tag.c=null; // the cat's card (and its fair ribbon) would cover the bubble and distract
   if(T.kind==='belly'&&!T.res){ c.stT=Math.max(c.stT||0,2); c.offer=true; const p=c.g.position, v=Math.atan2(camera.position.x-p.x,camera.position.z-p.z); c.heading=angLerp(c.heading,v-Math.PI/2,Math.min(1,dt*5)); // belly toward the player
     tag.c=null; if(!camUser()){ cam.target.lerp(new V3(p.x,0.3,p.z),Math.min(1,dt*2.5)); cam.want=lerp(cam.want,Math.min(cam.want,4.2),Math.min(1,dt*2)); } // frame the cat
     const hb=$('[data-tool=hand]'), onH=W.tool==='hand'; hb.classList.toggle('tutGlow',!onH); /* belly rubs need the pet tool: point at it first */

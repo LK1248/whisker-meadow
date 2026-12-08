@@ -3296,8 +3296,8 @@ const SAVE='wm_save_v3';
 function saveGame(){ if(!W.started)return; try{
   const data={v:3,W:{time:W.time,money:W.money,food:W.food,premium:W.premium||0,level:W.level,laser:W.laser,ribbons:W.ribbons,wins:W.wins,streak:W.streak,bestStreak:W.bestStreak,showTier:W.showTier,earned:W.earned,stars:W.stars,tier:W.tier,achT:W.achT,stat:W.stat,maxCats:W.maxCats,tagShows:W.tagShows,lastRun:W.lastRun},
     homes:W.homes,cats:W.cats.filter(c=>!c.leaving).map(c=>({id:c.id,name:c.name,sex:c.sex,coat:c.coat,age:c.age,parents:c.parents,mother:c.mother,s:c.s,trait:c.trait,fixed:c.fixed,litters:c.litters,origin:c.origin,arrivedAt:c.arrivedAt,love0:c.love0,forever:c.forever,wins:c.wins,bestPlace:c.bestPlace||0,pace:c.pace,buttLike:c.buttLike,buttKnown:c.buttKnown,collar:c.collar||null,x:c.outside?0:c.g.position.x,z:c.outside?-LV().half+1:c.g.position.z})),
-    items:items.map(i=>({kind:i.kind,x:i.pos.x,z:i.pos.z,portions:i.portions,prem:i.prem||0,dirt:i.dirt})),bonds,helpers:paidN(),catId,used:[...used]};
-  try{ localStorage.setItem(SAVE,JSON.stringify(data)); }catch(e){ data.homes=data.homes.map((hm,i)=>i<data.homes.length-6?Object.assign({},hm,{img:null}):hm); localStorage.setItem(SAVE,JSON.stringify(data)); } }catch(e){} }
+    items:items.map(i=>({kind:i.kind,x:i.pos.x,z:i.pos.z,portions:i.portions,prem:i.prem||0,dirt:i.dirt})),bonds,helpers:paidN(),catId,used:[...used],aw:AW.list.map(a=>Object.assign({},a))}; /* fair results not yet shown */
+  try{ localStorage.setItem(SAVE,JSON.stringify(data)); }catch(e){ data.homes=data.homes.map((hm,i)=>i<data.homes.length-6?Object.assign({},hm,{img:null}):hm); data.aw=data.aw.map(a=>Object.assign({},a,{shot:null})); localStorage.setItem(SAVE,JSON.stringify(data)); } }catch(e){} }
 function loadGame(d){
   for(const c of W.cats)scene.remove(c.g); W.cats=[]; for(const it of items)scene.remove(it.mesh); items.length=0; for(const hp of helpers)scene.remove(hp.g); helpers.length=0; used.clear();
   Object.assign(W,d.W); W.stat=Object.assign({},STAT0,d.W.stat||{}); if(!['hand','brush','laser'].includes(W.tool)||(W.tool==='laser'&&!W.laser))W.tool='hand'; W.homes=d.homes||[]; W.tier=Object.assign({tree:1,bed:1,ball:1,bowl:1,litter:1,shelter:1,wand:1,laser:1},d.W.tier||{});
@@ -3306,6 +3306,7 @@ function loadGame(d){
   for(const s of d.cats){ const c=makeCat({loading:true,name:s.name,sex:s.sex,coat:s.coat,age:s.age,parents:s.parents,mother:s.mother,s:s.s,trait:s.trait,fixed:s.fixed,origin:s.origin,buttLike:s.buttLike,x:s.x,z:s.z});
     Object.assign(c,{id:s.id,litters:s.litters||0,arrivedAt:s.arrivedAt||0,love0:s.love0??s.trust0??c.s.aff,forever:!!s.forever,wins:s.wins||0,bestPlace:s.bestPlace||0,pace:s.pace||c.pace,buttKnown:!!s.buttKnown}); if(s.collar)setCollar(c,s.collar); }
   catId=d.catId||W.cats.length; (d.used||[]).forEach(n=>used.add(n)); Object.assign(bonds,d.bonds||{}); for(let i=0;i<(d.helpers||0);i++)makeHelper();
+  AW.list=Array.isArray(d.aw)?d.aw.filter(a=>a&&a.name):[]; AW.queued=false; AW.at=AW.list.length?W.time+6:0; /* results still owed from before the reload */
   refreshDock(); buildWandToy(); hud(); }
 // ---- per-frame extras ----
 let runT=20, donT=25, extraT=0;

@@ -2017,7 +2017,7 @@ const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), ground=new THREE.Plane
 function setRay(e){ const r=canvas.getBoundingClientRect(); ndc.x=((e.clientX-r.left)/r.width)*2-1; ndc.y=-((e.clientY-r.top)/r.height)*2+1; ray.setFromCamera(ndc,camera); }
 function groundAt(e,out){ setRay(e); return ray.ray.intersectPlane(ground,out||new V3()); }
 function pickAt(e){ setRay(e); const objs=[]; for(const c of W.cats)if(c.away<=0)objs.push(c.g); for(const i of items)objs.push(i.mesh);
-  for(const h of ray.intersectObjects(objs,true)){ const u=h.object.userData; if(u.pass||h.object.isSprite)continue; if(u.cat){ let z=u.zone; if(z==='back'){ const lp=u.cat.core.worldToLocal(h.point.clone()); if(lp.z<-0.24&&lp.y>0.14)z='rump'; } return {cat:u.cat,zone:z}; } if(u.item)return {item:u.item}; } return null; }
+  for(const h of ray.intersectObjects(objs,true)){ const u=h.object.userData; if(u.pass||h.object.isSprite)continue; if(u.cat){ let z=u.zone; if(z==='back'){ const lp=u.cat.core.worldToLocal(h.point.clone()); if(lp.z<-0.12&&lp.y>0.14)z='rump'; } return {cat:u.cat,zone:z}; } if(u.item)return {item:u.item}; } return null; }
 const P={mode:null,pointers:new Map(),start:{x:0,y:0},last:{x:0,y:0},t0:0,moved:false,cat:null,item:null,grab:new V3(),pinch:0,hx:-200,hy:-200,over:false,hoverCat:null,hoverT:0,type:'mouse',down:false};
 const S={cat:null,len:0,zones:{},dir:null,t0:0,last:0};
 const SCRUFF_SVG='<svg viewBox="0 0 32 32" width="30" height="30"><g fill="#d9c7a0"><circle cx="11" cy="19" r="7"/><circle cx="20" cy="16" r="8"/><circle cx="24" cy="23" r="5.5"/><circle cx="14" cy="25" r="5"/></g><path d="M5 9q7-5 12 1-7 4-12-1z" fill="#d9a23a"/><path d="M19 6l9 4M24 8l1-4" stroke="#7a5232" stroke-width="2" stroke-linecap="round"/></svg>',

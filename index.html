@@ -112,9 +112,9 @@ body.intro .dock,body.intro #hud,body.intro .top{opacity:.25;pointer-events:none
 @keyframes tutGlow{0%,100%{box-shadow:0 0 0 0 rgba(246,196,67,.95);transform:scale(1)}50%{box-shadow:0 0 0 12px rgba(246,196,67,0);transform:scale(1.14)}}
 .tool.nudge{animation:nudge .45s ease-in-out}
 @keyframes nudge{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg) scale(1.15)}45%{transform:rotate(12deg) scale(1.15)}70%{transform:rotate(-6deg)}}
-.ic3{display:flex;justify-content:space-around;align-items:flex-end;margin-top:4px;height:44px}
-.ic{width:36px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
-.ic svg{width:32px;height:32px;transform-origin:50% 100%;transition:transform .35s,opacity .35s}
+.ic3{display:flex;justify-content:space-around;align-items:flex-end;margin-top:4px;height:58px}
+.ic{width:40px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.ic svg{width:40px;height:40px;transform-origin:50% 100%;transition:transform .35s,opacity .35s}
 .ic .lb{font:700 10px var(--body);color:var(--muted)}
 .ic.pulse svg{animation:ipulse .45s ease-out}
 #tag #tShow{background:none;min-height:0;padding:0;height:auto;box-shadow:none}
@@ -239,7 +239,7 @@ body.intro .dock,body.intro #hud,body.intro .top{opacity:.25;pointer-events:none
 #tTrait{font:700 11px/1.3 var(--body);color:var(--muted);text-align:center;margin-top:1px}
 .tbtns{display:flex;gap:5px;margin-top:6px;pointer-events:auto}
 .tbtns button{flex:1;min-height:36px;border-radius:11px;font:600 14px var(--display);display:flex;align-items:center;justify-content:center;gap:4px;background:#f3e7d6}
-.tbtns svg{width:18px;height:18px}
+.tbtns svg{width:18px;height:18px} #tStay svg{width:28px;height:28px}
 #tShow{background:var(--pink);color:#fff;animation:pulse 1.2s ease-in-out infinite}
 #tStay.on{background:#ffe3ec;color:var(--pinkd)}
 #family{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));width:min(270px,calc(100vw - 24px));background:var(--cream);border-radius:20px;padding:12px 14px;z-index:6;box-shadow:0 3px 0 rgba(74,52,38,.12),0 12px 30px rgba(74,52,38,.2);animation:pop .3s ease-out}
@@ -2493,11 +2493,12 @@ function fairShot(c,place){ try{
   x.drawImage(cv0,(cv0.width-cw)/2,(cv0.height-ch)/2,cw,ch,0,0,480,360); const url=out.toDataURL('image/jpeg',0.86);
   par.add(g); g.position.copy(pos); c.heading=hd; g.rotation.y=rot; c.sit=sit; c.state=st; if(c.icon)c.icon.visible=iv;
   return url; }catch(e){ console.error(e); return null; } }
-const STAY_SVG='<svg viewBox="0 0 24 24"><path d="M3 11L12 3l9 8v10H3z" fill="#f3c9a8"/><path d="M12 18.5s-4-2.5-4-5.2a2.2 2.2 0 0 1 4-1.3 2.2 2.2 0 0 1 4 1.3c0 2.7-4 5.2-4 5.2z" fill="#ff6f99"/></svg>';
+const HOME_SVG='<svg viewBox="0 0 24 24"><path d="M5.5 10.5V20.5h13V10.5" fill="#fbe3c8" stroke="#c9905a" stroke-width="1.4" stroke-linejoin="round"/><path d="M2.8 12L12 4.2l9.2 7.8" fill="none" stroke="#5b9be6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="10.2" y="14.3" width="3.6" height="6.2" rx="1" fill="#b07a4f"/><rect x="15" y="12.4" width="2.4" height="2.4" rx=".4" fill="#8fc6f0"/></svg>'; /* a family home */
+const STAY_SVG='<svg viewBox="0 0 24 24"><path d="M1.6 21.2h20.8" stroke="#a5754a" stroke-width="1.6" stroke-linecap="round"/><path d="M1.8 17.5h3M19.2 17.5h3M2.6 15.5v5.6M21.4 15.5v5.6" stroke="#a5754a" stroke-width="1.3" stroke-linecap="round"/><path d="M4.6 11v10.2h14.8V11" fill="#e7b77f" stroke="#a5754a" stroke-width="1.3" stroke-linejoin="round"/><path d="M2.8 11.8L12 4.6l9.2 7.2z" fill="#d9604a" stroke="#b4473a" stroke-width="1.2" stroke-linejoin="round"/><g fill="#ff6f99"><ellipse cx="12" cy="16.9" rx="2.3" ry="1.9"/><circle cx="9.4" cy="14.4" r=".95"/><circle cx="11.1" cy="13.2" r=".95"/><circle cx="12.9" cy="13.2" r=".95"/><circle cx="14.6" cy="14.4" r=".95"/></g></svg>'; /* the sanctuary: barn, fence, paw */
 const tag={c:null,t:0,el:$('#tag'),prev:{}};
-tag.el.innerHTML=`<div class="tn" id="tName"></div><div id="tTrait"></div>
+tag.el.innerHTML=`<div class="tn" id="tName"></div>
   <div class="ic3"><div class="ic" id="rA">${ICO_A}<span class="lb">Love</span></div><div class="ic" id="rT">${ICO_T}<span class="lb">Groom</span></div><div class="ic" id="rH">${ICO_H}<span class="lb">Health</span></div></div>
-  <div class="tbtns"><button id="tShow" hidden aria-label="Cat fair"></button><button id="tStay" hidden title="Keep this cat (not for adoption)">${STAY_SVG}Keep</button></div>`;
+  <div class="tbtns"><button id="tShow" hidden aria-label="Cat fair"></button><button id="tStay" hidden aria-label="Home or sanctuary">${HOME_SVG}</button></div>`;
 function tagFor(c,sec){ if(tag.c!==c)W.tagShows=(W.tagShows||0)+1; tag.c=c; tag.t=Math.max(tag.t,sec); }
 function updateTag(dt){
   if(tips.cur&&tips.cur.kind==='belly'){ tag.c=null; tag.el.hidden=true; return; } // the belly bubble owns that spot
@@ -2508,10 +2509,10 @@ function updateTag(dt){
   tag.el.style.transform=`translate(${x}px,${y}px)`;
   if(tag.lastC!==c){ tag.lastC=c; tag.prev={a:c.s.aff,t:c.s.groom,h:c.s.health}; $('#tName').innerHTML=`${c.name}${c.age<1?' <small>kitten</small>':''}`; }
   const lab=(W.tagShows||0)<=6; for(const id of ['rA','rT','rH']){ const r=$('#'+id); r.querySelector('.lb').hidden=!lab; }
-  $('#tTrait').textContent=c.trait+(c.forever?' · stays here':readyHome(c)?' · ready for a home':'');
+  
   for(const [id,v] of [['rA',c.s.aff],['rT',c.s.groom],['rH',c.s.health]]){ const g=$('#'+id+' svg'); g.style.transform=`scale(${(0.25+v/100).toFixed(3)})`; g.style.opacity=(0.55+0.45*v/100).toFixed(2); }
   for(const [k,f,id] of [['a','aff','rA'],['t','groom','rT'],['h','health','rH']]){ const v=c.s[f]; if(v-tag.prev[k]>0.4){ const r=$('#'+id); r.classList.remove('pulse'); void r.offsetWidth; r.classList.add('pulse'); tag.prev[k]=v; } else if(v<tag.prev[k])tag.prev[k]=v; }
-  const ts=$('#tShow'); ts.hidden=!showReady(c); if(!ts.hidden&&ts.dataset.b!==String(c.bestPlace||0)){ ts.dataset.b=String(c.bestPlace||0); ts.innerHTML=fairBadge(c.bestPlace||0,46); } const st=$('#tStay'); st.hidden=!(c.age>=1&&(W.homes.length>0||!!W.family||c.forever)); st.classList.toggle('on',!!c.forever);
+  const ts=$('#tShow'); ts.hidden=!showReady(c); if(!ts.hidden&&ts.dataset.b!==String(c.bestPlace||0)){ ts.dataset.b=String(c.bestPlace||0); ts.innerHTML=fairBadge(c.bestPlace||0,46); } const st=$('#tStay'); st.hidden=!(c.age>=1&&(W.homes.length>0||!!W.family||c.forever)); if(st.dataset.f!==String(!!c.forever)){ st.dataset.f=String(!!c.forever); st.innerHTML=c.forever?STAY_SVG:HOME_SVG; } st.classList.toggle('on',!!c.forever);
 }
 for(const id of ['#tShow','#tStay'])$(id).addEventListener('pointerdown',e=>e.stopPropagation());
 $('#tShow').onclick=()=>{ if(tag.c&&!(W.family&&W.family.cat===tag.c))enterShow(tag.c); };

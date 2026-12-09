@@ -2146,7 +2146,7 @@ function petMove(c,len,zone){ c.touchZ=zone; c.touchT=W.time;
     c.purr=Math.max(0,c.purr-gap*1.2); if(c.fastM>0.45){ c.purr=0; c.purrBlock=now+1.5; }
     if(c.fastM>0.8&&now>(c.hgT||0)){ c.hgT=now+1.1; floatHourglass(P.hx,P.hy-(P.type==='mouse'?62:112),c.fastM>2.6); slowNag.n++; c.strokeErr=1; metroLearn(1); }
     if(c.fastM>2.6&&!(W.time<180&&x<tf+1.5))c.over+=gF*2.6; }
-  else { gain=gap*PET_RATE*(x<-tol&&!slowOk()?0.5:1); if(x>=-tol&&(c.fastM||0)<0.45)demoOk(); }
+  else { gain=gap*PET_RATE*(x<-tol&&!slowOk()?0.5:1); if((c.fastM||0)<0.45)demoOk(); }
   if(slowNag.n>=4&&now>slowNag.next){ slowNag.n=0; slowNag.next=now+40; showSlow(); }
   if(gain>0){ if(W.time-(c.petLast??-99)>5){ c.petProg=0; c.strokeErr=0; } c.petLast=W.time; c.petProg=(c.petProg||0)+gain; c.petIdle=0; if(!((c.purrBlock||0)>now))c.purr=Math.max(c.purr,0.15);
     if(c.petProg>=1){ if(!c.strokeErr)metroLearn(0); c.strokeErr=0; c.petProg=0; let z='back',best=0; for(const k in S.zones)if(S.zones[k]>best){best=S.zones[k];z=k;} S.zones={}; onStroke(c,z,false,true); } } }

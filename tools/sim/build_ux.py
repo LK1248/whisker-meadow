@@ -3,7 +3,8 @@ a seeded Math.random, no render loop and no saving, plus the persona bot (ux_bot
 pointer events and DOM clicks. The shipped game is untouched."""
 import sys, pathlib
 root = pathlib.Path(__file__).resolve().parents[2]
-s = (root / 'whisker-meadow.html').read_text(encoding='utf-8')
+src = sys.argv[1] if len(sys.argv) > 1 else 'whisker-meadow.html'; dst = sys.argv[2] if len(sys.argv) > 2 else 'tools/sim/ux.html'
+s = (root / src).read_text(encoding='utf-8')
 def rep(old, new):
     global s
     if s.count(old) != 1: sys.exit(f'match count {s.count(old)} != 1 for: {old[:70]}')
@@ -33,5 +34,5 @@ bot = (root / 'tools/sim/ux_bot.js').read_text(encoding='utf-8')
 end = s.rstrip().rfind('})();')
 if end < 0: sys.exit('closure end not found')
 s = s[:end] + 'window.__SIMOFF=true;\n' + bot + '\n' + s[end:]
-(root / 'tools/sim/ux.html').write_text(s, encoding='utf-8')
-print('ux.html written')
+(root / dst).write_text(s, encoding='utf-8')
+print(dst, 'written')

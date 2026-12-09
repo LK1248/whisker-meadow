@@ -129,15 +129,26 @@ function monTick(){ gateTick(); if(!W.started)return; const A=attn(), P0=MON.pre
   MON.prev=A; }
 function simFrame(dt){ __simAdv(dt*1000); recTick(); const t=performance.now()/1000; if(W.started)uiGapOk();
   if(W.started&&!W.paused)update(dt); updateTag(dt); for(const c of W.cats)animateCat(c,W.paused?dt*0.6:dt,t);
-  updateWand(dt,t); updateLaser(t); updateFamilyMeshes(dt,t); updateFx(dt); if(!W.paused)updateBirds(dt,t); updateCamera(dt); scene.updateMatrixWorld(); camera.updateMatrixWorld(); try{ monTick(); }catch(e){ rec('monerr',String(e).slice(0,80)); } }
-function run(){ rec('cfg',JSON.stringify(CFG)); rec('storage',localStorage.length+' keys, hints='+W.hints); $('#bPlay').click(); let it=decide(), w=0; const lim=CFG.mins*60, t0=Date.now(); let real0=window.__rST?null:null;
+  updateWand(dt,t); updateLaser(t); updateFamilyMeshes(dt,t); updateFx(dt); if(!W.paused)updateBirds(dt,t); updateCamera(dt); scene.updateMatrixWorld(); camera.updateMatrixWorld(); try{ monTick(); }catch(e){ rec('monerr',String(e).slice(0,80)); }  try{ clipTick(); }catch(e){ rec('cliperr',String(e).slice(0,80)); } }
+// clip monitor: 3D spheres per cat (3 along the body, 1 head); overlaps deeper than 0.1 that last 8+ frames are logged once per pair+states
+const CLIPS=[], CLIPRUN={}, CLIPSEEN=new Set(); let clipFrames=0, clipAll=0; const cv3=new THREE.Vector3();
+function clipSph(c){ const s=c.g.scale.x, o=[]; for(const z of [-0.28,0,0.28]){ cv3.set(0,0,z); c.core.localToWorld(cv3); o.push([cv3.x,cv3.y,cv3.z,0.3*s,'body']); } cv3.set(0,0,0.02); c.head.localToWorld(cv3); o.push([cv3.x,cv3.y,cv3.z,0.25*s*c.head.scale.x,'head']); return o; }
+function clipInf(c){ return {n:c.name,st:c.state,y:+c.g.position.y.toFixed(2),sc:+c.g.scale.x.toFixed(2),pin:!!c.pinP,use:c.useItem?c.useItem.kind:'',hop:+(c.hopT||0).toFixed(2),leap:!!c.leap,vault:!!c.vault,sp:+(c.speed||0).toFixed(2),carried:!!c.carried,held:!!c.held,path:c.path?(c.pathEnd||'?'):'',after:c.after||'',x:+c.g.position.x.toFixed(2),z:+c.g.position.z.toFixed(2)}; }
+function clipTick(){ if(!W.started)return; const cs=W.cats.filter(c=>c.away<=0&&!c.carried&&c.g.visible&&!c.leaving&&!c.outside); const S=cs.map(clipSph), now=new Set(); let any=false; clipAll++;
+  for(let i=0;i<cs.length;i++)for(let j=i+1;j<cs.length;j++){ let best=0, kind=''; for(const a of S[i])for(const b of S[j]){ const pen=a[3]+b[3]-Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]); if(pen>best){ best=pen; kind=a[4]+'-'+b[4]; } }
+    if(best>0.1){ any=true; const key=cs[i].id+'|'+cs[j].id; now.add(key); CLIPRUN[key]=(CLIPRUN[key]||0)+1; const sk=key+cs[i].state+cs[j].state;
+      if(CLIPRUN[key]===8&&!CLIPSEEN.has(sk)&&CLIPS.length<300){ CLIPSEEN.add(sk); CLIPS.push({t:+W.time.toFixed(1),pen:+best.toFixed(2),kind,d:+Math.hypot(cs[i].g.position.x-cs[j].g.position.x,cs[i].g.position.z-cs[j].g.position.z).toFixed(2),P:P.mode,a:clipInf(cs[i]),b:clipInf(cs[j])}); }
+      else if(CLIPRUN[key]>8){ const e=CLIPS.find(e=>e.a.n===cs[i].name&&e.b.n===cs[j].name&&e.a.st===cs[i].state&&e.b.st===cs[j].state); if(e){ e.frames=(e.frames||8)+1; e.pen=Math.max(e.pen,+best.toFixed(2)); } } } }
+  for(const k in CLIPRUN)if(!now.has(k))delete CLIPRUN[k]; if(any)clipFrames++; }
+function run(){ rec('cfg',JSON.stringify(CFG)); rec('storage',localStorage.length+' keys, hints='+W.hints); $('#bPlay').click(); if(CFG.crowd){ /* crowded yard: extra items and cats (clip testing) */ if(CFG.level&&W.level<CFG.level){ W.stars=Math.max(W.stars||0,99); while(W.level<CFG.level)expand(); } for(const k of ['bed','bed','perch','tree','litter','bowl'])try{ addItem(k); }catch(e){}
+  const B=['orange','grey','white','black','cream']; for(let i=W.cats.length;i<CFG.crowd;i++)makeCat({coat:{base:B[i%5],pattern:pick(['solid','tabby','tuxedo','calico']),eye:0x8fd14f},age:i%4===0?0.5:1,x:rand(-2.5,2.5),z:rand(-2.5,2.5),s:{aff:rand(40,85),health:80,full:rand(40,80),fun:rand(40,80),groom:rand(30,70)}}); } let it=decide(), w=0; const lim=CFG.mins*60, t0=Date.now(); let real0=window.__rST?null:null;
   const r0=performance.timeOrigin; let lastWT=-1, lastWTms=0, wasPaused=false;
   function chunk(){ try{ chunkBody(); }catch(e){ rec('boterr','loop '+String(e).slice(0,120)); held.clear(); it=decide(); w=0; mc.port2.postMessage(0); } }
   function chunkBody(){ const stop=__simMs()+1; for(let i=0;i<900;i++){ if(W.time>=lim)return finish(); if(W.time!==lastWT){ lastWT=W.time; lastWTms=__simMs(); } else if(__simMs()-lastWTms>120000){ { const b=$('#mOk'), m=$('#meet'); rec('stuck',`game time frozen 120s paused=${W.paused} meetHidden=${m.hidden} meetDisp=${getComputedStyle(m).display} okVis=${vis(b)} okOP=${!!b.offsetParent} modal=${!$('#modal').hidden} started=${W.started}`); } return finish(); } if(W.paused&&!wasPaused){ wasPaused=true; releaseAll(); it=decide(); w=0; } else if(!W.paused)wasPaused=false; if(w>0)w--; else { let n; try{ n=it.next(); }catch(e){ rec('boterr',String(e).slice(0,120)); n={done:true}; } if(n.done){ if(held.size){ rec('bot','released '+held.size+' stuck finger(s)'); releaseAll(); } it=decide(); } else w=(n.value||1)-1; } simFrame(DT); } mc.port2.postMessage(0); }
   const mc=new MessageChannel(); mc.port1.onmessage=chunk;
   chunk(); }
-function finish(){ const out={id:RID,cfg:CFG,simT:W.time,log:REC.L,stat:Object.assign({},W.stat),money:W.money,cats:W.cats.length,homes:W.homes.length,stars:W.stars};
+function finish(){ const out={id:RID,cfg:CFG,simT:W.time,clips:CLIPS,clipFrames,clipAll,log:REC.L,stat:Object.assign({},W.stat),money:W.money,cats:W.cats.length,homes:W.homes.length,stars:W.stars};
   fetch('http://localhost:8767/'+RID,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(out)}).then(()=>{ window.__uxDone=true; parent.postMessage({uxDone:RID},'*'); }).catch(e=>{ window.__uxDone='post-failed'; parent.postMessage({uxDone:RID,err:String(e)},'*'); }); }
-window.__ux={run,CFG};
+window.__ux={run,CFG}; window.__G={get W(){return W;},get P(){return P;},items,collide,catCircles,solid,simFrame,clipSph};
 window.addEventListener('load',()=>window.__rST(run,300));
 })();

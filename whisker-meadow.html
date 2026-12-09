@@ -70,9 +70,6 @@ body.tutLock .tool.tutOk:not(.on){animation:pulse 1.1s ease-in-out infinite;back
 #intro.off{opacity:0}
 body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .6s;background:radial-gradient(circle at var(--sx,50%) var(--sy,50%),transparent 0,transparent 46px,rgba(30,20,45,.6) 160px)}
 body.shopLock:not(.shopOpen)::after,body.wandLock::after{opacity:1}#intro.slow{transition:opacity 2s}#pips,#introSkip{transition:opacity .8s}
-#ptPick{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;display:flex;gap:6px}
-#ptPick button{width:40px;height:34px;border:0;border-radius:10px;background:rgba(255,255,255,.85);color:#6a4a3a;font:700 16px Fredoka,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.2)}
-#ptPick button.on{background:var(--pink);color:#fff}
 #ghost{position:fixed;left:0;top:0;width:76px;height:76px;pointer-events:none;z-index:6;filter:drop-shadow(0 5px 6px rgba(0,0,0,.35))}
 #ghost svg{width:100%;height:100%}
 #pips{position:fixed;left:50%;top:16%;transform:translateX(-50%);display:flex;gap:14px;z-index:6;pointer-events:none}
@@ -1548,9 +1545,9 @@ function collide(){
   const cs=active().filter(solid), fixed=c=>['litter','perch'].includes(c.state)||(c.state==='sleep'&&c.useItem), cp=cs.concat(active().filter(c=>!solid(c)&&c.away<=0&&!c.carried&&!c.outside&&!c.leaving&&fixed(c)));
   const pinned=c=>!c.carried&&((P.mode==='stroke'||P.mode==='catPending')&&(S.cat===c||P.cat===c)||tips.cur&&['flea','butt'].includes(tips.cur.kind)&&tips.cur.c===c);
   for(const c of cs){ if(pinned(c)){ if(!c.pinP)c.pinP=c.g.position.clone(); c.speed=0; } else c.pinP=null; }
-  for(let iter=0;iter<3;iter++){
+  for(let iter=0;iter<5;iter++){
     const air=c=>c.leap&&c.hopT>0&&c.state!=='romp';
-    for(let i=0;i<cp.length;i++)for(let j=i+1;j<cp.length;j++){ const a=cp[i],b=cp[j]; if(above(a,b)||above(b,a)||dist2(a.g.position,b.g.position)>1.6||(a.state==='boop'&&a.boopP===b))continue;
+    for(let i=0;i<cp.length;i++)for(let j=i+1;j<cp.length;j++){ const a=cp[i],b=cp[j]; if(above(a,b)||above(b,a)||dist2(a.g.position,b.g.position)>(1.0*(a.g.scale.x+b.g.scale.x))**2||(a.state==='boop'&&a.boopP===b))continue;
       for(const ca of catCircles(a))for(const cb of catCircles(b)){ const dx=cb[0]-ca[0],dz=cb[1]-ca[1],d=Math.hypot(dx,dz)||0.001,m=ca[2]+cb[2];
         if(d<m){ const wa=a.pinP||fixed(a)?0:1, wb=b.pinP||fixed(b)?0:1; if(!wa&&!wb)continue; const pa=(m-d)*wa/(wa+wb), pb=(m-d)*wb/(wa+wb), nx=dx/d, nz=dz/d; a.g.position.x-=nx*pa; a.g.position.z-=nz*pa; b.g.position.x+=nx*pb; b.g.position.z+=nz*pb;
           for(const [c,o] of [[a,b],[b,a]]){ if(fixed(c))continue; const p=c.g.position, x0=p.x, z0=p.z; fence(c); const ex=p.x-x0, ez=p.z-z0; if((ex||ez)&&!o.pinP&&!fixed(o)){ o.g.position.x+=ex; o.g.position.z+=ez; } } } } }
@@ -1632,7 +1629,8 @@ function animateCat(c,dt,t){
     if(k>=0.4&&k<0.55){ const a=Math.sin((k-0.4)/0.15*Math.PI); legA=legA.map((v,i)=>v-0.5*a*(0.5+0.5*Math.sin(t*4.5+i*1.6))); rz+=Math.sin(t*3.2)*0.12*a; tailUp=-1.1; swish=0.3*a; swSpd=4; earOut=Math.max(earOut,0.4*a); }
     else if(k>=0.55&&k<0.68){ earOut=Math.max(earOut,0.5); hz+=Math.sin(t*0.9)*0.15; } // a tense pause
     else if(k>=0.68){ const a=Math.min(1,(k-0.68)*3.2); rx+=0.5*a; rz=Math.sin(t*22)*0.3*a+sw*0.13*(1-a); legA=[Math.sin(t*20),Math.cos(t*19),Math.sin(t*21),Math.cos(t*18)].map((v,i)=>legA[i]*(1-a)+v*1.1*a); earOut=1; tailUp=-0.4; swish=0.5; swSpd=9; }
-    hx=-rx+(c.s.aff>=60?0.24:0.12); /* head stays about level, drooping a touch forward, never back */ }
+    hx=-rx+(c.s.aff>=60?0.24:0.12); /* head stays about level, drooping a touch forward, never back */
+    { const p=c.g.position, want=Math.atan2(camera.position.x-p.x,camera.position.z-p.z); c.heading+=angDiff(c.heading,want)*Math.min(1,dt*5); } /* held up, a cat turns to face you */ }
   if(c.s.aff>60&&!['sleep','flop','shelter'].includes(st)&&!c.carried)tailUp+=0.25;
   if(c.bat>0){ c.bat-=dt; legA[0]=-1.5*Math.sin(clamp(1-c.bat/0.5,0,1)*Math.PI); }
   if(c.hb>0){ c.hb-=dt; const k=Math.sin(clamp(1-c.hb/0.55,0,1)*Math.PI); hx-=0.35*k; hz+=0.3*k; }
@@ -2622,7 +2620,7 @@ function openStars(back){ const pts=starPts(), a=STAR_AT[W.stars]||0, nx=STAR_AT
   const rows=[[I('<path d="M3 11L12 4l9 7v9H3z" fill="#e07a5f"/><rect x="10" y="14" width="4" height="6" fill="#fff6ea"/>'),'A cat finds a home',12],
     [I('<path d="M4 9h16v11H4z" fill="#c48a4c"/><path d="M4 9l3-4h10l3 4z" fill="#dcb27a"/>'),'A stray moves in',4],
     [I(H_LOOK),'A runaway found',3],[I('<path d="M8 13l-3 9 4-2 2 3 2-8zM16 13l3 9-4-2-2 3-2-8z" fill="#5b8def"/><circle cx="12" cy="9" r="6.5" fill="#ffcf3f" stroke="#e0a400" stroke-width="1.5"/>'),'A fair ribbon',2],
-    [CATF,'A kitten is born',2],[I(IC.expand||IC.tree),'A bigger meadow',6],[I(H_HEART),'Happy cats',happy>=70?'✓ +10':happy>=55?'✓ +5 · +10':'+5 · +10']];
+    [CATF,'A kitten is born',10],[I(IC.expand||IC.tree),'A bigger meadow',6],[I(H_HEART),'Happy cats',happy>=70?'✓ +10':happy>=55?'✓ +5 · +10':'+5 · +10']];
   openModal(`<h3>${'★'.repeat(W.stars)}${nx?`<span style="opacity:.3">★</span>`:''}</h3><div class="sstat"><span>${pts}</span><i class="bar"><i style="width:${Math.round(sp*100)}%"></i></i><span>${nx||'★'}</span></div>`+
     `<div class="starWays">${rows.map(([ic,t,p])=>`<div class="sw"><i>${ic}</i><span>${t}</span><b>${typeof p==='number'?'+'+p:p}</b></div>`).join('')}</div><button id="stBack" class="stBack">Back</button>`);
   $('#stBack').onclick=()=>back?back():closeModal(); }
@@ -3872,7 +3870,7 @@ function updateBlinkTut(dt){ const c=bt.c; if(!c)return; if(c.away>0||c.outside|
 // ---- lesson 3: friends. Hold one cat, carry it next to another, watch them boop and play ----
 const pl={a:null,b:null,t:0,stage:'',lastDrop:0};
 // which pick-up demo the bonding lesson shows (being compared): ring = hand + ring, ghost = hand + see-through cat lifted along, cat = see-through cat only, lift = a pick-up-only step first
-let PT_VAR=((location.search+location.hash).match(/[?&#]pt=(ring|ghost|cat|lift)/)||[])[1]||localStorage.getItem('wmPT')||'ghost';
+let PT_VAR=((location.search+location.hash).match(/[?&#]pt=(ring|ghost|cat|lift)/)||[])[1]||'cat';
 function setPT(v){ PT_VAR=v; try{ localStorage.setItem('wmPT',v); }catch(e){} }
 function ghostCat(c){ const ud=[]; c.g.traverse(o=>{ ud.push([o,o.userData]); o.userData={}; }); let g; try{ g=c.g.clone(true); } finally{ for(const [o,u] of ud)o.userData=u; } const kill=[]; /* userData holds links back to the cat, which clone() can't copy */ g.traverse(o=>{ if(o.isSprite){ kill.push(o); return; } o.castShadow=false; if(o.material){ const f=m=>{ m=m.clone(); m.transparent=true; m.opacity=0; m.depthWrite=false; return m; }; o.material=Array.isArray(o.material)?o.material.map(f):f(o.material); } });
   kill.forEach(o=>o.parent&&o.parent.remove(o));
@@ -3895,10 +3893,8 @@ function startPairTut(){ const ok=c=>!c.carried&&!c.outside&&!c.leaving&&c.away<
   Object.assign(pl,{a,b,t:0,stage:PT_VAR==='lift'?'lift':'carry',want:cam.want,romp:false,lastDrop:W.stat.drops,th0:cam.theta,thT:0,back:null}); cam.want=Math.max(5.5,cam.want*0.8); hideHint(); hintDone.add('carry'); tag.c=null; if(W.tool!=='hand')setTool('hand');
   document.body.classList.add('intro'); for(const id of ['#intro','#ghost','#pips','#introSkip'])$(id).hidden=false; $('#intro').classList.remove('off');
   const gh=$('#ghost'); gh.innerHTML=`<svg viewBox="0 0 64 64">${HAND_SVG.replace(/id="h(Scr|Aid)"/g,'')}</svg>`; gh.classList.remove('tap'); gh.insertAdjacentHTML('beforeend','<div class="gRing"></div>'); $('#pips').innerHTML=PAIR_EQ;
-  dropGhostCat(); if(PT_VAR==='ghost'||PT_VAR==='cat')pl.gc=ghostCat(a); gh.querySelector('svg').style.visibility=PT_VAR==='cat'?'hidden':''; ptPicker(); return true; }
-function ptPicker(){ $('#ptPick')&&$('#ptPick').remove(); const d=document.createElement('div'); d.id='ptPick'; const V=['ring','ghost','cat','lift'];
-  V.forEach((v,i)=>{ const b=document.createElement('button'); b.textContent='ABCD'[i]; if(v===PT_VAR)b.className='on'; b.onclick=e=>{ e.stopPropagation(); setPT(v); endPairTut(false); pl.done=false; startPairTut(); }; d.appendChild(b); }); document.body.appendChild(d); }
-function endPairTut(ok){ const {a,b}=pl; if(!a)return; dropGhostCat(); $('#ptPick')&&$('#ptPick').remove(); for(const c of W.cats)c.clearing=false; pl.a=null; pl.done=true; W.stat.pairDone=1; W.stat.pairDoneT=W.time; cam.want=Math.max(pl.want||0,LV().zoom*0.75); document.body.classList.remove('intro'); pl.back=pl.th0; pl.thT=0;
+  dropGhostCat(); if(PT_VAR==='ghost'||PT_VAR==='cat')pl.gc=ghostCat(a); gh.querySelector('svg').style.visibility=PT_VAR==='cat'?'hidden':''; return true; }
+function endPairTut(ok){ const {a,b}=pl; if(!a)return; dropGhostCat();  for(const c of W.cats)c.clearing=false; pl.a=null; pl.done=true; W.stat.pairDone=1; W.stat.pairDoneT=W.time; cam.want=Math.max(pl.want||0,LV().zoom*0.75); document.body.classList.remove('intro'); pl.back=pl.th0; pl.thT=0;
   $('#intro').classList.add('off'); $('#intro').style.setProperty('--r','110px'); setTimeout(()=>{ if(!intro.c&&!bt.c&&!pl.a)$('#intro').hidden=true; },750); for(const id of ['#ghost','#pips','#introSkip'])$(id).hidden=true;
   if(ok){ addBond(a,b,15); const m=a.g.position.clone().add(b.g.position).multiplyScalar(0.5).setY(1); spawnFx('h',m,14,0.9,0.6); Snd.chime(); }
   hintGap=8; }

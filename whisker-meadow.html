@@ -3617,7 +3617,7 @@ function demoTop(k,z){ const rz=0.58*k.len, bz=clamp(z/rz,-1,1), yb=0.33*Math.sq
 const DV=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()], DMx=new THREE.Matrix4();
 function demoPlaceHand(D,pos,up,fwd,curl,w=1){ const h=D.h, u=DV[0].copy(up).normalize(), f=DV[1].copy(fwd).addScaledVector(u,-fwd.dot(u)).normalize(), r=DV[2].crossVectors(u,f);
   DMx.makeBasis(r,u,f); h.quaternion.setFromRotationMatrix(DMx); h.position.copy(pos); for(const fg of h.fingers){ fg.rotation.x=curl; fg.j.rotation.x=curl*0.9; fg.position.y=0.012; } h.thumb.rotation.x=curl*0.6; h.thumb.position.y=0.012;
-  if(w>0)demoConform(D,w,curl);
+  if(w>0)demoConform(D,w,curl); else demoAirEase(D);
   /* the wrist bends: the forearm always reaches back toward the person's shoulder, whatever the palm is doing */
   D.k.core.updateMatrixWorld(true); const d=D.k.core.worldToLocal(DV[3].copy(DSH)).sub(pos).normalize().applyQuaternion(DQ.copy(h.quaternion).invert()); h.arm.quaternion.setFromUnitVectors(DZ,d); }
 const DSH=new THREE.Vector3(1.15,1.85,-0.45) /* world space, up and toward the viewer */, DZ=new THREE.Vector3(0,0,-1), DQ=new THREE.Quaternion();
@@ -3631,13 +3631,16 @@ function demoSurfY(D,x,z){ const h=D.h; DRo.set(x,0.6,z).applyMatrix4(h.matrix);
   return DRo.addScaledVector(DRd,t).applyMatrix4(DMi).y; }
 // lay each finger onto the fur: the base drops to the surface beside the palm (outer fingers wrap down the flanks), and
 // both joints bend so the pads follow the curve under them; the thumb tucks against the side. w blends in from the pose
+function demoAirEase(D){ D.fr=(D.fr||0)+1; const go=D.cf===D.fr-1; for(const fg of D.h.fingers){ let ny=fg.position.y, nr=fg.rotation.x, nj=fg.j.rotation.x;
+    if(go&&fg.cr!=null){ ny=fg.cy+clamp(ny-fg.cy,-0.012,0.012); nr=fg.cr+clamp((nr-fg.cr)*0.2,-0.12,0.12); nj=fg.cj+clamp((nj-fg.cj)*0.2,-0.12,0.12); }
+    fg.position.y=fg.cy=ny; fg.rotation.x=fg.cr=nr; fg.j.rotation.x=fg.cj=nj; } D.cf=D.fr; }
 function demoConform(D,w,curl){ const h=D.h; D.fr=(D.fr||0)+1; h.updateMatrix(); DMi.copy(h.matrix).invert(); const rf=0.027;
   for(const fg of h.fingers){ const x=fg.position.x, z0=fg.position.z, L1=fg.j.position.z, L2=L1*0.85; let y0=demoSurfY(D,x,z0); if(y0===null)y0=fg.sy0??null; if(y0===null)continue;
     let y1=demoSurfY(D,x,z0+L1), y2=demoSurfY(D,x,z0+L1+L2); fg.m1=y1===null?(fg.m1||0)+1:0; fg.m2=y2===null?(fg.m2||0)+1:0; if(y1===null&&fg.m1<=3&&fg.sy1!=null)y1=fg.sy1; if(y2===null&&fg.m2<=3&&fg.sy2!=null)y2=fg.sy2; fg.sy0=y0; if(fg.m1<=3)fg.sy1=y1; if(fg.m2<=3)fg.sy2=y2; /* a brief grazing miss (up to 3 frames) reuses the last reading; a real overhang still curls */
     const by=0.012+clamp(y0+rf-0.012,-0.14,0.03);
-    const a1=y1===null?curl+0.5:clamp(Math.atan2(by-(y1+rf),L1),-0.5,1.5), j1=by-Math.sin(a1)*L1, a2=y2===null?a1+0.5:clamp(Math.atan2(j1-(y2+rf),L2),-0.5,1.7);
-    let ny=lerp(0.012,by,w), nr=lerp(curl,a1,w), nj=lerp(curl*0.9,clamp(a2-a1,-0.3,1.3),w);
-    if(fg.cy!=null&&D.cf===D.fr-1){ ny=fg.cy+clamp(ny-fg.cy,-0.012,0.012); nr=fg.cr+clamp(nr-fg.cr,-0.12,0.12); nj=fg.cj+clamp(nj-fg.cj,-0.12,0.12); } /* smooth: no one-frame jumps */
+    const a1=y1===null?curl+0.5:clamp(Math.atan2(by-(y1+rf),L1),-0.08,1.5), j1=by-Math.sin(a1)*L1, a2=y2===null?a1+0.5:clamp(Math.atan2(j1-(y2+rf),L2),-0.5,1.7);
+    let ny=lerp(0.012,by,w), nr=lerp(curl,a1,w), nj=lerp(curl*0.9,clamp(a2-a1,-0.1,1.3),w);
+    if(fg.cy!=null&&D.cf===D.fr-1){ ny=fg.cy+clamp(ny-fg.cy,-0.012,0.012); nr=fg.cr+clamp((nr-fg.cr)*0.14,-0.12,0.12); nj=fg.cj+clamp((nj-fg.cj)*0.14,-0.12,0.12); } /* smooth: no one-frame jumps */
     fg.position.y=fg.cy=ny; fg.rotation.x=fg.cr=nr; fg.j.rotation.x=fg.cj=nj; }
   D.cf=D.fr;
   const th=h.thumb, ty=demoSurfY(D,0.13,-0.02); if(ty!==null){ th.position.y=lerp(0.012,0.012+clamp(ty+0.03-0.012,-0.12,0.02),w); th.rotation.x=lerp(curl*0.6,clamp(-(ty-0.012)*6,0,1.0),w); } }

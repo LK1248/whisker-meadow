@@ -460,13 +460,30 @@ const Snd={ac:null,musicOn:true,
     this.mt=setInterval(tick,120); },
   toggleMusic(){ this.musicOn=!this.musicOn; if(this.music)this.music.gain.setTargetAtTime(this.musicOn?0.07:0,this.ac.currentTime,0.1); },
   purr(v){ if(this.ac)this.purrVol.gain.setTargetAtTime(v*1.8,this.ac.currentTime,0.08); },
-  meow(p=1,loud=1,u=0,t0=0){ if(!this.ac)return; { const nw=performance.now(); if(u<=0.05){ if(t0>0){ if(nw-(this.mOk??-1e9)>80)return; } else { this.mQ=(this.mQ||[]).filter(x=>nw-x<10000); if(nw-(this.mOk??-1e9)<650||this.mQ.length>=5)return; this.mQ.push(nw); this.mOk=nw; } } } const ac=this.ac,t=ac.currentTime+t0,d=(0.5+Math.random()*0.15)*(1-0.3*u);
+  meow(p=1,loud=1,u=0,t0=0,kit=false){ if(!this.ac)return; { const nw=performance.now(); if(u<=0.05){ if(t0>0){ if(nw-(this.mOk??-1e9)>80)return; } else { this.mQ=(this.mQ||[]).filter(x=>nw-x<10000); if(nw-(this.mOk??-1e9)<650||this.mQ.length>=5)return; this.mQ.push(nw); this.mOk=nw; } } } if(kit)return this.mew(p,loud,u,t0); const ac=this.ac,t=ac.currentTime+t0,d=(0.5+Math.random()*0.15)*(1-0.3*u);
     const hot=Math.max(0,loud-0.4); if(hot>0)loud=0.4+hot/(1+hot*0.9); // soft knee: loud stays loud, never piercing (1.2 -> ~0.95)
     const o=ac.createOscillator(); o.type='sawtooth'; const f=ac.createBiquadFilter(); f.type='bandpass'; f.Q.value=2.5; const g=ac.createGain();
     o.frequency.setValueAtTime(470*p,t); if(u>0.05){ o.frequency.linearRampToValueAtTime((800+220*u)*p,t+d*0.3); o.frequency.linearRampToValueAtTime((760+120*u)*p,t+d*0.45); o.frequency.linearRampToValueAtTime((820+200*u)*p,t+d*0.6); } else o.frequency.linearRampToValueAtTime(800*p,t+d*0.35); o.frequency.linearRampToValueAtTime(540*p,t+d);
     f.frequency.setValueAtTime(900,t); f.frequency.linearRampToValueAtTime(1900,t+d*0.4); f.frequency.linearRampToValueAtTime(1000,t+d);
     g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.16*loud,t+0.06-0.03*u); g.gain.setValueAtTime(0.16*loud,t+d*0.7); g.gain.linearRampToValueAtTime(0,t+d);
     if(hot>0){ const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=0.5; lp.frequency.value=Math.max(1500,3400-hot*2200); o.connect(f); f.connect(lp); lp.connect(g); } else { o.connect(f); f.connect(g); } g.connect(this.sfx); o.start(t); o.stop(t+d+0.05); },
+  mew(p,loud,u,t0){ /* kittens: a round throat tone through moving vowel shapes ("mi-a-ow"), a slight wobble and a breath of air */
+    const ac=this.ac, t=ac.currentTime+t0, f0=680*Math.min(1.65,1.45*Math.pow(Math.max(0.75,Math.min(1.3,p)),0.7)), d=0.42*(0.9+Math.random()*0.2)*(1-0.25*u);
+    const hot=Math.max(0,loud-0.4); if(hot>0)loud=0.4+hot/(1+hot*0.9);
+    if(!this.mewW){ const N=40, re=new Float32Array(N), im=new Float32Array(N); for(let n=1;n<N;n++)im[n]=1/Math.pow(n,1.6); this.mewW=ac.createPeriodicWave(re,im);
+      const L=ac.sampleRate*2, b=ac.createBuffer(1,L,ac.sampleRate), x=b.getChannelData(0); for(let i=0;i<L;i++)x[i]=Math.random()*2-1; this.mewN=b; }
+    const o=ac.createOscillator(); o.setPeriodicWave(this.mewW); const F=o.frequency; F.setValueAtTime(f0*0.82,t);
+    if(u>0.05){ F.linearRampToValueAtTime(f0*(1.25+0.2*u),t+d*0.3); F.linearRampToValueAtTime(f0*(1.12+0.1*u),t+d*0.45); F.linearRampToValueAtTime(f0*(1.3+0.2*u),t+d*0.62); } else F.linearRampToValueAtTime(f0*1.22,t+d*0.38);
+    F.linearRampToValueAtTime(f0*0.78,t+d);
+    const lfo=ac.createOscillator(), lg=ac.createGain(); lfo.frequency.value=5+Math.random()*1.5; lg.gain.value=f0*0.01; lfo.connect(lg); lg.connect(F);
+    const mix=ac.createGain();
+    for(const [a,b,c,q,lv] of [[500,780,520,3.5,1],[2300,1800,1300,4.9,0.6],[2900,2900,2600,7,0.18]]){ const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.Q.value=q;
+      bp.frequency.setValueAtTime(a,t); bp.frequency.linearRampToValueAtTime(b,t+d*0.4); bp.frequency.linearRampToValueAtTime(c,t+d); const gg=ac.createGain(); gg.gain.value=lv; o.connect(bp); bp.connect(gg); gg.connect(mix); }
+    const ns=ac.createBufferSource(); ns.buffer=this.mewN; const nb=ac.createBiquadFilter(); nb.type='bandpass'; nb.Q.value=1.2;
+    nb.frequency.setValueAtTime(2300,t); nb.frequency.linearRampToValueAtTime(1800,t+d*0.4); nb.frequency.linearRampToValueAtTime(1300,t+d); const ng=ac.createGain(); ng.gain.value=0.1; ns.connect(nb); nb.connect(ng); ng.connect(mix);
+    const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=0.4; lp.frequency.value=hot>0?Math.max(1800,3600-hot*1800):3400;
+    const g=ac.createGain(), pk=0.067*loud; g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(pk,t+0.05*(1-0.4*u)); g.gain.setValueAtTime(pk,t+d*0.55); g.gain.exponentialRampToValueAtTime(pk*0.25,t+d*0.88); g.gain.linearRampToValueAtTime(0.0001,t+d);
+    mix.connect(lp); lp.connect(g); g.connect(this.sfx); const end=t+d+0.05; o.start(t); o.stop(end); lfo.start(t); lfo.stop(end); ns.start(t,Math.random()); ns.stop(end); },
   chirp(){ if(!this.ac)return; const ac=this.ac,t=ac.currentTime; const o=ac.createOscillator(); o.type='triangle'; const g=ac.createGain();
     o.frequency.setValueAtTime(520,t); o.frequency.exponentialRampToValueAtTime(900,t+0.12); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.12,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.18);
     o.connect(g); g.connect(this.sfx); o.start(t); o.stop(t+0.2); },
@@ -1335,7 +1352,7 @@ function belly(c,frantic){
 }
 function overReact(c){
   const s=c.s; c.over=0; c.streak=0;
-  if(s.aff>=50){ showIcon(c,'huff',1.5); if(W.tool==='brush')Snd.meow(0.75,1); s.aff=Math.max(0,s.aff-1); walkAway(c,Math.random()<0.5); }
+  if(s.aff>=50){ showIcon(c,'huff',1.5); if(W.tool==='brush')Snd.meow(0.75,1,0,0,c.age<1); s.aff=Math.max(0,s.aff-1); walkAway(c,Math.random()<0.5); }
   else { c.snap=0.4; s.aff=Math.max(0,s.aff-4); s.aff=Math.max(0,s.aff-2); handScratch(c); setTimeout(()=>walkAway(c),300); }
 }
 function handScratch(c){ Snd.hiss(); showIcon(c,'angry',2); cam.shake=0.25; W.aidT=45; handFx('jerk'); $('#hScr').style.opacity=1; setTimeout(()=>$('#hScr').style.opacity=0,1100);
@@ -1369,7 +1386,7 @@ function updateCat(c,dt){
   if(c.fleas&&s.groom>=40&&!c.fleaCaught)c.fleas=0; if(!c.fleas)c.fleaCaught=false; // caught fleas stay until brushed off
   c.fleaT=c.fleas?(c.fleaT||0)+dt:0; // how long this cat has had fleas
   if(c.fleas&&!c.outside&&!c.carried){ if(['idle','walk'].includes(c.state)&&Math.random()<dt/9){ setState(c,'itch',rand(2.4,3.2)); c.itchDur=c.stT; c.itchPh=0; }
-    if(Math.random()<dt/12){ showIcon(c,'itch',1.6); if(Math.random()<0.6)Snd.meow(1.05,0.5); } }
+    if(Math.random()<dt/12){ showIcon(c,'itch',1.6); if(Math.random()<0.6)Snd.meow(1.05,0.5,0,0,c.age<1); } }
   if(s.aff>30)s.aff-=dt*0.015;
   const ct=clamp(100-avgDirt()*14-(crowded?20:0),0,100); s.clean+=(ct-s.clean)*dt*0.03;
   if(c.nourT>0)c.nourT-=dt;
@@ -1386,14 +1403,14 @@ function updateCat(c,dt){
   if(c.petT>0&&!c.carried&&s.aff>=45&&c.hbCD<=0&&W.time-c.lastStroke>0.8&&W.time-(c.buttAnimT??-99)>3&&handOn(c)&&Math.random()<dt*1.8){ /* no head bumps (chirps) during butt taps */ c.hb=0.55; c.hbCD=rand(2,4); s.aff=Math.min(100,s.aff+1); handFx('bump'); Snd.chirp(); spawnFx('h',c.g.position.clone().setY(1),1); }
   c.meowT-=dt;
   if(c.meowT<=0){ c.meowT=rand(10,24);
-    if(s.full<35){ showIcon(c,'hungry',3); Snd.meow(1,1.2); c.meowT=rand(4,7); }
-    else if(avgDirt()>=4){ showIcon(c,'smell',3); Snd.meow(0.95,1); }
+    if(s.full<35){ showIcon(c,'hungry',3); Snd.meow(1,1.2,0,0,c.age<1); c.meowT=rand(4,7); }
+    else if(avgDirt()>=4){ showIcon(c,'smell',3); Snd.meow(0.95,1,0,0,c.age<1); }
     else if(wet){ showIcon(c,'rain',2.5); }
-    else if(s.fun<25){ showIcon(c,'bored',2.5); Snd.meow(1.1,0.6); }
-    else if(Math.random()<0.25) Snd.meow(rand(0.95,1.25)*(adult?1:1.25),0.3); }
+    else if(s.fun<25){ showIcon(c,'bored',2.5); Snd.meow(1.1,0.6,0,0,c.age<1); }
+    else if(Math.random()<0.25) Snd.meow(rand(0.95,1.25),0.3,0,0,!adult); }
   if(c.held&&!(P.mode==='catPending'&&P.cat===c))c.held=false;
   if(c.held&&!c.carried){ c.speed=0; return; }
-  if(c.carried){ c.speed=0; c.holdT+=dt; if(pl.a===c&&(pl.stage==='carry'||pl.stage==='lift'))c.holdT=0; if(c.holdT>=c.tol){ if(c.s.aff<35){ c.bat=0.5; c.snap=0.3; Snd.meow(0.8,0.9); scratchFx(); c.s.aff=Math.max(0,c.s.aff-4); } hopFree(c); } return; }
+  if(c.carried){ c.speed=0; c.holdT+=dt; if(pl.a===c&&(pl.stage==='carry'||pl.stage==='lift'))c.holdT=0; if(c.holdT>=c.tol){ if(c.s.aff<35){ c.bat=0.5; c.snap=0.3; Snd.meow(0.8,0.9,0,0,c.age<1); scratchFx(); c.s.aff=Math.max(0,c.s.aff-4); } hopFree(c); } return; }
   c.stT-=dt;
   if(laser.active&&W.time>(c.laserCD||0)&&(LASER_SEE.includes(c.state)||(c.state==='walk'&&!c.after))&&c.away<=0&&!c.outside&&!c.leaving&&c.age>0.1&&!(c.petT>0)&&!c.helped&&dist2(c.g.position,laser.pos)<30&&Math.random()<dt*(c.s.fun>=95?0.8:3.2))laserGo(c);
   if(!['walk','chase','laser','stalkBird','watch','path','boop','romp','hiding'].includes(c.state)) c.speed=lerp(c.speed,0,Math.min(1,dt*8));
@@ -1486,7 +1503,7 @@ const carryHands=[0,1].map(()=>{ const m=mesh(G.sph,0xffd8bd,{s:[0.2,0.08,0.17]}
 const EAR_BACK=1.05;
 const PICK_MS=1000, PICK_SHOW=200; // long press to pick a cat up (ms), and when its ring appears
 function startCarry(c){ $('#ring').hidden=true; if(c.state==='path'&&c.pathEnd==='home'&&!c.leaving&&!c.away){ c.path=null; c.pathEnd=null; c.outside=false; setState(c,'idle',1); if(W.runaway&&W.runaway.c===c)W.runaway=null; } if(c.away>0||c.outside||c.leaving||['greet','path','bye','hiding','boop'].includes(c.state))return; P.mode='carry'; P.cat=c; setState(c,'carried'); c.carried=true; c.purr=0; c.holdT=0;
-  c.tol=c.s.aff>=75?9999:4+c.s.aff*0.12; /* love sets how long a cat puts up with being held */ Snd.meow(c.s.aff<40?0.9:1.3,0.4); handVis(); }
+  c.tol=c.s.aff>=75?9999:4+c.s.aff*0.12; /* love sets how long a cat puts up with being held */ Snd.meow(c.s.aff<40?0.9:1.3,0.4,0,0,c.age<1); handVis(); }
 /* ---------- moving items (long press with the hand) ---------- */
 const ITEM_MS=2500; let moveRing=null;
 function itemFoot(it){ return it.kind==='shelter'?1.25:it.kind==='spa'?0.6:Math.max(itemR(it),it.kind==='ball'?0.3:0.35); }
@@ -1514,7 +1531,7 @@ function giveTreat(c){ if(!c||c.away>0||c.outside||c.leaving||c.carried)return; 
   const s=c.s, hungry=s.full<50; s.full=Math.min(100,s.full+(hungry?20:10)); s.aff=Math.min(100,s.aff+(s.aff<40?7:s.aff<70?4:1.5)); /* shy cats warm up most */
   const sc=c.g.scale.x, fx=Math.sin(c.heading), fz=Math.cos(c.heading), t=new THREE.Group(); t.position.set(p.x+fx*0.62*sc,0.04,p.z+fz*0.62*sc); t.rotation.y=c.heading+Math.PI/2;
   t.add(mesh(G.sph,0xe8a25a,{s:[0.075,0.04,0.045],cast:false})); t.add(mesh(G.cone,0xd98d45,{p:[-0.08,0,0],r:[0,0,Math.PI/2],s:[0.045,0.05,0.025],cast:false})); scene.add(t); treatBits.push({g:t,c,t:0});
-  Snd.meow(1.45,0.35); spawnFx('h',p.clone().setY(0.9),s.aff<40?2:1); rec('treat',c.name); }
+  Snd.meow(1.45,0.35,0,0,c.age<1); spawnFx('h',p.clone().setY(0.9),s.aff<40?2:1); rec('treat',c.name); }
 function updateTreats(dt){ updateDrops(dt); for(let i=treatBits.length-1;i>=0;i--){ const b=treatBits[i]; b.t+=dt; const k=clamp((b.t-0.3)/1.4,0,1); b.g.scale.setScalar(Math.max(0.01,1-k)); if(k>=1||b.c.state!=='treat'&&b.t>0.4){ scene.remove(b.g); treatBits.splice(i,1); } } }
 function landGlide(c,dt){ if(!c.landTo)return; c.landK=Math.min(1,c.landK+dt/0.9); const k=c.landK*c.landK*(3-2*c.landK), p=c.g.position;
   p.x=c.landFrom.x+(c.landTo.x-c.landFrom.x)*k; p.z=c.landFrom.z+(c.landTo.z-c.landFrom.z)*k; c.speed=0; if(c.landK>=1)c.landTo=null; }
@@ -2081,7 +2098,7 @@ function brushScrub(c,len,zone){
   { const D=2.5*Math.max(60,Math.min(400,catScreenH(c))), loveF=br.c===c?1.3*Math.max(1,clamp((c.s.aff-10)/60,0.4,1.15)):clamp((c.s.aff-10)/60,0.4,1.15), vMax=D*0.7*1.4*loveF*(c.trait==='shy'?0.87:1), v=S.v||0, now=W.time, hy=P.hy-(P.type==='mouse'?62:112);
     if(v>vMax*1.5){ const hard=v>vMax*3; c.over+=len/D*(hard?1.4:0.6);
       if(now>(c.hgT||0)){ c.hgT=now+(hard?0.9:1.1); floatHourglass(P.hx,hy,hard); slowNag.n++; if(slowNag.n>=4&&now>slowNag.next){ slowNag.n=0; slowNag.next=now+40; showSlow(); } }
-      if(c.over>=1.5&&now>(c.grumbleT||0)){ c.grumbleT=now+2.5; showIcon(c,'angry',1.4); c.earFlat=1; Snd.meow(0.78,0.9); }
+      if(c.over>=1.5&&now>(c.grumbleT||0)){ c.grumbleT=now+2.5; showIcon(c,'angry',1.4); c.earFlat=1; Snd.meow(0.78,0.9,0,0,c.age<1); }
       return; } }
   c.scrub=(c.scrub||0)+len; if(c.scrub<160)return; c.scrub=0; c.lastStroke=W.time;
   const s=c.s, top=c.g.position.clone().setY(0.8*c.g.scale.y), before=burrCount(c);
@@ -2097,7 +2114,7 @@ function petReact(c){ if(!c||c.carried||c.outside||c.leaving||c.away>0)return tr
   const moving=c.speed>0.12||['walk','chase','stalk','zoom','pounce','laser'].includes(c.state); if(!moving||['path','greet','bye','hiding','boop','romp'].includes(c.state))return true;
   const wants=c.s.aff>=30&&c.over<1.4&&!['chase','laser','pounce'].includes(c.state);
   if(wants){ setState(c,'pet',3); c.speed=0; c.path=null; c.petT=3; c.lean=0.6; return true; }
-  if((c.dodgeCD||0)<=W.time){ c.dodgeCD=W.time+2.5; hop(c,0.35,0.45); c.flick=0.8; showIcon(c,'huff',1.2); walkAway(c); Snd.meow(0.85,0.35); }
+  if((c.dodgeCD||0)<=W.time){ c.dodgeCD=W.time+2.5; hop(c,0.35,0.45); c.flick=0.8; showIcon(c,'huff',1.2); walkAway(c); Snd.meow(0.85,0.35,0,0,c.age<1); }
   return false; }
 // ---- petting tempo: every cat has a favourite stroking speed; love widens how forgiving it is ----
 function tempoOf(c){ if(c.tempo==null){ let m=0.22+clamp((3.3-(c.pace||2.8))/0.9,0,1)*0.38; if(c.trait==='shy')m*=0.8; else if(c.trait==='playful')m*=1.25; if(c.age<1)m*=1.15; c.tempo=m; }
@@ -2230,7 +2247,7 @@ function endPointer(e){ S.lock=null; const petC=P.mode==='stroke'&&W.tool==='han
   if(P.mode==='pinch'){ if(P.pointers.size===0)P.mode=null; handVis(); return; }
   if(P.mode==='pan'&&!P.moved&&e.pointerType!=='mouse'){ P.tapT=performance.now(); P.tapX=e.clientX; P.tapY=e.clientY; }
   if(P.mode==='stroke')finishStroke();
-  if(P.mode==='catPending'&&!P.moved){ const c=P.cat; if(c.state==='hiding')foundCat(c); else if(W.runaway&&W.runaway.c===c&&c.pathEnd==='hide')caughtEarly(c); else if(W.collarPick){ setCollar(c,W.collarPick); W.collarPick=null; tagFor(c,3); spawnFx('spark',c.g.position.clone().setY(.8),5,.3); Snd.chime(); floatWorld(c.g.position.clone().setY(1.3),'Looking sharp!'); } else if(W.pickHome)pickForHome(c); else if(!lessonOn()&&!(tips.cur&&tips.cur.kind==='butt')&&!(c.blinkBackT>0)&&(!cam.close||cam.close.c!==c)&&catScreenH(c)<75)focusClose(c); else if(P.zone==='rump'&&W.tool!=='brush'&&!(c.blinkBackT>0)){ buttTap(c); PG.c=c; PG.until=W.time+0.5; PG.x=P.hx; PG.y=P.hy; } else { tagFor(c,5); if(c.blinkBackT>0)blinkBack(c); else Snd.meow(rand(1.05,1.3),0.25); } }
+  if(P.mode==='catPending'&&!P.moved){ const c=P.cat; if(c.state==='hiding')foundCat(c); else if(W.runaway&&W.runaway.c===c&&c.pathEnd==='hide')caughtEarly(c); else if(W.collarPick){ setCollar(c,W.collarPick); W.collarPick=null; tagFor(c,3); spawnFx('spark',c.g.position.clone().setY(.8),5,.3); Snd.chime(); floatWorld(c.g.position.clone().setY(1.3),'Looking sharp!'); } else if(W.pickHome)pickForHome(c); else if(!lessonOn()&&!(tips.cur&&tips.cur.kind==='butt')&&!(c.blinkBackT>0)&&(!cam.close||cam.close.c!==c)&&catScreenH(c)<75)focusClose(c); else if(P.zone==='rump'&&W.tool!=='brush'&&!(c.blinkBackT>0)){ buttTap(c); PG.c=c; PG.until=W.time+0.5; PG.x=P.hx; PG.y=P.hy; } else { tagFor(c,5); if(c.blinkBackT>0)blinkBack(c); else Snd.meow(rand(1.05,1.3),0.25,0,0,c.age<1); } }
   else if(P.mode==='carry')dropCat(P.cat);
   else if(P.mode==='itemMove')dropItem(P.item);
   else if(P.mode==='item'&&!P.moved)useItem(P.item);
@@ -2390,7 +2407,7 @@ function nextMeet(){
     <div class="t3">${ICO_A}<div class="tb"><i style="width:${c.s.aff}%;background:#ff7aa2"></i></div></div>
     <div class="t3">${ICO_T}<div class="tb"><i style="width:${c.s.groom}%;background:#b98af0"></i></div></div>
     <div class="t3">${ICO_H}<div class="tb"><i style="width:${c.s.health}%;background:#5fb35a"></i></div></div></div>`).join('');
-  $('#meet').hidden=false; handVis(); Snd.meow(m.c.age<1?1.45:1.15,0.6); if(m.origin==='born')Snd.chime(); spawnFx('h',m.c.g.position.clone().setY(1),4,.4);
+  $('#meet').hidden=false; handVis(); Snd.meow(m.c.age<1?1:1.15,0.6,0,0,m.c.age<1); if(m.origin==='born')Snd.chime(); spawnFx('h',m.c.g.position.clone().setY(1),4,.4);
 }
 $('#mOk').onclick=()=>{ if(meetCur){ const ks=(meetCur.kits||[meetCur.c]); if(ks.some(k=>k.gateWait))cam.sf={cats:ks.slice(),t:0,dur:4.5}; ks.forEach(strayIn); } const q=meetQ.splice(0); nextMeet(); meetQ.push(...q); }; // close; any queued meet waits for the gap
 let hideHintTemp=false;
@@ -2892,7 +2909,7 @@ function buttTap(c){ if(c.away>0||c.carried||c.outside||c.leaving||['path','gree
       if(c.buttProg>=1){ const r=c.buttRings||0; c.buttRings=r+1; c.buttFullT=W.time; c.buttProg=0; Snd.step(r); /* one step up the scale per fill */
         s.aff=Math.min(100,s.aff+BUTT_LOVE); spawnFx('h',c.g.position.clone().setY(.95),2+r,.3);
         if(c.buttRings>=BUTT_RINGS){ c.buttDone=true; W.stat.butt++; c.joy=Math.max(c.joy||0,0.8); } } } } /* once full: just purrs until 10 s without taps */
-  else { c.flick=1; c.snap=0.3; s.aff=Math.max(0,s.aff-1.5); c.over+=0.8; showIcon(c,'angry',1.5); c.buttNo=(W.time-(c.buttNoT??-99)<5?(c.buttNo||0):0)+1; c.buttNoT=W.time; { const n=Math.min(4,c.buttAng=(W.time-(c.buttMeowT??-99)<5?(c.buttAng||0)+1:0)); c.buttMeowT=W.time; Snd.meow(0.92-0.045*n+rand(-0.04,0.04),0.55+0.11*n); } /* complains every tap, louder and lower if you keep going */ c.grumbleT=Math.max(c.grumbleT||0,W.time+2.5); /* one meow per sequence, no grumble on top */ if(!c.buttKnown)floatWorld(c.g.position.clone().setY(1.3),'Not a fan'); if(c.buttNo>=2){ c.buttNo=0; if(s.aff<50){ c.snap=0.4; c.bat=0.5; s.aff=Math.max(0,s.aff-3); handScratch(c); setTimeout(()=>{ walkAway(c,false); c.leaveT=1.2; },300); } else { walkAway(c,false); c.leaveT=1.2; } } /* low love: a scratch first */ }
+  else { c.flick=1; c.snap=0.3; s.aff=Math.max(0,s.aff-1.5); c.over+=0.8; showIcon(c,'angry',1.5); c.buttNo=(W.time-(c.buttNoT??-99)<5?(c.buttNo||0):0)+1; c.buttNoT=W.time; { const n=Math.min(4,c.buttAng=(W.time-(c.buttMeowT??-99)<5?(c.buttAng||0)+1:0)); c.buttMeowT=W.time; Snd.meow(0.92-0.045*n+rand(-0.04,0.04),0.55+0.11*n,0,0,c.age<1); } /* complains every tap, louder and lower if you keep going */ c.grumbleT=Math.max(c.grumbleT||0,W.time+2.5); /* one meow per sequence, no grumble on top */ if(!c.buttKnown)floatWorld(c.g.position.clone().setY(1.3),'Not a fan'); if(c.buttNo>=2){ c.buttNo=0; if(s.aff<50){ c.snap=0.4; c.bat=0.5; s.aff=Math.max(0,s.aff-3); handScratch(c); setTimeout(()=>{ walkAway(c,false); c.leaveT=1.2; },300); } else { walkAway(c,false); c.leaveT=1.2; } } /* low love: a scratch first */ }
   c.buttKnown=true; }
 function tapWildlife(e){
   for(const b of butterflies){ const sc=toScreen(b.g.position); if(sc.ok&&Math.hypot(sc.x-e.clientX,sc.y-e.clientY)<46){ b.dodge(); spawnFx('spark',b.g.position,3,.15); Snd.ding();

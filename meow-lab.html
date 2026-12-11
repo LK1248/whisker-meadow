@@ -25,7 +25,7 @@ button.main{background:var(--pink);color:#fff}
 <h1>Meow lab</h1>
 <p class="sub">Kittens in the game now use D; grown cats still use A. Each row is one meow voice. Tap the buttons to hear it as different cats would use it. Turn your phone's sound on.</p>
 <div class="bar">Volume <input id="vol" type="range" min="0" max="1.5" step="0.05" value="1"> <button id="all">Play every voice</button></div>
-<h1 style="margin-top:22px">Real cats</h1><p class="sub">Real recordings (public domain, BigSoundBank). Each one is cut into single meows, set to the same loudness as today's meow. The other buttons play the same meow faster and higher (kitten, happy) or slower and lower (big cat).</p><div id="real"><p class="sub">Loading the recordings...</p></div>
+<h1 style="margin-top:22px">Real cats</h1><p class="sub">Real recordings (public domain, BigSoundBank). Each one is cut into single meows, starting after the rough "r" at the front, and set to the same loudness as today's meow. If you still hear the "r", move the slider to start later. The other buttons play the same meow faster and higher (kitten, happy) or slower and lower (big cat).</p><div class="bar">Start later by <input id="skip" type="range" min="0" max="250" step="10" value="0" style="max-width:220px"> <b id="skipV">0 ms</b></div><div id="real"><p class="sub">Loading the recordings...</p></div>
 <h1 style="margin-top:22px">Made-up voices</h1>
 <div id="list"></div>
 <div id="picks"></div>
@@ -168,7 +168,11 @@ function splitMeows(buf){ // find each meow: stretches of sound separated by qui
   const th=pk*0.06, segs=[]; let st=-1, quiet=0;
   env.forEach((r,k)=>{ if(r>th){ if(st<0)st=k; quiet=0; } else if(st>=0){ if(++quiet>=18){ segs.push([st,k-quiet]); st=-1; quiet=0; } } });
   if(st>=0)segs.push([st,env.length-1]);
-  return segs.filter(([a,b])=>b-a>=12).map(([a,b])=>{ const s0=Math.max(0,(a-3)*hop), s1=Math.min(x.length,(b+6)*hop); let s=0,n=0; for(let i=s0;i<s1;i++){ s+=x[i]*x[i]; n++; } return {t0:s0/sr,t1:s1/sr,rms:Math.sqrt(s/n)}; }); }
+  // each meow opens with a short rough burst ("r") and a near-silent gap before the real meow
+  // (or a low "rrr", or a quick "r-r-r"): start where the sound first gets loud and stays voiced for 0.15 s
+  for(const sg of segs){ const [a,b]=sg; let pk=0; for(let k=a;k<=b;k++)pk=Math.max(pk,env[k]);
+    for(let k=a;k<=b-15;k++){ if(env[k]<pk*0.35)continue; let ok=true; for(let j=k;j<k+15;j++)if(env[j]<pk*0.15){ ok=false; break; } if(ok){ sg[0]=Math.max(a,k-2); sg.ok=1; break; } } }
+  return segs.filter(sg=>sg.ok&&sg[1]-sg[0]>=12).map(([a,b])=>{ const s0=Math.max(0,(a-3)*hop), s1=Math.min(x.length,(b+6)*hop); let s=0,n=0; for(let i=s0;i<s1;i++){ s+=x[i]*x[i]; n++; } return {t0:s0/sr,t1:s1/sr,rms:Math.sqrt(s/n)}; }); }
 async function loadReal(){ const a=ctx(), box=document.querySelector('#real'); box.innerHTML=''; let refRms=0.026; // today's meow, measured the same way
   for(const [id,name,note] of REC){ let buf; try{ buf=await a.decodeAudioData(b64buf(REC_DATA[id])); }catch(e){ box.insertAdjacentHTML('beforeend',`<div class="card">${name}: could not decode (${e.message})</div>`); continue; }
     const segs=splitMeows(buf); const c=document.createElement('div'); c.className='card'; c.innerHTML=`<div class="hd"><b>${name}</b><span>${note} - ${segs.length} meow${segs.length===1?'':'s'}</span></div>`;
@@ -179,8 +183,9 @@ async function loadReal(){ const a=ctx(), box=document.querySelector('#real'); b
       c.appendChild(row); });
     box.appendChild(c); }
   showPicks(); }
-function playReal(buf,sg,rate){ const a=ctx(), src=a.createBufferSource(); src.buffer=buf; src.playbackRate.value=rate; const g=a.createGain(), v=Math.min(4,0.026*1.6/Math.max(1e-4,sg.rms)), t=a.currentTime+0.02, dur=(sg.t1-sg.t0)/rate;
-  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+0.01); g.gain.setValueAtTime(v,t+dur-0.04); g.gain.linearRampToValueAtTime(0,t+dur); src.connect(g); g.connect(out); src.start(t,sg.t0,sg.t1-sg.t0); src.stop(t+dur+0.02); }
+function playReal(buf,sg,rate){ const sk=+document.querySelector('#skip').value/1000, t0=Math.min(sg.t0+sk,sg.t1-0.1); const a=ctx(), src=a.createBufferSource(); src.buffer=buf; src.playbackRate.value=rate; const g=a.createGain(), v=Math.min(4,0.026*1.6/Math.max(1e-4,sg.rms)), t=a.currentTime+0.02, dur=(sg.t1-t0)/rate;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+0.025); g.gain.setValueAtTime(v,t+dur-0.06); g.gain.linearRampToValueAtTime(0,t+dur); src.connect(g); g.connect(out); src.start(t,t0,sg.t1-t0); src.stop(t+dur+0.02); }
+document.querySelector('#skip').oninput=e=>{ document.querySelector('#skipV').textContent=e.target.value+' ms'; };
 window.__lab.REAL=REAL; window.__lab.loadReal=loadReal;
 document.addEventListener('pointerdown',function first(){ document.removeEventListener('pointerdown',first); if(!REAL.length)loadReal(); },{once:true});
 (async()=>{ try{ ctx(); await loadReal(); }catch(e){} })();

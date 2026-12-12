@@ -940,8 +940,9 @@ function lessonCat(c){ return !!c&&(c===intro.c||c===bt.c||c===pl.a||c===pl.b||c
 function boopAsk(){ return (W.stat.blinkBack||0)<2&&(((W.stat.gazes||0)<=12&&active().some(c=>c.gaze>0||c.blinkBackT>0))||!$('#boopDemo').hidden); } /* a cat is asking for a boop while boops are still being taught */
 function earlyDone(){ return (W.stat.shows||0)>0||!!W.stat.fairSkip||W.time>600; } // blink + pair lessons wait for the first fair
 function blinkPending(){ return !W.stat.blinkBack&&!bt.skipped&&!bt.c&&!intro.c&&earlyDone(); }
-function focusClose(c){ cam.userT=-99; /* a cat was chosen: pan to it now, together with the zoom */ if(!cam.close)cam.close={want:cam.want}; cam.close.c=c; cam.close.idle=0; cam.want=Math.min(cam.want,3.8); cam.focus=c; cam.focusT=0.3; tagFor(c,4); Snd.chirp(); }
-function leaveClose(restore){ const k=cam.close; if(!k)return; cam.close=null; if(cam.focus===k.c)cam.focus=null; if(restore)cam.want=Math.max(cam.want,k.want); }
+function focusClose(c){ cam.userT=-99; /* a cat was chosen: pan to it now, together with the zoom */ if(!cam.close)cam.close={want:cam.want}; cam.close.c=c; cam.close.idle=0; cam.focus=c; cam.focusT=0.3; tagFor(c,4); Snd.chirp();
+  const f=fitFor([c]), far=Math.hypot(f.t.x-cam.target.x,f.t.z-cam.target.z); cam.tapG={c,t:0,dur:1.7*clamp(0.8+far/8,0.8,1.6),x:cam.target.x,z:cam.target.z,w:cam.want,d:cam.dist,gw:Math.min(cam.want,Math.max(3.6,f.d))}; } /* lessons settle in ~1.2 s: this is ~70% of that speed */
+function leaveClose(restore){ const k=cam.close; if(!k)return; cam.close=null; cam.tapG=null; if(cam.focus===k.c)cam.focus=null; if(restore)cam.want=Math.max(cam.want,k.want); }
 let BUTT_ZOOM=2.4, BUTT_AIM=[0.28,-0.31]; // BUTT_AIM: rump spot in the body's own frame (up, back) // camera distance for the butt-tap lesson
 function updateClose(dt){ const k=cam.close; if(!k)return; const c=k.c;
   if(lessonOn()||cam.meet||!W.cats.includes(c)||c.away>0||c.outside||c.leaving){ leaveClose(false); return; }
@@ -1985,7 +1986,9 @@ function updateCamera(dt){ snapFlyTick(dt); lessonCamTick(dt); lessonFrame(dt); 
       cam.target.x=lerp(cam.target.x,x,Math.min(1,dt*3.2*w)); cam.target.z=lerp(cam.target.z,z,Math.min(1,dt*3.2*w)); clampTarget(); } }
   if(cam.meet){ const fp=cam.meet.g.position; const fx=cam.target.x-camera.position.x, fz=cam.target.z-camera.position.z, fl=Math.hypot(fx,fz)||1;
     cam.target.x=lerp(cam.target.x,fp.x-fx/fl*1.3,Math.min(1,dt*3)); cam.target.z=lerp(cam.target.z,fp.z-fz/fl*1.3,Math.min(1,dt*3)); }
-  cam.dist=lerp(cam.dist,cam.want,Math.min(1,dt*4*rk));
+  if(cam.tapG){ const G=cam.tapG; if(!W.cats.includes(G.c)||G.c.carried||camUser()||lessonOn()||cam.meet)cam.tapG=null; else { G.t+=dt; const k0=Math.min(1,G.t/G.dur), k=k0*k0*(3-2*k0), ft=fitFor([G.c]).t;
+    cam.target.x=lerp(G.x,ft.x,k); cam.target.z=lerp(G.z,ft.z,k); cam.want=lerp(G.w,G.gw,k); cam.dist=lerp(G.d,G.gw,k); if(k0>=1)cam.tapG=null; } }
+  if(!cam.tapG)cam.dist=lerp(cam.dist,cam.want,Math.min(1,dt*4*rk));
   const t=cam.target; camera.position.set(t.x+cam.dist*Math.sin(cam.phi)*Math.sin(cam.theta),t.y+cam.dist*Math.cos(cam.phi),t.z+cam.dist*Math.sin(cam.phi)*Math.cos(cam.theta));
   if(cam.shake>0){ cam.shake-=dt; camera.position.x+=rand(-.07,.07); camera.position.y+=rand(-.07,.07); }
   camera.lookAt(t);
@@ -2268,7 +2271,7 @@ function endPointer(e){ S.lock=null; const petC=P.mode==='stroke'&&W.tool==='han
   if(P.mode==='pinch'){ if(P.pointers.size===0)P.mode=null; handVis(); return; }
   if(P.mode==='pan'&&!P.moved&&e.pointerType!=='mouse'){ P.tapT=performance.now(); P.tapX=e.clientX; P.tapY=e.clientY; }
   if(P.mode==='stroke')finishStroke();
-  if(P.mode==='catPending'&&!P.moved){ const c=P.cat; if(c.state==='hiding')foundCat(c); else if(W.runaway&&W.runaway.c===c&&c.pathEnd==='hide')caughtEarly(c); else if(W.collarPick){ setCollar(c,W.collarPick); W.collarPick=null; tagFor(c,3); spawnFx('spark',c.g.position.clone().setY(.8),5,.3); Snd.chime(); floatWorld(c.g.position.clone().setY(1.3),'Looking sharp!'); } else if(W.pickHome)pickForHome(c); else if(!lessonOn()&&!(tips.cur&&tips.cur.kind==='butt')&&!(c.blinkBackT>0)&&(!cam.close||cam.close.c!==c)&&catScreenH(c)<75)focusClose(c); else if(P.zone==='rump'&&W.tool!=='brush'&&!(c.blinkBackT>0)){ buttTap(c); PG.c=c; PG.until=W.time+0.5; PG.x=P.hx; PG.y=P.hy; } else { tagFor(c,5); if(c.blinkBackT>0)blinkBack(c); else Snd.meow(rand(1.05,1.3),0.25,0,0,c.age<1); } }
+  if(P.mode==='catPending'&&!P.moved){ const c=P.cat; if(c.state==='hiding')foundCat(c); else if(W.runaway&&W.runaway.c===c&&c.pathEnd==='hide')caughtEarly(c); else if(W.collarPick){ setCollar(c,W.collarPick); W.collarPick=null; tagFor(c,3); spawnFx('spark',c.g.position.clone().setY(.8),5,.3); Snd.chime(); floatWorld(c.g.position.clone().setY(1.3),'Looking sharp!'); } else if(W.pickHome)pickForHome(c); else if(!lessonOn()&&!(tips.cur&&tips.cur.kind==='butt')&&!(c.blinkBackT>0)&&(!cam.close||cam.close.c!==c)&&catScreenH(c)<innerHeight*0.3)focusClose(c); else if(P.zone==='rump'&&W.tool!=='brush'&&!(c.blinkBackT>0)){ buttTap(c); PG.c=c; PG.until=W.time+0.5; PG.x=P.hx; PG.y=P.hy; } else { tagFor(c,5); if(c.blinkBackT>0)blinkBack(c); else Snd.meow(rand(1.05,1.3),0.25,0,0,c.age<1); } }
   else if(P.mode==='carry')dropCat(P.cat);
   else if(P.mode==='itemMove')dropItem(P.item);
   else if(P.mode==='item'&&!P.moved)useItem(P.item);

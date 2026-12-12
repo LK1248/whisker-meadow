@@ -1968,7 +1968,7 @@ function lessonCamTick(dt){ const cs=lessonCamCats(); LR.on=!!cs; if(!cs){ LR.bu
   if(LR.g<0){ const f=fitFor(cs), H=LR.home;
     if(Math.hypot(f.t.x-cam.target.x,f.t.z-cam.target.z)<0.3&&Math.abs(cam.want-H.want)<0.15&&Math.abs(angDiff(cam.theta,H.theta))<0.02&&Math.abs(cam.phi-H.phi)<0.02){ LR.home=null; LR.busy=false; cam.userT=-99; return; }
     LR.g=0; LR.from={x:cam.target.x,z:cam.target.z,want:cam.want,theta:cam.theta,phi:cam.phi}; }
-  LR.g+=dt/0.75; const k0=Math.min(1,LR.g), k=k0*k0*(3-2*k0), F=LR.from, H=LR.home, ft=fitFor(cs).t; /* ease in and out */
+  LR.g+=dt/0.75; const k0=Math.min(1,LR.g), k=k0*k0*(3-2*k0), F=LR.from, H=LR.home, ft=intro.c&&intro.fo!=null?introAim(intro.c,0).t:fitFor(cs).t; /* ease in and out */
   cam.target.x=lerp(F.x,ft.x,k); cam.target.z=lerp(F.z,ft.z,k); cam.want=lerp(F.want,H.want,k); cam.theta=F.theta+angDiff(F.theta,H.theta)*k; cam.phi=lerp(F.phi,H.phi,k); LR.busy=true;
   if(k0>=1){ LR.home=null; LR.g=-1; LR.busy=false; cam.userT=-99; } }
 function updateCamera(dt){ snapFlyTick(dt); lessonCamTick(dt); lessonFrame(dt); petZoom(dt);
@@ -2921,7 +2921,7 @@ function updateBoops(dt){ for(let i=W.boops.length-1;i>=0;i--){ const B=W.boops[
     const k=Math.min(1,B.t/(B.dur*0.8)); const sc=0.12+0.55*k+(B.t>B.dur*0.8?Math.sin((B.t-B.dur*0.8)*20)*0.04:0); B.sp.scale.set(sc,sc,sc);
     if(B.t>=B.dur||B.a.state!=='boop'||B.b.state!=='boop'){ if(B.t>=B.dur*0.7){ addBond(B.a,B.b,5); spawnFx('h',B.sp.position,5,.35); Snd.ding(); } scene.remove(B.sp); W.boops.splice(i,1); } } }
 function buttEnd(c){ return c.buttStart==null?-99:Math.max((c.buttAnimT??-99)+1,c.buttStart+2.2); }
-function buttTap(c){ if(c.away>0||c.carried||c.outside||c.leaving||['path','greet','bye'].includes(c.state))return; const s=c.s; Snd.pat(); tagFor(c,3); if(!(W.time<buttEnd(c)))c.buttStart=W.time; c.buttAnimT=W.time; c.petProg=0;
+function buttTap(c){ if(c.away>0||c.carried||c.outside||c.leaving||['path','greet','bye'].includes(c.state))return; const s=c.s; Snd.pat(); tagFor(c,3); if(PZ.c!==c){ PZ.c=c; PZ.t=0; } PZ.touch=W.time; /* the camera closes in, as with petting */ if(!(W.time<buttEnd(c)))c.buttStart=W.time; c.buttAnimT=W.time; c.petProg=0;
   if(!['flop','sleep','boop'].includes(c.state))setState(c,'pet'); c.petT=2.5;
   if(c.buttLike){ if(W.time-(c.buttT??-99)>BUTT_RESET){ c.buttProg=0; c.buttDone=false; c.buttRings=0; } c.buttT=W.time; c.purr=Math.max(c.purr,0.8); if(!c.buttKnown)floatWorld(c.g.position.clone().setY(1.3),'Loves butt taps!');
     if(!c.buttDone){ const n=Math.round((c.buttProg||0)*BUTT_TAPS)+1; c.buttProg=Math.min(1,n/BUTT_TAPS); /* every tap counts the same, fast or slow */
@@ -3829,15 +3829,28 @@ function demoTick(dt){ if(!DM.ren||!DM.cards.length||$('#demo').hidden)return; c
     if(D.kind==='bad')D.el.querySelector('.scr').style.opacity=(D.scr||0).toFixed(2); } }
 const intro={c:null,t:0,g0:0}, INTRO_N=7; // good strokes to finish the first petting lesson
 const PIP='<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg>';
-function startIntro(){ if(bt.c||pl.a)return; const c=W.cats.find(k=>k.name==='Mochi'&&k.away<=0&&!k.outside)||active().slice().sort((a,b)=>b.s.aff-a.s.aff)[0]; if(!c)return;
+function startIntro(){ if(bt.c||pl.a)return; intro.fo=null; const c=W.cats.find(k=>k.name==='Mochi'&&k.away<=0&&!k.outside)||active().slice().sort((a,b)=>b.s.aff-a.s.aff)[0]; if(!c)return;
   Object.assign(intro,{c,t:0,g0:W.stat.good,want:cam.want,w0:cam.want}); if(c.state==='idle'||c.state==='walk'){ setState(c,'idle',3); c.heading=cam.theta+Math.PI/2; } hintDone.add('pet'); hideHint(); if(W.tool!=='hand')setTool('hand');
   document.body.classList.add('intro'); for(const id of ['#intro','#ghost','#pips','#introSkip'])$(id).hidden=false; { const io=$('#intro'); io.classList.add('off','slow'); void io.offsetWidth; io.classList.remove('off'); }
   { const pp=$('#pips'); pp.style.transition='none'; pp.style.opacity=0; void pp.offsetWidth; pp.style.transition=''; } /* no visible fade-out flash */ $('#introSkip').style.opacity=0; $('#ghost').innerHTML=`<svg viewBox="0 0 64 64">${HAND_SVG.replace(/id="h(Scr|Aid)"/g,'')}</svg>`; $('#pips').innerHTML=PIP.replace('<svg ','<svg class="big" '); intro.hn=0; intro.bump=0; intro.hb=0; demoShow(); }
 function endIntro(){ const c=intro.c; if(!c)return; intro.c=null; for(const k of W.cats)k.gazeT=Math.min(k.gazeT||99,rand(6,12)); $('#pips').style.opacity=''; $('#introSkip').style.opacity=''; $('#intro').classList.remove('slow'); cam.want=Math.max(intro.want||0,LV().zoom*0.75); document.body.classList.remove('intro');
   $('#intro').classList.add('off'); setTimeout(()=>{ if(!intro.c&&!bt.c&&!pl.a)$('#intro').hidden=true; },750); for(const id of ['#ghost','#pips','#introSkip'])$(id).hidden=true; demoHide();
   spawnFx('h',c.g.position.clone().setY(0.9),10,0.7,0.5); Snd.chime(); hintGap=6; }
+// where the petting lesson should aim the camera so the cat sits in the space the demo cards leave free
+function introAim(c,dt){ if(intro.fo==null){ intro.fo=0; intro.fz=1; }
+  const vis=!$('#demo').hidden&&intro.t>0.4;
+  if(vis){ let [x0,y0,x1,y1]=catScrBox(c); const sh=(x1-x0)*0.08, sv=(y1-y0)*0.08; x0+=sh; x1-=sh; y0+=sv; y1-=sv; /* the box is generous: trim it */
+    let ft=64, fb=innerHeight-104, fl=8, fr=innerWidth-8; const cx=(x0+x1)/2;
+    for(const e of document.querySelectorAll('#demo .dp')){ if(!e||e.hidden)continue; const r=e.getBoundingClientRect(); if(r.width<2)continue;
+      if(r.right>x0&&r.left<x1&&r.top<(y0+y1)/2&&!(r.bottom>y0+(y1-y0)*0.8&&r.top>y0))ft=Math.max(ft,r.bottom+10); /* above the cat */
+      else if(r.bottom>y0&&r.top<y1){ if((r.left+r.right)/2<cx)fl=Math.max(fl,r.right+10); else fr=Math.min(fr,r.left-10); } } /* beside it */
+    const zg=clamp(intro.fz*Math.max((y1-y0)/Math.max(60,fb-ft),(x1-x0)/Math.max(60,fr-fl),0.001)/0.95,1,1.9);
+    const vh=camera.fov*Math.PI/360, g=2*cam.dist*Math.tan(vh)/innerHeight/Math.max(0.3,Math.cos(cam.phi)), og=clamp(intro.fo+((ft+fb)/2-(y0+y1)/2)*g,-1,3);
+    const k=Math.min(1,dt*1.5); intro.fz=lerp(intro.fz,zg,k); intro.fo=lerp(intro.fo,og,k); }
+  const p=c.g.position, fx=p.x-camera.position.x, fz=p.z-camera.position.z, fl2=Math.hypot(fx,fz)||1;
+  return {t:new V3(p.x+fx/fl2*intro.fo,0.4,p.z+fz/fl2*intro.fo),z:intro.fz}; }
 function updateIntro(dt){ const c=intro.c; if(!c)return; if(c.away>0||c.outside||c.leaving){ endIntro(); return; } intro.t+=dt;
-  const p=c.g.position, ek=clamp(intro.t/2.6,0,1), ee=ek*ek*(3-2*ek); if(!camUser()){ cam.want=lerp(intro.w0,3.5,ee); cam.target.lerp(new V3(p.x,0.4,p.z),Math.min(1,dt*(0.6+2.4*ee))); }
+  const p=c.g.position, ek=clamp(intro.t/2.6,0,1), ee=ek*ek*(3-2*ek); if(!camUser()){ const A=introAim(c,dt); cam.want=lerp(intro.w0,3.5*A.z,ee); cam.target.lerp(A.t,Math.min(1,dt*(0.6+2.4*ee))); }
   if(intro.t>2.2){ $('#introSkip').style.opacity=''; $('#demo').style.opacity=''; } else if(DM.cards)for(const C of DM.cards)if(C)C.t=0; /* the cards' clocks start when they show */ if(intro.t>2.7)$('#pips').style.opacity=''; /* the heart once the camera has settled */ if(intro.t>3.5)$('#intro').classList.remove('slow');
   if(c.state==='idle')c.stT=Math.max(c.stT||0,2); else if(!c.carried&&!['pet','flop','boop','groom'].includes(c.state))setState(c,'idle',3);
   const n=W.stat.good-intro.g0; if(n>=INTRO_N){ endIntro(); return; }

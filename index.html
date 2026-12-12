@@ -518,8 +518,12 @@ const Snd={ac:null,musicOn:true,
   pop(){ if(!this.ac)return; const t=this.ac.currentTime; this.note(660,t,0.15,0.12,'sine'); },
   plop(){ if(!this.ac)return; const ac=this.ac, t=ac.currentTime, o=ac.createOscillator(), g=ac.createGain(); o.type='sine'; o.frequency.setValueAtTime(rand(820,980),t); o.frequency.exponentialRampToValueAtTime(240,t+0.13);
     g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.11,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.2); o.connect(g); g.connect(this.sfx); o.start(t); o.stop(t+0.25); },
-  scoop(){ if(!this.ac)return; const ac=this.ac,t=ac.currentTime; const s=ac.createBufferSource(); s.buffer=this.noise; const f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=900; f.Q.value=1.5; const g=ac.createGain();
-    g.gain.setValueAtTime(0.3,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.3); s.connect(f); f.connect(g); g.connect(this.sfx); s.start(t); s.stop(t+0.32); this.note(880,t+0.25,0.1,0.25,'sine'); },
+  scoop(){ if(!this.ac)return; const ac=this.ac,t=ac.currentTime;
+    const swish=(t0,vol,len,f0,f1)=>{ const s=ac.createBufferSource(); s.buffer=this.noise; const f=ac.createBiquadFilter(); f.type='lowpass'; f.Q.value=0.4;
+      f.frequency.setValueAtTime(f0,t0); f.frequency.exponentialRampToValueAtTime(f1,t0+len); const g=ac.createGain();
+      g.gain.setValueAtTime(0.0001,t0); g.gain.exponentialRampToValueAtTime(vol,t0+len*0.35); g.gain.exponentialRampToValueAtTime(0.0001,t0+len);
+      s.connect(f); f.connect(g); g.connect(this.sfx); s.start(t0,Math.random()*1.5); s.stop(t0+len+0.02); };
+    swish(t,0.17,0.32,1500,650); swish(t+0.26,0.11,0.26,1200,550); this.note(784,t+0.5,0.045,0.5,'sine'); this.note(1175,t+0.56,0.025,0.45,'sine'); },
   cricket(v=1){ if(!this.ac)return; const ac=this.ac, t=ac.currentTime, f=rand(4200,5200), pan=ac.createStereoPanner?ac.createStereoPanner():null; if(pan)pan.pan.value=rand(-0.8,0.8);
     const n=3+Math.floor(Math.random()*3); for(let i=0;i<n;i++){ const s=t+i*0.055, o=ac.createOscillator(); o.type='sine'; o.frequency.value=f; const g=ac.createGain();
       g.gain.setValueAtTime(0.0001,s); g.gain.exponentialRampToValueAtTime(0.022*v,s+0.006); g.gain.exponentialRampToValueAtTime(0.0001,s+0.04); o.connect(g); if(pan){ g.connect(pan); } else g.connect(this.sfx); o.start(s); o.stop(s+0.05); }
@@ -4041,7 +4045,7 @@ function updateTips(dt){ const busy=evBusy()||tutQuiet()||br.c||firstAdopt()||in
   if(T.tap){ const r=buttMarkTick(c,tips.t); if(r)patGesture(tips.t,r.x,r.y,r.a,r.vis); } }
 function begin(){ Snd.init(); if(musT.b.classList.contains('ontitle')){ musT.b.classList.remove('ontitle'); musT.home.insertBefore(musT.b,musT.next); musT.b.hidden=true; } $('#start').hidden=true; W.started=true; cam.theta=0.55; Snd.meow(1.2,0.5); pickGoals(); handVis(); hud(); if((W.stat.good||0)<INTRO_N)setTimeout(()=>{ if(W.started&&!W.paused)startIntro(); },2200); }
 // music on the title screen: plays at once where autoplay is allowed (e.g. installed app), otherwise from the first touch anywhere
-Snd.init(); if(Snd.ac&&Snd.ac.state!=='running'){ const EV=['pointerdown','keydown','touchend'], wake=()=>{ Snd.ac.resume(); for(const ev of EV)removeEventListener(ev,wake,true); }; for(const ev of EV)addEventListener(ev,wake,true); }
+Snd.init(); if(Snd.ac){ const wake=()=>{ if(Snd.ac.state!=='running'){ try{ Snd.ac.resume().catch(()=>{}); }catch(e){} } }; for(const ev of ['pointerdown','keydown','touchend'])addEventListener(ev,wake,true); document.addEventListener('visibilitychange',()=>{ if(!document.hidden)wake(); }); addEventListener('pageshow',wake); }
 (()=>{ const st=$('#start'), b=document.createElement('button'); b.id='bLang'; b.className='hbtn pill icon'; b.dataset.notr=''; b.setAttribute('aria-label',LANG_NAMES[LANG]); b.innerHTML=FLAGS[LANG]; st.querySelector('.card').appendChild(b);
   b.onclick=()=>{ if($('#langPick'))return; const o=document.createElement('div'); o.id='langPick'; o.dataset.notr='';
     o.innerHTML=`<div class="lp">${LANGS.map(l=>`<button data-l="${l}" class="${l===LANG?'on':''}" lang="${l}"><span class="fl">${FLAGS[l]}</span><span>${LANG_NAMES[l]}</span></button>`).join('')}</div>`;

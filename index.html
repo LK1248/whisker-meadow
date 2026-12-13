@@ -1758,10 +1758,13 @@ function animateCat(c,dt,t){
 }
 
 /* ================= HELPER (visible caretaker) ================= */
+function legPose(m,kneel,sw,kk){ const A=m.legs[0], B=m.legs[1]; /* front leg: thigh level, shin down; back leg: knee on the grass, shin behind */
+  A.rotation.x=kneel?lerp(A.rotation.x,-1.5,kk):sw; B.rotation.x=kneel?lerp(B.rotation.x,-0.15,kk):-sw;
+  if(A.knee)A.knee.rotation.x=kneel?lerp(A.knee.rotation.x,1.5,kk):Math.max(0,A.rotation.x)*0.9; if(B.knee)B.knee.rotation.x=kneel?lerp(B.knee.rotation.x,1.6,kk):Math.max(0,B.rotation.x)*0.9; }
 function personMesh(o={}){
   const g=new THREE.Group(), shirt=o.shirt||pick([0x6cbf8a,0xf2a35e,0x7fb2e5,0xe58fb5,0xb48cff,0xffd84d]), skin=o.skin||pick([0xf6d2b4,0xd9a27b,0x9b6a4a,0xf0c8a0,0x6e4a33]), hair=o.hair||pick([0x4a3426,0x2a2421,0xc98a3d,0x7a4a2a,0x9a9a9a]), pants=o.pants||pick([0x4f5d8a,0x6b4f3a,0x3f6f5a]);
   const hips=new THREE.Group(); hips.position.y=0.62; g.add(hips);
-  const legs=[1,-1].map(sx=>{ const L=new THREE.Group(); L.position.set(0.11*sx,0,0); hips.add(L); L.add(mesh(G.cyl,pants,{p:[0,-0.3,0],s:[0.085,0.6,0.085]})); L.add(mesh(G.sph,0x5a4033,{p:[0,-0.6,0.05],s:[0.1,0.06,0.14]})); return L; });
+  const legs=[1,-1].map(sx=>{ const L=new THREE.Group(); L.position.set(0.11*sx,0,0); hips.add(L); L.add(mesh(G.cyl,pants,{p:[0,-0.15,0],s:[0.085,0.3,0.085]})); const K=new THREE.Group(); K.position.y=-0.3; L.add(K); L.knee=K; K.add(mesh(G.sph,pants,{s:[0.044,0.044,0.044]})); K.add(mesh(G.cyl,pants,{p:[0,-0.15,0],s:[0.085,0.3,0.085]})); K.add(mesh(G.sph,0x5a4033,{p:[0,-0.3,0.05],s:[0.1,0.06,0.14]})); return L; });
   hips.add(mesh(G.cyl,shirt,{p:[0,0.3,0],s:[0.22,0.6,0.17]})); hips.add(mesh(G.sph,shirt,{p:[0,0.6,0],s:[0.23,0.12,0.18]}));
   if(o.woman){ if(!G.skirt)G.skirt=new THREE.CylinderGeometry(0.55,1,1,18);
     hips.add(mesh(G.skirt,o.skirt||pick([0xd9637a,0x4f6fb0,0x7a5aa8,0x3f8a6a,0xe08a3c,0x8a4a5a]),{p:[0,-0.1,0],s:[0.3,0.38,0.25]})); }
@@ -1841,7 +1844,7 @@ function updateHelper(hp,dt,t){
   hp.phase+=dt*hp.speed*7; const sw=Math.sin(hp.phase)*0.55*Math.min(1,hp.speed);
   const kneel=hp.state==='kneel'||hp.state==='rest', kk=Math.min(1,dt*6);
   hp.hips.position.y=lerp(hp.hips.position.y,kneel?0.32:0.62+Math.abs(Math.sin(hp.phase))*0.02,kk);
-  hp.legs[0].rotation.x=kneel?lerp(hp.legs[0].rotation.x,-1.5,kk):sw; hp.legs[1].rotation.x=kneel?lerp(hp.legs[1].rotation.x,-0.2,kk):-sw;
+  legPose(hp,kneel,sw,kk);
   const petting=kneel&&hp.task&&hp.task.kind==='pet';
   hp.arms[0].rotation.x=kneel?lerp(hp.arms[0].rotation.x,-1.2+(petting?Math.sin(t*2.2)*0.3:Math.sin(t*6)*0.2),kk):-sw*0.8;
   hp.arms[1].rotation.x=kneel?lerp(hp.arms[1].rotation.x,-0.9,kk):sw*0.8;
@@ -2865,7 +2868,7 @@ function stepPerson(m,dt,t,wave){
   const p=m.g.position, dx=m.target.x-p.x, dz=m.target.z-p.z, d=Math.hypot(dx,dz);
   if(d>0.05){ m.heading=angLerp(m.heading,Math.atan2(dx,dz),dt*6); const sp=Math.min(0.95,d*2+((m.route&&m.route.length)?0.6:0)); p.x+=Math.sin(m.heading)*sp*dt; p.z+=Math.cos(m.heading)*sp*dt; m.speed=sp; } else { m.speed=0; m.heading=angLerp(m.heading,m.face??0,dt*3); }
   m.phase=(m.phase||0)+dt*m.speed*7; const sw=Math.sin(m.phase)*0.55*Math.min(1,m.speed), kk=Math.min(1,dt*6);
-  m.hips.position.y=lerp(m.hips.position.y,m.kneel?0.32:0.62,kk); m.legs[0].rotation.x=m.kneel?lerp(m.legs[0].rotation.x,-1.5,kk):sw; m.legs[1].rotation.x=m.kneel?lerp(m.legs[1].rotation.x,-0.2,kk):-sw;
+  m.hips.position.y=lerp(m.hips.position.y,m.kneel?0.32:0.62,kk); legPose(m,m.kneel,sw,kk);
   const wv=wave&&!m.kneel&&m.speed<0.05; m.arms[0].rotation.x=m.kneel?lerp(m.arms[0].rotation.x,-1.1,kk):wv?-2.6:m.carry?-0.9:-sw*0.8; m.arms[0].rotation.z=wv?Math.sin(t*6)*0.4:0; m.arms[1].rotation.x=m.carry?-0.9:sw*0.8; m.g.rotation.y=m.heading; }
 function arrived(m){ return (!m.route||!m.route.length)&&dist2(m.g.position,m.target)<0.2; }
 function routeIn(h,i,n){ const gx=(i-(n-1)/2)*0.65, ox=(i-(n-1)/2)*0.6; /* each person keeps their own lane */ return [new V3(-3.6+ox,0,-h-8.3),new V3(-3.6+ox,0,-h-2.9-ox*0.5),new V3(gx,0,-h-1.05)]; }

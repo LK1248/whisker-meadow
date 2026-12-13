@@ -1563,7 +1563,7 @@ function above(x,y){ return x.g.position.y>0.7*y.g.scale.y; } /* clear over the 
 function solid(c){ return c.away<=0&&!c.carried&&!c.outside&&!c.leaving&&!['litter','perch'].includes(c.state)&&!(c.state==='sleep'&&c.useItem); }
 // the gate swings open while a cat goes through it (or waits right at it), then closes
 function gateTick(dt){ if(!gateHinge)return; const h=LV().half; let want=0;
-  for(const c of W.cats){ if(c.away>0||c.carried||c.gateWait)continue; const p=c.g.position, dx=p.x, dz=p.z+h, d=Math.hypot(dx,dz); if(d>1.5)continue; if(c.outside||(c.state==='path'&&['out','home','hide'].includes(c.pathEnd))||dz<0.15){ want=1; break; } }
+  for(const c of W.cats){ if(c.away>0||c.carried||c.gateWait||(W.runaway&&W.runaway.c===c))continue; const p=c.g.position, dx=p.x, dz=p.z+h, d=Math.hypot(dx,dz); if(d>1.5)continue; if(c.outside||(c.state==='path'&&['out','home','hide'].includes(c.pathEnd))||dz<0.15){ want=1; break; } }
   const was=gateOpen; gateOpen=clamp(gateOpen+(want?dt*2.4:-dt*1.3),0,1); if(was<0.02&&gateOpen>=0.02)Snd.pop&&Snd.pop(); gateHinge.rotation.y=-1.62*(gateOpen<0.5?2*gateOpen*gateOpen:1-2*(1-gateOpen)*(1-gateOpen)); }
 function fence(c){ const p=c.g.position; p.x=clampX(p.x,0.35); p.z=clampZ(p.z,0.35);
   const sc=c.g.scale.x, dx=Math.sin(c.heading), dz=Math.cos(c.heading); /* nose and rump clear of the fence too */
@@ -2776,7 +2776,7 @@ function updateHints(dt){ toyTick(); tutLockTick(); needTick(dt); calmTick(); pa
   hintGap-=dt; const fairNext=W.time-(W.show0T??-99)<8&&W.cats.some(showReady); /* step 2 of the fair lesson follows at once */
   if(hintGap>0||!W.hints||!W.started||W.paused||tips.cur||!(gapOk||fairNext)||meetQ.length||cardQ.length)return;
   const petting=petRecent();
-  for(const h of HINTS){ if(hintDone.has(h.id)||(hintRetry[h.id]&&W.time<hintRetry[h.id]))continue; if(petting&&h.id!=='pet'&&h.id!=='belly')continue; /* don't cut into petting */ if(fairNext&&h.id!=='show')continue; if(!(fairNext&&h.id==='show')){ if(!teachOk()&&!['pet','find','roof','show0'].includes(h.id))continue; if(!lessonGap())continue; } /* a breather between lessons */ if((HINT_HOLD.has(h.id)||SHOP_FORCE.has(h.id))&&(evBusy()||W.stat.aday))continue; /* guided lessons wait for events, and for Adoption Day to end */ /* guided lessons wait for events */ if(((SHOP_FORCE.has(h.id)||HINT_HOLD.has(h.id))&&active().some(c=>c.gaze>0||c.blinkBackT>0))||boopAsk())continue; /* not while a cat is asking for a boop */ if(h.done&&h.done()&&h.when()){ hintDone.add(h.id); continue; } if(h.when()){ curHint=h; hintT=0; hintEl.className='g-'+h.g; { const L=typeof h.label==='function'?h.label():h.label, lb=hintEl.querySelector('.lab'); if(L.startsWith('<'))lb.innerHTML=L; else lb.textContent=L; } hintEl.hidden=false; break; } }
+  for(const h of HINTS){ if(hintDone.has(h.id)||(hintRetry[h.id]&&W.time<hintRetry[h.id]))continue; if(W.runaway&&h.id!=='find')continue; /* a cat is out: nothing gets in the way of looking for it */ if(petting&&h.id!=='pet'&&h.id!=='belly')continue; /* don't cut into petting */ if(fairNext&&h.id!=='show')continue; if(!(fairNext&&h.id==='show')){ if(!teachOk()&&!['pet','find','roof','show0'].includes(h.id))continue; if(!lessonGap())continue; } /* a breather between lessons */ if((HINT_HOLD.has(h.id)||SHOP_FORCE.has(h.id))&&(evBusy()||W.stat.aday))continue; /* guided lessons wait for events, and for Adoption Day to end */ /* guided lessons wait for events */ if(((SHOP_FORCE.has(h.id)||HINT_HOLD.has(h.id))&&active().some(c=>c.gaze>0||c.blinkBackT>0))||boopAsk())continue; /* not while a cat is asking for a boop */ if(h.done&&h.done()&&h.when()){ hintDone.add(h.id); continue; } if(h.when()){ curHint=h; hintT=0; hintEl.className='g-'+h.g; { const L=typeof h.label==='function'?h.label():h.label, lb=hintEl.querySelector('.lab'); if(L.startsWith('<'))lb.innerHTML=L; else lb.textContent=L; } hintEl.hidden=false; break; } }
 }
 
 /* ================= SNAPSHOT ================= */
@@ -3133,17 +3133,25 @@ function walkTo(c,x,z,end,sp){ walkPath(c,planTo(c,x,z),end,sp); c.plan=true; c.
 const pawGeo=new THREE.PlaneGeometry(0.17,0.17); let pawMat=null;
 /* who slips out the gate: a wary new stray that hasn't warmed up yet, a very playful cat full of love (zoomies), or a cat that's seriously neglected or bothered */
 function runKind(c){ if(c.s.aff<15||(c.s.full<12&&c.s.fun<20))return 'neglect'; { const a=W.time-(c.arrivedAt??-999); if(c.origin==='stray'&&a>75&&a<600&&c.s.aff<45)return 'wary'; } /* settled in for a bit, still not warmed up */ if(c.trait==='playful'&&c.age>=0.5&&c.s.aff>=75)return 'zoom'; return null; }
-function runaway(c){ const h=LV().half; const sp=pick(W.hideSpots||[{p:[1.6,-h-2.6]}]);
-  const pts=[new V3(0,0,-h+0.5),new V3(0,0,-h-0.7)]; (sp.via||[]).forEach(v=>pts.push(new V3(v[0],0,v[1]))); pts.push(new V3(sp.p[0],0,sp.p[1]));
-  c.outside=true; if(tag.c===c)tag.c=null; walkPath(c,planTo(c,0,-h+0.5).concat(pts.slice(1).map(v=>v.clone())),'hide',1.3); c.flick=1; /* around obstacles to the gate, then out */
+/* where a runaway goes over the fence: between posts on any side, far-from-camera spots much more likely */
+function runJumpSpot(){ const B=bnd(), cp=camera.position, C=[]; const sides=[[[B.x0,B.z0],[B.x1,B.z0],0,-1,'n'],[[B.x1,B.z0],[B.x1,B.z1],1,0,'e'],[[B.x1,B.z1],[B.x0,B.z1],0,1,'s'],[[B.x0,B.z1],[B.x0,B.z0],-1,0,'w']];
+  for(const [a,b,nx,nz,sd] of sides){ const L=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.ceil(L/1.1); for(let i=0;i<n;i++){ const f=(i+0.5)/n, x=a[0]+(b[0]-a[0])*f, z=a[1]+(b[1]-a[1])*f; if(f<0.08||f>0.92)continue; const d=Math.hypot(x-cp.x,z-cp.z); C.push({x,z,nx,nz,sd,w:d*d*d}); } }
+  let r=Math.random()*C.reduce((a,q)=>a+q.w,0); for(const q of C){ r-=q.w; if(r<=0)return q; } return C[0]; }
+function spotSide(x,z){ const B=bnd(), e=[[x-B.x1,'e'],[B.x0-x,'w'],[B.z0-z,'n'],[z-B.z1,'s']].sort((a,b)=>b[0]-a[0]); return e[0][1]; }
+function runaway(c){ const h=LV().half, B=bnd(), J=runJumpSpot(), opp={n:'s',s:'n',e:'w',w:'e'};
+  const ji=new V3(J.x-J.nx*0.5,0,J.z-J.nz*0.5), jo=new V3(J.x+J.nx*0.85,0,J.z+J.nz*0.85);
+  const spots=(W.hideSpots||[{p:[1.6,-h-2.6]}]).map(q=>({q,sd:spotSide(q.p[0],q.p[1])})).filter(o=>o.sd!==opp[J.sd]);
+  const sp=(spots.length?spots:[{q:pick(W.hideSpots||[{p:[1.6,-h-2.6]}]),sd:'n'}]).sort((a,b)=>Math.hypot(a.q.p[0]-jo.x,a.q.p[1]-jo.z)-Math.hypot(b.q.p[0]-jo.x,b.q.p[1]-jo.z))[0];
+  const pts=[ji,jo]; if(sp.sd!==J.sd){ const E=[J.sd,sp.sd]; pts.push(new V3(E.includes('e')?B.x1+1.4:B.x0-1.4,0,E.includes('n')?B.z0-1.4:B.z1+1.4)); } /* round the corner, outside the fence */ pts.push(new V3(sp.q.p[0],0,sp.q.p[1]));
+  c.outside=true; if(tag.c===c)tag.c=null; walkPath(c,planTo(c,ji.x,ji.z).concat(pts.slice(1).map(v=>v.clone())),'hide',1.3); c.flick=1; /* around obstacles to the fence, over it, then off to hide */
   if(!pawMat)pawMat=new THREE.MeshBasicMaterial({map:iconTexture('paw'),transparent:true,depthWrite:false});
   const trail=[];
-  W.runaway={c,t:0,trail,pawI:0,lastPaw:null,pts,trailMid:pts[1].clone().setY(0.1),looking:false,notified:false}; W.lastRun=W.time; }
+  W.runaway={c,t:0,trail,pawI:0,lastPaw:null,pts,jump:new V3(J.x,0,J.z),jo:jo.clone(),trailMid:jo.clone().setY(0.1),looking:false,notified:false}; W.lastRun=W.time; }
 function caughtEarly(c){ if(W.runaway&&W.runaway.notified){ W.stat.found++; c.s.aff=Math.min(100,c.s.aff+4); } else W.stat.quick=(W.stat.quick||0)+1; c.s.aff=Math.min(100,c.s.aff+2); spawnFx('h',c.g.position.clone().setY(0.9),3,.3); Snd.chirp(); floatWorld(c.g.position.clone().setY(1.2),'Got you!'); comeHome(c); }
 function runBlock(on){ let b=$('#runBlock'); if(on&&!b){ b=document.createElement('div'); b.id='runBlock'; for(const ev of ['pointerdown','pointermove','pointerup','wheel','touchstart','contextmenu'])b.addEventListener(ev,e=>{ e.stopPropagation(); if(ev!=='pointermove')e.preventDefault(); },{passive:false}); document.body.appendChild(b); } if(b)b.hidden=!on; $('#missing').classList.toggle('must',!!on); } /* first runaway: only Go look can be pressed */
 function renderMissing(){ const el=$('#missing'), R=W.runaway; if(!R||R.c.state==='path'&&R.c.pathEnd==='home'){ el.hidden=true; runBlock(false); return; } el.hidden=false; runBlock(!!(R.must&&!R.looking));
   if(!R.looking){ el.innerHTML=`<div class="fam">${PAWS_SVG}<div><div class="want">${R.c.name} is missing!</div><div class="sub">slipped out the gate</div></div></div><button id="mGo">Go look</button>`;
-    $('#mGo').onclick=()=>{ if(R.must){ R.must=false; W.stat.runLesson=1; } R.looking=true; cam.focus=null; cam.goTo=new V3(0,0.3,-LV().half-1.2); cam.want=Math.min(cam.want,7.5); renderMissing(); }; }
+    $('#mGo').onclick=()=>{ if(R.must){ R.must=false; W.stat.runLesson=1; } R.looking=true; cam.focus=null; cam.goTo=R.jo?new V3(R.jo.x,0.3,R.jo.z):new V3(0,0.3,-LV().half-1.2); cam.want=Math.min(cam.want,7.5); renderMissing(); }; }
   else el.innerHTML=`<div class="fam">${PAWS_SVG}<div><div class="want">Follow the paw prints</div><div class="sub">listen for meows</div></div></div>`; }
 function clearTrail(){ if(W.runaway)for(const m of W.runaway.trail)scene.remove(m); }
 function foundCat(c){ if(c.state!=='hiding')return; c.s.aff=Math.min(100,c.s.aff+6); c.s.aff=Math.min(100,c.s.aff+3); W.stat.found++; spawnFx('h',c.g.position.clone().setY(0.9),5,.4); Snd.chirp(); floatWorld(c.g.position.clone().setY(1.2),'Found you!'); reunionStart(c); }
@@ -3153,7 +3161,7 @@ function reunionStart(c){ clearTrail(); $('#missing').hidden=true; runBlock(fals
 function reunionTick(c,dt){ const U=c.reunion; if(!U){ setState(c,'idle',1); return; } U.t+=dt; c.speed=lerp(c.speed,0,Math.min(1,dt*6)); const cp=camera.position; c.heading=angLerp(c.heading,Math.atan2(cp.x-c.g.position.x,cp.z-c.g.position.z),Math.min(1,dt*5)); /* faces you */
   const k=U.n/5, held=P.mode==='stroke'&&S.cat===c; if(held)U.petted=true; U.hopT-=dt; if(!U.petted&&U.hopT<=0&&!(c.hopT>0)){ hop(c,0.36-0.24*k,0.5-0.1*k); U.hopT=lerp(0.75,2.4,k)*rand(0.85,1.15); } /* hops up at you, calmer with every pet */
   U.meowT-=dt; if(U.meowT<=0){ U.meowT=lerp(1.2,3.4,k)*rand(0.8,1.2); Snd.meow(1.18+0.12*Math.random()-0.12*k,0.8*(1-0.75*k),0.35*(1-k)); }
-  if(U.t>75){ c.reunion=null; c.reuHalf=false; W.runaway?comeHome(c):outsideHome(c); } } /* left alone too long: it heads home by itself */
+  } /* left alone too long: it heads home by itself */
 function reunionPet(c){ const U=c.reunion; if(!U)return; U.n++; c.purr=Math.max(c.purr,0.3+0.12*U.n); U.hopT=Math.max(U.hopT,1.2); U.meowT=Math.max(U.meowT,1.4);
   spawnFx('h',c.g.position.clone().setY(0.9),1+U.n,0.3,0.3); if(Snd.ac)Snd.note(REU_NOTES[Math.min(4,U.n-1)],Snd.ac.currentTime,0.16,0.5,'sine');
   if(U.n>=5){ c.reunion=null; c.s.aff=Math.min(100,c.s.aff+40); spawnFx('h',c.g.position.clone().setY(1),16,0.8,0.5); Snd.chime(); c.purr=1; c.slowBlink=1.9; c.reuHalf=false; W.runaway?comeHome(c):outsideHome(c); } } /* calm: a burst of love, then home */
@@ -3424,6 +3432,7 @@ function extraUpdate(dt){
     if(c.state==='path'&&c.pathEnd==='hide'&&!inB(c.g.position.x,c.g.position.z,-0.3)){ const p=c.g.position;
       if(!R.lastPaw||dist2(R.lastPaw,p)>=0.38){ const side=(R.pawI++%2?0.08:-0.08), hd=R.lastPaw?Math.atan2(p.x-R.lastPaw.x,p.z-R.lastPaw.z):c.heading; /* the way it walked */ const m=new THREE.Mesh(pawGeo,pawMat); m.rotation.x=-Math.PI/2; m.rotation.z=Math.PI+hd; /* toes forward */
         m.position.set(p.x+Math.cos(hd)*side,0.015,p.z-Math.sin(hd)*side); scene.add(m); R.trail.push(m); R.lastPaw=p.clone(); } }
+    if(c.state==='path'&&R.jump&&!(c.hopT>0)){ const d=Math.hypot(c.g.position.x-R.jump.x,c.g.position.z-R.jump.z), out=c.pathEnd==='hide'; if(d<0.45&&(out?!R.jOut:(c.pathEnd==='home'&&!R.jBack))){ hop(c,0.95,0.62); if(out)R.jOut=true; else R.jBack=true; } } /* over the fence */
     if(c.state==='hiding'){ R.hideT=(R.hideT||0)+dt; R.meowT=(R.meowT||0)-dt; if(R.meowT<=0){ const urgency=Math.min(1,R.t/120), swell=Math.min(1,R.hideT/RUN_SWELL); const k=Math.max(urgency,swell); R.meowT=rand(3.2,5)*(1-0.68*k); const d=dist2(cam.target,c.g.position); const vol=clamp(1-d/40,0.6,1)*(1+RUN_NEAR*clamp(1-d/RUN_NEAR_D,0,1))*RUN_MEOW0*(1+(RUN_PEAK-1)*k*k*(3-2*k)); /* louder as the meows come faster, eased */ Snd.meow((1.2-0.15*urgency)*(1+0.12*k),vol,k); if(k>0.6&&Math.random()<k-0.4)Snd.meow((1.25+0.1*k),vol*0.85,k,0.42); if(d<6||k>0.6)showIcon(c,'sniff',1.6); } }
     if(!R.notified){ if(R.delay==null){ R.delay=(W.stat.runNotes||0)===0?5:rand(5,30); R.outT=0; }
       if(!inB(c.g.position.x,c.g.position.z,0))R.outT+=dt;
@@ -3926,7 +3935,7 @@ function endBrushTut(ok){ const c=br.c; if(!c)return; br.c=null; br.done=true; W
   $('#intro').classList.add('off'); setTimeout(()=>{ if(!intro.c&&!bt.c&&!pl.a&&!br.c)$('#intro').hidden=true; },750); for(const id of ['#ghost','#pips','#introSkip'])$(id).hidden=true; $('#ghost').classList.remove('tap');
   if(ok){ spawnFx('spark',c.g.position.clone().setY(0.9*c.g.scale.y),14,0.5,0.18); Snd.chime(); tagFor(c,4); } hintGap=8; }
 function updateBrushTut(dt){
-  if(!br.c){ br.wait=(br.wait||0)-dt; if(br.wait<=0){ br.wait=3; if(brushReady()&&uiGapOk()&&!petRecent()&&!boopAsk())startBrushTut(); } return; }
+  if(!br.c){ br.wait=(br.wait||0)-dt; if(br.wait<=0){ br.wait=3; if(brushReady()&&!W.runaway&&uiGapOk()&&!petRecent()&&!boopAsk())startBrushTut(); } return; }
   const c=br.c; if(c.away>0||c.outside||c.leaving||c.carried){ endBrushTut(false); return; } br.t+=dt; tag.c=null;
   if(burrCount(c)===0){ endBrushTut(true); return; }
   if(br.stage==='tool'&&W.tool==='brush'){ br.stage='scrub'; br.t=0; }
@@ -4007,7 +4016,7 @@ function endPairTut(ok){ const {a,b}=pl; if(!a)return; dropGhostCat();  for(cons
   hintGap=8; }
 function updatePairTut(dt){
   if(!pl.a&&pl.back!=null){ if(camUser())pl.back=null; else { pl.thT+=dt; const e=angDiff(cam.theta,pl.back), r=1.1*Math.min(1,(pl.thT/1.5)**2); cam.theta+=e*Math.min(1,dt*r); if(Math.abs(e)<0.003)pl.back=null; } } /* turn back afterwards, easing in */
-  if(!pl.a){ pl.wait=(pl.wait||0)-dt; if(pl.wait<=0){ pl.wait=3; if(pairReady()&&uiGapOk()&&!petRecent()&&!boopAsk())startPairTut(); } return; }
+  if(!pl.a){ pl.wait=(pl.wait||0)-dt; if(pl.wait<=0){ pl.wait=3; if(pairReady()&&!W.runaway&&uiGapOk()&&!petRecent()&&!boopAsk())startPairTut(); } return; }
   const {a,b}=pl; if([a,b].some(c=>c.away>0||c.outside||c.leaving)){ endPairTut(false); return; } pl.t+=dt; tag.c=null;
   const held=W.cats.find(c=>c.carried); if(held)pl.held=held;
   if(pl.stage==='lift'&&W.stat.drops>pl.lastDrop&&!held){ pl.lastDrop=W.stat.drops; pl.stage='carry'; pl.t=0; Snd.chime&&Snd.chime(); }

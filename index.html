@@ -1619,7 +1619,7 @@ function collide(){
 const FL_V=new THREE.Vector3();
 let BUTT_HX=-0.3, BUTT_HZ=0.12, BUTT_HY=0.1;
 function flopLook(c,dt,on){ if(!c.headP0)c.headP0=c.head.position.clone(); const inv=on&&c.flopInv, k2=inv?(c.flopS||0):0;
-  FL_V.copy(c.headP0); if(inv){ FL_V.y-=0.42; FL_V.z+=0.2+0.12*k2; } /* head level with the body, neck reaching out */ { const b=c.buttK||0; if(b>0&&!inv){ const kb=b*b*(3-2*b); FL_V.z+=BUTT_HZ*kb; FL_V.y+=BUTT_HY*kb; } } /* butt taps: neck stretches forward and a bit up */ c.head.position.lerp(FL_V,Math.min(1,dt*8)); } // neck reaches out with the stretch
+  FL_V.copy(c.headP0); if(inv){ FL_V.y-=0.42; FL_V.z+=0.2+0.12*k2; } /* head level with the body, neck reaching out */ if(c.carried){ FL_V.y-=0.34; FL_V.z+=0.06; } /* held upright: the head comes forward, in front of the chest */ { const b=c.buttK||0; if(b>0&&!inv){ const kb=b*b*(3-2*b); FL_V.z+=BUTT_HZ*kb; FL_V.y+=BUTT_HY*kb; } } /* butt taps: neck stretches forward and a bit up */ c.head.position.lerp(FL_V,Math.min(1,dt*8)); } // neck reaches out with the stretch
 function animateCat(c,dt,t){
   if(c.away>0)return;
   const st=c.state, moving=c.speed>0.05; c.phase+=dt*(2+c.speed*8);

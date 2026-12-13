@@ -1436,7 +1436,7 @@ function updateCat(c,dt){
   if(c.lunge>0){ c.lunge-=dt; const p=c.g.position, ls=c.lungeSp||1.6; p.x+=Math.sin(c.heading)*ls*dt; p.z+=Math.cos(c.heading)*ls*dt; if(c.lunge<=0)c.lungeSp=0; }
   switch(c.state){
     case 'path': { const wp=c.path&&c.path[0]; if(!wp&&c.gateWait){ c.speed=0; c.heading=0; c.stT=9;
-        if(!W.paused){ c.gateT=(c.gateT||0)+dt; if(c.gateT>120&&!(meetCur&&(meetCur.kits||[meetCur.c]).includes(c))&&!meetQ.some(m=>(m.kits||[m.c]).includes(c)))strayIn(c); } break; } /* waiting at the gate to be welcomed */
+        if(!W.paused){ if(c.inDelay>0&&(c.inDelay-=dt)<=0){ strayIn(c); break; } c.gateT=(c.gateT||0)+dt; if(c.inDelay==null&&c.gateT>120&&!(meetCur&&(meetCur.kits||[meetCur.c]).includes(c))&&!meetQ.some(m=>(m.kits||[m.c]).includes(c)))strayIn(c,c.mother&&c.inTo?(c.inTo[0]>0?1.8:0.9):0); } break; } /* waiting at the gate to be welcomed */
       if(!wp){ pathDone(c); break; }
       { c.vaultT=(c.vaultT||0)+dt; c.vaultCD=Math.max(0,(c.vaultCD||0)-dt); if(c.vaultT>0.8){ const moved=c.vaultP?Math.hypot(c.vaultP.x-c.g.position.x,c.vaultP.z-c.g.position.z):1;
           if(moved<0.12&&c.hopT<=0&&c.vaultCD<=0&&Math.hypot(wp.x-c.g.position.x,wp.z-c.g.position.z)>0.3){ vaultOver(c,wp); } /* stuck: jump over it */
@@ -2417,8 +2417,8 @@ function occ(){ return W.cats.length/Math.max(1,LV().cap); } let strayDue=false,
 function strayGap(){ const open=Math.max(1,LV().cap-W.cats.length); return clamp(100/(open+1),12,50)*rand(0.85,1.15); } /* more room, more strays */
 function arriveStray(){
   const h=LV().half, room=LV().cap-W.cats.length; if(room<=0)return; W.stat.strays=strayCount()+1;
-  if(room>=3&&(occ()<0.4||Math.random()<0.25)){ const mama=makeCat({sex:'f',coat:randomCoat(),age:1,origin:'stray',fixed:true,x:0,z:-h-2.8,s:{aff:rand(15,25),full:35,fun:40,groom:20,health:50,clean:70}}); mama.litters=1; mama.heading=0; strayWait(mama,0,-h-0.85,0,-h+2.2);
-    const kids=[]; for(let i=0;i<2;i++){ const k=makeCat({coat:inherit(mama.coat,randomCoat()),age:rand(0.08,0.2),origin:'stray',mother:mama.id,parents:[mama.id],x:rand(-.5,.5),z:-h-3.1,s:{aff:rand(25,40),full:50,fun:60,groom:30,health:60,clean:70}}); addBond(k,mama,60); k.heading=0; strayWait(k,i?0.42:-0.42,-h-0.6,rand(-.6,.6),-h+1.8); kids.push(k); }
+  if(room>=3&&(occ()<0.4||Math.random()<0.25)){ const mama=makeCat({sex:'f',coat:randomCoat(),age:1,origin:'stray',fixed:true,x:0,z:-h-2.8,s:{aff:rand(15,25),full:35,fun:40,groom:20,health:50,clean:70}}); mama.litters=1; mama.heading=0; strayWait(mama,0,-h-1.05,0,-h+2.2);
+    const kids=[]; for(let i=0;i<2;i++){ const k=makeCat({coat:inherit(mama.coat,randomCoat()),age:rand(0.08,0.2),origin:'stray',mother:mama.id,parents:[mama.id],x:rand(-.5,.5),z:-h-3.1,s:{aff:rand(25,40),full:50,fun:60,groom:30,health:60,clean:70}}); addBond(k,mama,60); k.heading=0; strayWait(k,i?0.62:-0.62,-h-0.55,i?0.75:-0.75,-h+1.55); kids.push(k); }
     addBond(kids[0],kids[1],60); W.stat.rescues+=3; meet(mama,'mama',[mama],[mama,...kids]); } /* one welcome for the whole family */
   else if(W.exoticNext||(W.level>=3&&Math.random()<0.12)){ W.exoticNext=false; const coat=exoticCoat();
     const c=makeCat({coat,age:1,origin:'stray',fixed:true,x:rand(-0.3,0.3),z:-h-2.8,s:{aff:rand(15,25),full:rand(35,50),fun:40,groom:rand(20,35),health:rand(50,60),clean:70}});
@@ -2427,7 +2427,7 @@ function arriveStray(){
   checkCollection(); hud(); }
 // a stray waits just outside the gate until it has been welcomed (its card shown and closed), then walks in
 function strayWait(c,wx,wz,ix,iz){ c.outside=true; c.gateWait=true; c.gateT=0; c.inTo=[ix,iz+LV().half]; c.heading=0; walkPath(c,[new V3(wx,0,wz)],'gateWait',0.9); }
-function strayIn(c){ if(!c.gateWait)return; c.gateWait=false; const h=LV().half, [ix,iz]=c.inTo||[0,2], x0=c.g.position.x*0.4;
+function strayIn(c,delay){ if(!c.gateWait)return; if(delay>0){ c.inDelay=delay; return; } c.inDelay=null; c.gateWait=false; const h=LV().half, [ix,iz]=c.inTo||[0,2], x0=c.g.position.x*0.4;
   walkPath(c,[new V3(x0,0,-h-0.35),new V3(x0*0.5,0,-h+0.6),new V3(ix,0,iz-h)],'home',1); }
 function heartBetween(a,b){ const mid=a.g.position.clone().add(b.g.position).multiplyScalar(0.5).setY(1.0); spawnFx('h',mid,1,0.05,0.35+getBond(a,b)/250); }
 function checkCollection(){ W.stat.coatsMax=Math.max(W.stat.coatsMax||0,new Set(W.cats.map(c=>coatName(c.coat))).size); W.maxCats=Math.max(W.maxCats||0,W.cats.length); }
@@ -2456,7 +2456,7 @@ function nextMeet(){
     <div class="t3">${ICO_H}<div class="tb"><i style="width:${c.s.health}%;background:#5fb35a"></i></div></div></div>`).join('');
   $('#meet').hidden=false; handVis(); Snd.meow(m.c.age<1?1:1.15,0.6,0,0,m.c.age<1); if(m.origin==='born')Snd.chime(); spawnFx('h',m.c.g.position.clone().setY(1),4,.4);
 }
-$('#mOk').onclick=()=>{ if(meetCur){ const ks=(meetCur.kits||[meetCur.c]); if(ks.some(k=>k.gateWait))cam.sf={cats:ks.slice(),t:0,dur:4.5}; ks.forEach(strayIn); } const q=meetQ.splice(0); nextMeet(); meetQ.push(...q); }; // close; any queued meet waits for the gap
+$('#mOk').onclick=()=>{ if(meetCur){ const ks=(meetCur.kits||[meetCur.c]); if(ks.some(k=>k.gateWait))cam.sf={cats:ks.slice(),t:0,dur:4.5}; ks.forEach((k,i)=>strayIn(k,i*0.9)); } /* kittens follow mama through the gate one at a time */ const q=meetQ.splice(0); nextMeet(); meetQ.push(...q); }; // close; any queued meet waits for the gap
 let hideHintTemp=false;
 
 /* ================= ACHIEVEMENTS ================= */

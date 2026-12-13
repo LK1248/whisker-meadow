@@ -3446,7 +3446,7 @@ function extraUpdate(dt){
   W.unpaid=false; /* helpers have no wages (v247) */
   if(cam.goTo){ cam.target.lerp(cam.goTo,Math.min(1,dt*2.5)); if(cam.target.distanceTo(cam.goTo)<0.1)cam.goTo=null; }
   runT-=dt; if(runT<=0){ runT=15; if(!tutQuiet()&&!tutAny()&&!strayHold()&&$('#modal').hidden&&!SF.on&&!W.runaway&&!W.family&&LT()>120&&W.time-W.lastInput<30&&W.time-(W.lastRun||-999)>150){ const cand=active().filter(c=>runKind(c)&&!c.carried&&!c.outside&&!c.leaving&&['idle','walk'].includes(c.state)&&c.age>0.3&&W.time-(c.ranT??-999)>480); /* the same cat doesn't bolt again for 8 min */
-    if(cand.length){ const c=pick(cand), k=runKind(c); if(Math.random()<(k==='wary'?0.45:k==='neglect'?0.5:0.3)){ c.ranT=W.time; runaway(c); } } } }
+    if(cand.length){ const c=pick(cand), k=runKind(c); if(k==='neglect'&&W.time-(W.lastRun||-999)<600){} /* neglect: one runaway per 10 min at most, the meadow's other signals do the rest */ else if(Math.random()<(k==='wary'?0.45:k==='neglect'?0.5:0.3)){ c.ranT=W.time; rec('runaway',`${c.name} ${k} aff ${Math.round(c.s.aff)} full ${Math.round(c.s.full)} fun ${Math.round(c.s.fun)} trait ${c.trait}`); runaway(c); } } } }
   wildTick(dt); const R=W.runaway; if(!R&&document.getElementById('runBlock')&&!$('#runBlock').hidden)runBlock(false); /* never leave the lesson blocker up */
   if(R){ R.t+=dt; const c=R.c;
     // paw prints appear behind the runaway as it goes (only outside the fence)
@@ -3458,7 +3458,7 @@ function extraUpdate(dt){
     if(!R.notified){ if(R.delay==null){ R.delay=(W.stat.runNotes||0)===0?5:rand(5,30); R.outT=0; }
       if(!inB(c.g.position.x,c.g.position.z,0))R.outT+=dt;
       if(R.outT>=R.delay&&(c.pathEnd==='hide'||c.state==='hiding')){ R.notified=true; R.must=!W.stat.runLesson; W.stat.runNotes=(W.stat.runNotes||0)+1; renderMissing(); toast(c.name+' slipped out!'); Snd.meow(0.95,0.6); } }
-    if(R.t>240&&c.state==='hiding')comeHome(c); }
+    if(R.t>240&&c.state==='hiding'){ c.ranT=W.time+420; comeHome(c); } /* came back on its own: 15 min before it can bolt again */ }
   donT-=dt; if(donT<=0){ donT=25; /* visitors' donations grow with how well the cats are looked after */ let amt=0; for(const c of active()){ if(c.outside||c.leaving)continue; const s=c.s; amt+=2.2*clamp(((s.aff+s.health+s.groom+s.full)/4-(c.fleas?15:0)-45)/40,0,1); }
   amt=Math.round(amt*(1+W.stars*0.2)); if(amt>0){ W.money+=amt; W.earned+=amt; if(W.jarPos)floatWorld(W.jarPos.clone().setY(1.2),'+$'+amt); hud(); } }
   const f=W.family; famGlow(f);
@@ -3604,7 +3604,7 @@ function update(dt){
   famT-=dt; if(famT<=0){ famT=5; tryFamily(); }
   if(!W.dropoff&&occ()<0.51){ if(!strayDue){ strayDue=true; rec('stray','owed '+W.cats.length+'/'+LV().cap); } strayT=Math.min(strayT,Math.max(0.5,strayLast+20-W.time)); } /* one after another */
   strayT-=dt; if(strayT<=0){ const act=active(); const avgH=act.reduce((a,c)=>a+c.s.health,0)/Math.max(1,act.length);
-    if(!firstBye()&&!strayHold()&&!famDue()&&W.cats.length<LV().cap&&(avgH>=50||strayDue))startDropoff();
+    if(!firstBye()&&!strayHold()&&(!famDue()||strayDue)&&W.cats.length<LV().cap&&(avgH>=50||strayDue))startDropoff(); /* a meadow under half full gets its stray even when a family is due (the family waits for the drop-off) */
     if(W.dropoff&&!W.dropoff.gift){ strayDue=false; strayLast=W.time; } strayT=W.dropoff&&!W.dropoff.gift?strayGap():strayDue?1:rand(6,10); }
   birdT-=dt; if(birdT<=0){ birdT=rand(6,14); if(birds.length<3+W.level&&!weather.raining)makeBird(); }
   slowT-=dt; if(slowT<=0){ slowT=0.3; hud(); const a=active(); if(a.length>=4&&a.every(c=>c.s.health>=80))unlock('bliss'); }

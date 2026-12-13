@@ -81,7 +81,9 @@ function* modalAct(){ const mb=$('#mbox'); const g=shopForce(), all=[...mb.query
   const other=all.filter(b=>!b.classList.contains('x'));
   if(other.length&&R()<CFG.explore){ const b=pick(other); note('modal explore '+(b.id||b.dataset.buy||(b.textContent||'').trim().slice(0,20))); b.click(); yield Fr(rnd(0.8,3)); return; }
   const x=mb.querySelector('.x'); yield Fr(rnd(1,3)*(CFG.distract>0.4?1.5:1)); if(!$('#modal').hidden){ if(x){ note('modal close'); x.click(); } else if(other.length){ note('modal first '+(other[0].id||(other[0].textContent||'').trim().slice(0,20))); other[0].click(); } } yield Fr(0.3); }
-function* freeAct(){ const tool=W.tool, cs=visCats(), wts=[['pet',tool==='hand'&&cs.length?5:0],['scrub',tool==='brush'&&cs.length?3:0],['wave',tool==='wand'?2:0],['tapcat',cs.length?1:0],['pan',CFG.cam*1.5],['pinch',CFG.cam*0.6],['ui',CFG.explore*6],['tool',CFG.explore*3],['ground',0.6],['idle',CFG.distract*6]];
+/* a bowl running low while a cat is hungry, or a dirty litter box: attentive players see to it */
+function careItem(){ return items.find(i=>i.kind==='bowl'&&i.portions<i.cap*0.5&&W.cats.some(c=>c.s.full<50))||items.find(i=>i.kind==='litter'&&i.dirt>=2)||null; }
+function* freeAct(){ const tool=W.tool, cs=visCats(), wts=[['pet',tool==='hand'&&cs.length?5:0],['scrub',tool==='brush'&&cs.length?3:0],['wave',tool==='wand'?2:0],['tapcat',cs.length?1:0],['pan',CFG.cam*1.5],['pinch',CFG.cam*0.6],['ui',CFG.explore*6],['tool',CFG.explore*3],['ground',0.6],['idle',CFG.distract*6],['care',careItem()?(CFG.care??2):0]];
   let s=wts.reduce((a,w)=>a+w[1],0)*R(); let k='idle'; for(const w of wts){ s-=w[1]; if(s<=0){ k=w[0]; break; } }
   if(k==='pet'){ yield* stroke(pick(cs),rnd(2,7)*(CFG.distract>0.4?0.6:1),'free'); return; }
   if(k==='scrub'){ yield* stroke(pick(cs),rnd(2,5),'free',true); return; }
@@ -91,6 +93,7 @@ function* freeAct(){ const tool=W.tool, cs=visCats(), wts=[['pet',tool==='hand'&
   if(k==='pinch'){ yield* pinch(); return; }
   if(k==='ui'){ const sel=pick(['#bCats','#bShop','#bBadges','#bSnap','#bHints']); yield* clickSel(sel,'free ui'); return; }
   if(k==='tool'){ yield* clickSel(`[data-tool=${pick(['hand','hand','brush','laser'])}]`,'free tool'); return; }
+  if(k==='care'){ const it=careItem(); const p=it&&scr(it.pos.clone().setY(0.25)); if(!p){ if(it)yield* panTo(it.pos,'care'); return; } yield* tapXY(p.x,p.y,'care '+it.kind); return; }
   if(k==='ground'){ yield* tapXY(rnd(30,innerWidth-30),rnd(TOP+40,innerHeight-BOT-20),'free ground'); return; }
   note('idle'); yield Fr(R()<CFG.distract*0.3?rnd(15,40):rnd(1.5,6)); }
 
@@ -102,6 +105,7 @@ function* decide(){
   if(__simMs()/1000<sigT){ yield 1; return; } // noticing what changed takes a moment
   if(vis($('#mOk'))){ yield Fr(rnd(1,4)*(CFG.distract>0.4?1.6:1)); note('meet hello'); $('#mOk').click(); yield Fr(0.4); return; }
   if(!$('#modal').hidden){ yield* modalAct(); return; }
+  if(CFG.afk&&R()<CFG.afk*0.02){ note('afk'); yield Fr(rnd(60,240)); return; } /* steps away from the game, leaving it running */
   if(W.paused){ const b=[...document.querySelectorAll('button')].find(b=>vis(b)&&b.closest('[id]')&&!b.closest('#hud,#dock,.tools,#top')&&/big|ok/i.test(b.className+b.id)); note('paused '+(b?'click '+(b.id||b.textContent.trim().slice(0,15)):'stuck')); if(b)b.click(); yield Fr(1); return; }
   const sk=[$('#introSkip'),$('#lessonSkip')].find(vis); if(sk&&R()<CFG.skip){ note('skip'); sk.click(); yield Fr(0.5); return; }
   if(R()<CFG.follow){ const a=lessonAct(); if(a){ yield* a; yield Fr(rnd(0.1,0.6)*CFG.react); return; } }
@@ -121,7 +125,7 @@ function attn(){ const A=new Set(), add=x=>A.add(x);
   if(W.cats.some(c=>c.away>0&&!c.outside&&!c.g.visible))add('E:atFair');
   return A; }
 const GACC={n:0,boop:0,tut:0,ui:0,stray:0,calm:0,quiet:0};
-function gateTick(){ GACC.n++; try{ if(boopAsk())GACC.boop++; if(tutAny())GACC.tut++; if(uiUp())GACC.ui++; if(strayHold())GACC.stray++; if(calmHold())GACC.calm++; if(tutQuiet())GACC.quiet++; }catch(e){} if(GACC.n%3600===0)rec('gates',JSON.stringify(GACC)); }
+function gateTick(){ GACC.n++; try{ if(boopAsk())GACC.boop++; if(tutAny())GACC.tut++; if(uiUp())GACC.ui++; if(strayHold())GACC.stray++; if(calmHold())GACC.calm++; if(tutQuiet())GACC.quiet++; if(calmHold()){ if(cardUp())GACC.c_card=(GACC.c_card||0)+1; if(playerBusy())GACC.c_busy=(GACC.c_busy||0)+1; if(petRecent())GACC.c_pet=(GACC.c_pet||0)+1; if(W.time-(W.lastEv??-999)<evGap())GACC.c_ev=(GACC.c_ev||0)+1; if(fairForce())GACC.c_fair=(GACC.c_fair||0)+1; } }catch(e){} if(GACC.n%3600===0)rec('gates',JSON.stringify(GACC)); }
 function monTick(){ gateTick(); if(!W.started)return; const A=attn(), P0=MON.prev, nw=[...A].filter(x=>!P0.has(x)), gone=[...P0].filter(x=>!A.has(x));
   const t=+W.time.toFixed(1);
   for(const x of nw){ MON.since[x]=t; const others=[...A].filter(y=>y!==x&&P0.has(y)); if(others.length)rec('ovl',`${x} STARTED-DURING ${others.join(',')}`); }

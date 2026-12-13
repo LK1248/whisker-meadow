@@ -1311,7 +1311,7 @@ function bat(c,ball){ const p=c.g.position, dx=ball.pos.x-p.x, dz=ball.pos.z-p.z
 
 /* ---------- petting ---------- */
 function onStroke(c,zone,frantic,good){ rec('stroke',`${c.name} ${zone}${frantic?' frantic':''}${good?' ring':''}`);
-  if(c.state==='hiding'){ foundCat(c); return; } if(c.away>0||c.carried||c.leaveT>0||c.outside||c.leaving||['boop','path','greet','bye'].includes(c.state))return; const s=c.s, brush=W.tool==='brush', now=W.time;
+  if(c.state==='reunion'){ reunionPet(c); return; } if(c.state==='hiding'){ foundCat(c); return; } if(c.away>0||c.carried||c.leaveT>0||c.outside||c.leaving||['boop','path','greet','bye'].includes(c.state))return; const s=c.s, brush=W.tool==='brush', now=W.time;
   const iv=now-c.lastStroke; c.lastStroke=now; c.petT=3; tagFor(c,3);
   if(!['flop','sleep','pet','eat','litter','perch','shelter'].includes(c.state)) setState(c,'pet');
   if(c.state==='sleep'){ const ly=c.useItem&&c.useItem.kind==='bed'?0.08:0; setState(c,'pet'); c.loafPet={y:ly}; c.slowBlink=1.9; c.purr=Math.max(c.purr,0.4); } // woken by a gentle stroke: no fuss, a sleepy blink and a purr
@@ -1430,6 +1430,7 @@ function updateCat(c,dt){
           if(moved<0.12&&c.hopT<=0&&c.vaultCD<=0&&Math.hypot(wp.x-c.g.position.x,wp.z-c.g.position.z)>0.3){ vaultOver(c,wp); } /* stuck: jump over it */
           c.vaultP=c.g.position.clone(); c.vaultT=0; } }
       if(c.plan){ c.stuckT=(c.stuckT||0)+dt; if(c.stuckT>1.2){ if(c.stuckP&&dist2(c.stuckP,c.g.position)<0.02){ c.path=planTo(c,c.goal.x,c.goal.z); rec('replan',c.name); } c.stuckP=c.g.position.clone(); c.stuckT=0; } } /* not getting anywhere: plan again from here */ c.target.copy(wp); if(c.vault&&c.hopT>0&&c.vaultV?vaultMove(c,wp,dt):moveToward(c,dt,c.pathSpeed||1,0.2)){ c.path.shift(); if(!c.path.length)pathDone(c); } break; }
+    case 'reunion': { reunionTick(c,dt); break; }
     case 'hiding': { if(!c.hideC){ c.hideC=c.g.position.clone(); c.hideMode='sit'; c.modeT=rand(6,12); c.hideA=0; }
       c.modeT-=dt; if(c.modeT<=0){ c.hideMode=c.hideMode==='sit'?'circle':'sit'; c.modeT=c.hideMode==='sit'?rand(8,16):rand(6,12); }
       if(c.hideMode==='circle'){ c.hideA+=dt*0.75; c.target.set(c.hideC.x+Math.cos(c.hideA)*0.9,0,c.hideC.z+Math.sin(c.hideA)*0.9); moveToward(c,dt,0.75,0.05); }
@@ -1509,7 +1510,7 @@ function reward(c,f,atWand){ if(atWand)W.stat.wandPounces=(W.stat.wandPounces||0
 const carryHands=[0,1].map(()=>{ const m=mesh(G.sph,0xffd8bd,{s:[0.2,0.08,0.17]}); m.visible=false; scene.add(m); return m; });
 const EAR_BACK=1.05;
 const PICK_MS=1000, PICK_SHOW=200; // long press to pick a cat up (ms), and when its ring appears
-function startCarry(c){ $('#ring').hidden=true; if(c.state==='path'&&c.pathEnd==='home'&&!c.leaving&&!c.away){ c.path=null; c.pathEnd=null; c.outside=false; setState(c,'idle',1); if(W.runaway&&W.runaway.c===c)W.runaway=null; } if(c.away>0||c.outside||c.leaving||['greet','path','bye','hiding','boop'].includes(c.state))return; P.mode='carry'; P.cat=c; setState(c,'carried'); c.carried=true; c.purr=0; c.holdT=0;
+function startCarry(c){ $('#ring').hidden=true; if(c.state==='reunion'){ const U=c.reunion; c.reunion=null; if(U&&U.n<5){ if(!c.reuHalf){ c.s.aff*=0.5; c.reuHalf=true; } showIcon(c,'huff',1.4); c.wildMeow=0.2; } /* grabbed before it calmed down */ c.carryOut=true; c.outside=false; setState(c,'idle',1); if(W.runaway&&W.runaway.c===c){ clearTrail(); W.runaway=null; } } if(c.state==='path'&&c.pathEnd==='home'&&!c.leaving&&!c.away){ c.path=null; c.pathEnd=null; c.outside=false; setState(c,'idle',1); if(W.runaway&&W.runaway.c===c)W.runaway=null; } if(c.away>0||c.outside||c.leaving||['greet','path','bye','hiding','boop'].includes(c.state))return; P.mode='carry'; P.cat=c; setState(c,'carried'); c.carried=true; c.purr=0; c.holdT=0;
   c.tol=c.s.aff>=75?9999:4+c.s.aff*0.12; /* love sets how long a cat puts up with being held */ Snd.meow(c.s.aff<40?0.9:1.3,0.4,0,0,c.age<1); handVis(); }
 /* ---------- moving items (long press with the hand) ---------- */
 const ITEM_MS=2500; let moveRing=null;
@@ -1542,7 +1543,7 @@ function giveTreat(c){ if(!c||c.away>0||c.outside||c.leaving||c.carried)return; 
 function updateTreats(dt){ updateDrops(dt); for(let i=treatBits.length-1;i>=0;i--){ const b=treatBits[i]; b.t+=dt; const k=clamp((b.t-0.3)/1.4,0,1); b.g.scale.setScalar(Math.max(0.01,1-k)); if(k>=1||b.c.state!=='treat'&&b.t>0.4){ scene.remove(b.g); treatBits.splice(i,1); } } }
 function landGlide(c,dt){ if(!c.landTo)return; c.landK=Math.min(1,c.landK+dt/0.9); const k=c.landK*c.landK*(3-2*c.landK), p=c.g.position;
   p.x=c.landFrom.x+(c.landTo.x-c.landFrom.x)*k; p.z=c.landFrom.z+(c.landTo.z-c.landFrom.z)*k; c.speed=0; if(c.landK>=1)c.landTo=null; }
-function dropCat(c){ if(!c.carried)return; c.carried=false; setState(c,'idle',rand(2,4)); W.stat.drops++;
+function dropCat(c){ if(!c.carried)return; c.carried=false; setState(c,'idle',rand(2,4)); W.stat.drops++; if(c.carryOut){ c.carryOut=false; if(!inB(c.g.position.x,c.g.position.z,0.3)){ c.outside=true; if(c.wildMeow!=null){ c.wildMeow=null; reunionStart(c); } else outsideHome(c); if(P.cat===c)P.mode=null; handVis(); return; } } c.wildMeow=null;
   if(c.holdT<c.tol*0.5&&c.s.aff<80)c.s.aff+=0.8;
   for(const o of active()){ if(o!==c&&dist2(o.g.position,c.g.position)<1.9){ { const p=c.g.position, op=o.g.position, want=1.56*(c.g.scale.x+o.g.scale.x)/2, d=dist2(p,op); /* too close: both ease back to nose-to-nose */
       if(d<want-0.05){ const n=d>0.01?d:1, ux=d>0.01?(p.x-op.x)/n:Math.sin(c.heading+Math.PI), uz=d>0.01?(p.z-op.z)/n:Math.cos(c.heading+Math.PI), h=(want-d)/2;
@@ -1550,7 +1551,7 @@ function dropCat(c){ if(!c.carried)return; c.carried=false; setState(c,'idle',ra
       addBond(c,o,6); showIcon(c,'sniff',2); showIcon(o,'sniff',2); if(canBoop(o)){ c.boopCD=0; boop(c,o); }
       c.heading=Math.atan2(o.g.position.x-c.g.position.x,o.g.position.z-c.g.position.z); if(['idle','walk','pet'].includes(o.state)){ setState(o,'idle',3); o.heading=c.heading+Math.PI; } break; } }
   if(P.cat===c)P.mode=null; handVis(); }
-function hopFree(c){ c.carried=false; if(P.cat===c&&P.mode==='carry')P.mode='none'; c.s.aff=Math.max(0,c.s.aff-3); hop(c,0.3,0.45); showIcon(c,'huff',1.5); walkAway(c,true,rand(5,7)); W.stat.drops++; handVis(); }
+function hopFree(c){ c.carried=false; if(P.cat===c&&P.mode==='carry')P.mode='none'; c.s.aff=Math.max(0,c.s.aff-3); hop(c,0.3,0.45); showIcon(c,'huff',1.5); if(c.carryOut){ c.carryOut=false; if(!inB(c.g.position.x,c.g.position.z,0.3)){ c.outside=true; if(c.wildMeow!=null){ c.wildMeow=null; reunionStart(c); } else outsideHome(c); W.stat.drops++; handVis(); return; } } c.wildMeow=null; walkAway(c,true,rand(5,7)); W.stat.drops++; handVis(); }
 
 /* ---------- collisions ---------- */
 // body = two circles along the spine, plus one for the head (kittens have bigger heads)
@@ -2147,7 +2148,7 @@ function brushScrub(c,len,zone){
   if(burrCount(c)<before){ const b=c.scruff&&c.scruff.bits.find(x=>x.visible); if(b){ const wp=b.getWorldPosition(new V3()); spawnFx('spark',wp,4,0.12,0.12); b.visible=false; }
     if(Snd.ac){ const t=Snd.ac.currentTime; Snd.note(980,t,0.07,0.05,'square'); Snd.note(1480,t+0.04,0.05,0.06,'triangle'); } }
   if(before>0&&s.groom>=SCRUFF_AT&&s.groom-7<SCRUFF_AT){ spawnFx('spark',top,10,0.45,0.16); Snd.chime(); unlock&&unlock('first_brush'); } }
-function petReact(c){ if(!c||c.carried||c.outside||c.leaving||c.away>0)return true;
+function petReact(c){ if(!c||c.carried||c.outside||c.state==='reunion'||c.leaving||c.away>0)return true;
   const moving=c.speed>0.12||['walk','chase','stalk','zoom','pounce','laser'].includes(c.state); if(!moving||['path','greet','bye','hiding','boop','romp'].includes(c.state))return true;
   const wants=c.s.aff>=30&&c.over<1.4&&!['chase','laser','pounce'].includes(c.state);
   if(wants){ setState(c,'pet',3); c.speed=0; c.path=null; c.petT=3; c.lean=0.6; return true; }
@@ -2186,8 +2187,8 @@ const METRO=c=>`<svg class="metro" viewBox="0 0 14 16" aria-hidden="true"><path 
 // ---- continuous petting ----
 function petMove(c,len,zone){ c.touchZ=zone; c.touchT=W.time;
   if(c.state==='hiding'){ foundCat(c); return; }
-  if(c.away>0||c.carried||c.leaveT>0||c.outside||c.leaving||['boop','path','greet','bye'].includes(c.state))return;
-  c.petT=3; tagFor(c,3); if(!['flop','sleep','pet','eat','litter','perch','shelter'].includes(c.state))setState(c,'pet');
+  if(c.away>0||c.carried||c.leaveT>0||(c.outside&&c.state!=='reunion')||c.leaving||['boop','path','greet','bye'].includes(c.state))return;
+  c.petT=3; tagFor(c,3); if(!['flop','sleep','pet','eat','litter','perch','shelter','reunion'].includes(c.state))setState(c,'pet');
   if(c.state==='sleep'){ const ly=c.useItem&&c.useItem.kind==='bed'?0.08:0; setState(c,'pet'); c.loafPet={y:ly}; c.slowBlink=1.9; c.purr=Math.max(c.purr,0.4); }
   if(zone==='tail'){ c.over+=len/260; c.flick=0.6; if(c.over>=1.5)showIcon(c,'angry',1.2); return; }
   const D=2.5*Math.max(60,Math.min(400,catScreenH(c))), vP=D*tempoOf(c), v=S.v==null?vP:S.v, now=W.time, tol=tempoTol(c), x=Math.log(Math.max(1,v)/vP);
@@ -2272,7 +2273,7 @@ canvas.addEventListener('pointermove',e=>{
   if(P.mode==='catPending'&&P.moved&&(tutLock()||{}).tapOnly){ P.mode='none'; P.cat=null; }
   if(P.mode==='catPending'&&P.moved){ P.mode='stroke'; $('#ring').hidden=true; if(W.tool==='hand'&&!petReact(P.cat)){ P.mode='none'; P.cat=null; } else { S.lock=P.cat; beginStroke(P.cat,performance.now()); } }
   if(P.mode==='stroke')strokeMove(e,dx,dy);
-  else if(P.mode==='carry'){ const p=groundAt(e,tmp); if(p){ P.cat.g.position.x=clampX(p.x,0.35); P.cat.g.position.z=clampZ(p.z,0.35); } }
+  else if(P.mode==='carry'){ const p=groundAt(e,tmp); if(p){ const o=P.cat.carryOut&&!inB(P.cat.g.position.x,P.cat.g.position.z,0.35); /* picked up outside: no snapping back in */ if(o){ const B=bnd(); P.cat.g.position.x=clamp(p.x,B.x0-12,B.x1+12); P.cat.g.position.z=clamp(p.z,B.z0-12,B.z1+12); } else { if(P.cat.carryOut&&inB(p.x,p.z,0.35))P.cat.carryOut=false; P.cat.g.position.x=clampX(p.x,0.35); P.cat.g.position.z=clampZ(p.z,0.35); } } }
   else if(P.mode==='itemMove'){ const p=groundAt(e,tmp); if(p)moveItemTo(P.item,p.x,p.z); }
   else if(P.mode==='pan'){ const p=groundAt(e,tmp); if(p&&P.moved&&!cam.ad){ cam.userT=W.time; cam.target.x+=P.grab.x-p.x; cam.target.z+=P.grab.z-p.z; clampTarget(); updateCamera(0); } }
   else if(P.mode==='rotate'){ cam.theta=thClamp(cam.theta-dx*0.008); cam.phi=clamp(cam.phi-dy*0.005,0.45,1.25); }
@@ -3145,7 +3146,18 @@ function renderMissing(){ const el=$('#missing'), R=W.runaway; if(!R||R.c.state=
     $('#mGo').onclick=()=>{ if(R.must){ R.must=false; W.stat.runLesson=1; } R.looking=true; cam.focus=null; cam.goTo=new V3(0,0.3,-LV().half-1.2); cam.want=Math.min(cam.want,7.5); renderMissing(); }; }
   else el.innerHTML=`<div class="fam">${PAWS_SVG}<div><div class="want">Follow the paw prints</div><div class="sub">listen for meows</div></div></div>`; }
 function clearTrail(){ if(W.runaway)for(const m of W.runaway.trail)scene.remove(m); }
-function foundCat(c){ if(c.state!=='hiding')return; c.s.aff=Math.min(100,c.s.aff+6); c.s.aff=Math.min(100,c.s.aff+3); W.stat.found++; spawnFx('h',c.g.position.clone().setY(0.9),5,.4); Snd.chirp(); floatWorld(c.g.position.clone().setY(1.2),'Found you!'); comeHome(c); }
+function foundCat(c){ if(c.state!=='hiding')return; c.s.aff=Math.min(100,c.s.aff+6); c.s.aff=Math.min(100,c.s.aff+3); W.stat.found++; spawnFx('h',c.g.position.clone().setY(0.9),5,.4); Snd.chirp(); floatWorld(c.g.position.clone().setY(1.2),'Found you!'); reunionStart(c); }
+const REU_NOTES=[659,784,880,1047,1319];
+function wildTick(dt){ for(const c of W.cats){ if(c.wildMeow==null)continue; if(!c.carried){ c.wildMeow=null; continue; } c.wildMeow-=dt; if(c.wildMeow<=0){ c.wildMeow=rand(1.0,1.5); Snd.meow(1.22+0.1*Math.random(),0.8,0.35); } } } /* grabbed before it calmed: loud meows while held */
+function reunionStart(c){ clearTrail(); $('#missing').hidden=true; runBlock(false); c.hideC=null; c.reunion={n:0,t:0,hopT:0.35,meowT:0.15}; setState(c,'reunion'); c.speed=0; }
+function reunionTick(c,dt){ const U=c.reunion; if(!U){ setState(c,'idle',1); return; } U.t+=dt; c.speed=lerp(c.speed,0,Math.min(1,dt*6)); const cp=camera.position; c.heading=angLerp(c.heading,Math.atan2(cp.x-c.g.position.x,cp.z-c.g.position.z),Math.min(1,dt*5)); /* faces you */
+  const k=U.n/5, held=P.mode==='stroke'&&S.cat===c; if(held)U.petted=true; U.hopT-=dt; if(!U.petted&&U.hopT<=0&&!(c.hopT>0)){ hop(c,0.36-0.24*k,0.5-0.1*k); U.hopT=lerp(0.75,2.4,k)*rand(0.85,1.15); } /* hops up at you, calmer with every pet */
+  U.meowT-=dt; if(U.meowT<=0){ U.meowT=lerp(1.2,3.4,k)*rand(0.8,1.2); Snd.meow(1.18+0.12*Math.random()-0.12*k,0.8*(1-0.75*k),0.35*(1-k)); }
+  if(U.t>75){ c.reunion=null; c.reuHalf=false; W.runaway?comeHome(c):outsideHome(c); } } /* left alone too long: it heads home by itself */
+function reunionPet(c){ const U=c.reunion; if(!U)return; U.n++; c.purr=Math.max(c.purr,0.3+0.12*U.n); U.hopT=Math.max(U.hopT,1.2); U.meowT=Math.max(U.meowT,1.4);
+  spawnFx('h',c.g.position.clone().setY(0.9),1+U.n,0.3,0.3); if(Snd.ac)Snd.note(REU_NOTES[Math.min(4,U.n-1)],Snd.ac.currentTime,0.16,0.5,'sine');
+  if(U.n>=5){ c.reunion=null; c.s.aff=Math.min(100,c.s.aff+40); spawnFx('h',c.g.position.clone().setY(1),16,0.8,0.5); Snd.chime(); c.purr=1; c.slowBlink=1.9; c.reuHalf=false; W.runaway?comeHome(c):outsideHome(c); } } /* calm: a burst of love, then home */
+function outsideHome(c){ const h=LV().half; c.outside=true; walkPath(c,[new V3(clamp(c.g.position.x*0.5,-0.4,0.4),0,-h-1.0),new V3(0,0,-h+0.6),new V3(rand(-1,1),0,-h+2)],'home',1.0); } /* dropped outside the fence: back in through the gate */
 function comeHome(c){ const R=W.runaway, h=LV().half; clearTrail(); $('#missing').hidden=true; runBlock(false); let back=[];
   if(R&&R.pts){ const reached=R.pts.length-(c.pathEnd==='hide'&&c.path?c.path.length:0); back=R.pts.slice(0,Math.max(0,reached)).reverse().map(v=>v.clone()); }
   if(!back.length)back=[new V3(0,0,-h+0.6)]; back.push(new V3(rand(-1,1),0,-h+2)); walkPath(c,back,'home',1.0); }
@@ -3406,7 +3418,7 @@ function extraUpdate(dt){
   if(cam.goTo){ cam.target.lerp(cam.goTo,Math.min(1,dt*2.5)); if(cam.target.distanceTo(cam.goTo)<0.1)cam.goTo=null; }
   runT-=dt; if(runT<=0){ runT=15; if(!tutQuiet()&&!tutAny()&&!strayHold()&&$('#modal').hidden&&!SF.on&&!W.runaway&&!W.family&&LT()>120&&W.time-W.lastInput<30&&W.time-(W.lastRun||-999)>150){ const cand=active().filter(c=>runKind(c)&&!c.carried&&!c.outside&&!c.leaving&&['idle','walk'].includes(c.state)&&c.age>0.3&&W.time-(c.ranT??-999)>480); /* the same cat doesn't bolt again for 8 min */
     if(cand.length){ const c=pick(cand), k=runKind(c); if(Math.random()<(k==='wary'?0.45:k==='neglect'?0.5:0.3)){ c.ranT=W.time; runaway(c); } } } }
-  const R=W.runaway; if(!R&&document.getElementById('runBlock')&&!$('#runBlock').hidden)runBlock(false); /* never leave the lesson blocker up */
+  wildTick(dt); const R=W.runaway; if(!R&&document.getElementById('runBlock')&&!$('#runBlock').hidden)runBlock(false); /* never leave the lesson blocker up */
   if(R){ R.t+=dt; const c=R.c;
     // paw prints appear behind the runaway as it goes (only outside the fence)
     if(c.state==='path'&&c.pathEnd==='hide'&&!inB(c.g.position.x,c.g.position.z,-0.3)){ const p=c.g.position;

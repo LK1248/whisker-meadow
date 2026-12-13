@@ -46,7 +46,7 @@ function* stroke(c,secs,why,brush){ note(`${why} ${brush?'scrub':'pet'} ${c.name
     if(P.mode==='carry'){ pe('pointerup',x,y,id); id=0; note('accidental carry'); yield* wait(0.3); continue; }
     if(CFG.oneDir&&!brush){ pe('pointerup',x,y,id); id=0; yield Fr(rnd(0.12,0.5)); } else dir=-dir; }
   if(id)pe('pointerup',x,y,id); yield Fr(0.2); }
-function* carry(c,toW,why){ const p=scr(midW(c)); if(!p){ yield* panTo(c.g.position,why); return; } note(`${why} carry ${c.name}`); const id=++pid; pe('pointerdown',p.x,p.y,id); yield Fr(0.6);
+function* carry(c,toW,why){ const p=scr(midW(c)); if(!p){ yield* panTo(c.g.position,why); return; } note(`${why} carry ${c.name}`); const id=++pid; pe("pointerdown",p.x,p.y,id); yield Fr(1.15); /* the game lifts after PICK_MS (1 s) */
   if(P.mode!=='carry'){ pe('pointerup',p.x,p.y,id); note('carry failed mode='+P.mode); yield Fr(0.3); return; }
   const t=toScreen(toW); const tx=Math.max(20,Math.min(innerWidth-20,t.x)), ty=Math.max(TOP+20,Math.min(innerHeight-BOT,t.y)), n=Fr(rnd(0.6,1.2));
   for(let i=1;i<=n;i++){ pe('pointermove',p.x+(tx-p.x)*i/n,p.y+(ty-p.y)*i/n,id); yield 1; } yield Fr(0.15); pe('pointerup',tx,ty,id); yield Fr(0.4); }

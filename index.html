@@ -690,7 +690,7 @@ let SNAPS=store.get(SNAP_KEY)||[], snapCD=60, snapScanT=1, snapPend=null, snapWa
 const snapCam=new THREE.PerspectiveCamera(40,4/3,0.1,300), snapRay=new THREE.Raycaster();
 function snapSave(){ let L=SNAPS.slice(); for(let i=0;i<4;i++){ try{ localStorage.setItem(SNAP_KEY,JSON.stringify(L)); return; }catch(e){ L=L.slice(0,-1); } } }
 function snapHave(k){ return SNAPS.find(s=>s.k===k); }
-function snapOk(){ return W.started&&!W.paused&&W.stat.brushTut&&W.time>(W.stat.brushTutT||0)+30&&$('#modal').hidden&&!tutQuiet()&&!firstBye()&&!intro.c&&!uiUp()&&!tutAny()&&!boopAsk()&&!(W.dropoff&&!W.dropoff.gift)&&!W.runaway; }
+function snapOk(){ return W.started&&!W.paused&&W.stat.brushTut&&W.time>(W.stat.brushTutT||0)+30&&$('#modal').hidden&&!tutQuiet()&&!firstBye()&&!intro.c&&!uiUp()&&!tutAny()&&!boopAsk()&&!(W.dropoff&&!W.dropoff.gift)&&!W.runaway&&!petRecent()&&!cam.close&&!cam.meet&&!['stroke','catPending','carry','pan','pinch','dzoom','wand','laser','itemMove'].includes(P.mode); } /* never fly the camera off while the player is busy with a cat */
 const snapFree=c=>c.g.visible&&!c.outside&&!c.leaving&&!c.carried&&!(c.away>0);
 function snapNear(c,list,r){ return list.filter(o=>o!==c&&dist2(o.g.position,c.g.position)<r); }
 // what's worth a photo right now: [{k, cats, score, wait}]
@@ -2766,7 +2766,7 @@ const HINTS=[
   {id:'roof',when:()=>weather.raining&&!countItems('shelter'),el:'#bShop',g:'tap',label:()=>hIco(IC.shelter),done:()=>countItems('shelter')>0||!weather.raining},
   {id:'toys',when:()=>LT()>240&&(W.stat.toyRep===1||(!countItems('ball')&&!countItems('tree')))&&(shopCan(SHOP.find(x=>x.id==='ball'))||shopCan(SHOP.find(x=>x.id==='tree'))),el:'#bShop',g:'tap',label:()=>hIco(IC.ball),done:()=>W.stat.toyRep===1?false:countItems('ball')+countItems('tree')>0},
   {id:'helper',when:()=>!paidN()&&(W.cats.length>8||W.stat.needHelp)&&shopCan(SHOP.find(x=>x.id==='helper')),el:'#bShop',g:'tap',label:()=>hIco(IC.helper),done:()=>paidN()>0},
-  {id:'space',when:()=>W.cats.length>=LV().cap&&W.level<4,el:'#bShop',g:'tap',label:()=>hIco(IC.expand),done:()=>W.cats.length<LV().cap},
+  {id:'space',when:()=>W.cats.length>=LV().cap&&W.level<4&&shopCan(SHOP.find(x=>x.id==='expand')),/* only when the bigger meadow can actually be bought */el:'#bShop',g:'tap',label:()=>hIco(IC.expand),done:()=>W.cats.length<LV().cap},
 ];
 const hintDone=new Set(), hintRetry={}; let curHint=null, hintT=0, hintGap=0;
 function hideHint(){ curHint=null; hintEl.hidden=true; hintGap=4; }

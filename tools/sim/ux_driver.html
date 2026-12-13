@@ -9,7 +9,7 @@ const ATT={focused:{follow:0.95,explore:0.08,distract:0.05,react:0.7},normal:{fo
 function persona(i){ const sp=Object.keys(SPEED), ca=Object.keys(CAM), at=Object.keys(ATT); let k=i;
   const s=sp[k%4]; k=Math.floor(k/4); const d=k%2; k=Math.floor(k/2); const c=ca[k%3]; k=Math.floor(k/3); const a=q.get('att')&&(i%2===0||q.get('all'))?q.get('att'):at[k%3]; k=Math.floor(k/3); /* ?att=restless: every other session uses that attitude */
   const skip=i>=72?(i%3===0?0.6:0.15):(i%5===0?0.3:0);
-  return {label:`${s}-${d?'oneway':'both'}-cam${c}-${a}${skip?'-skip'+skip:''}`,cfg:Object.assign({speed:SPEED[s],oneDir:!!d,cam:CAM[c],skip,mins},ATT[a])}; }
+  return {label:`${s}-${d?'oneway':'both'}-cam${c}-${a}${skip?'-skip'+skip:''}`,cfg:Object.assign({speed:SPEED[s],oneDir:!!d,cam:CAM[c],skip,mins},ATT[a],q.get('crowd')?{crowd:+q.get('crowd'),level:+(q.get('level')||4)}:{})}; }
 let i=from; const t0=Date.now(), times=[];
 function next(){ if(i>=from+N){ document.getElementById('st').textContent=`done ${N} in ${Math.round((Date.now()-t0)/1000)}s`; window.__driverDone=true; return; }
   const p=persona(i), id=`ux_${String(i).padStart(3,'0')}`; p.cfg.label=p.label;

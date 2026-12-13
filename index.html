@@ -3190,9 +3190,14 @@ let visitT=rand(60,90), famLogT=5;
 function famHold(){ return !!FAM||!uiGapOk()||petRecent()||cardUp()||!!cam.meet||meetQ.length>0||!!(W.dropoff&&!W.dropoff.gift)||!!W.runaway||!!fairForce()||!!tips.cur||W.time-(W.lastEv??-999)<20; }
 function famDue(){ return !W.family&&visitT<=0&&(W.stat.aday||(W.night||0)<0.55)&&W.cats.some(readyHome)&&W.cats.length>=LV().cap/3; }
 const FIRST_ADOPT_MIN=4; // the first family waits until more than this many cats are home
+/* who comes to adopt: weights for each kind of family */
+const FAM_MIX=[[['a','a'],3],[['a','a','k'],3],[['a','k'],2],[['a','k','k'],2],[['a','k','k','k'],1],[['g','k'],2],[['g','g'],1]];
+function famKinds(){ let r=Math.random()*FAM_MIX.reduce((a,f)=>a+f[1],0); for(const f of FAM_MIX){ if((r-=f[1])<0)return f[0]; } return ['a','a']; }
+function famLook(k){ const woman=Math.random()<0.5; if(k==='k')return {woman,scale:rand(0.6,0.74)};
+  if(k==='g')return {woman,scale:0.95,hair:pick([0xdcdcdc,0xbdbdbd,0xf0f0f0,0x9a9a9a]),shirt:pick([0x9fb7d6,0xc9a3c2,0xa7c49a,0xd9b48a])}; return {woman}; }
 function spawnFamily(){ const ready=W.cats.filter(readyHome); if(!ready.length)return; const h=LV().half; rec('family',`arrive, ${ready.length} ready | ${holdWhy()}`);
-  const neat=ready.filter(c=>c.s.groom>=GROOM_HOME), want=ready.length&&!W.homes.length?pick(neat.length?neat:ready).trait:ready.length&&Math.random()<0.7?pick(ready).trait:pick(TRAITS); const n=Math.random()<0.5?2:3; const members=[];
-  for(let i=0;i<n;i++){ const kid=i===2||(n===2&&i===1&&Math.random()<0.4); const m=personMesh({scale:kid?0.68:1}); m.g.visible=false; m.g.position.set(-3.6+(i-(n-1)/2)*0.6,0,-h-8.3); m.target=m.g.position.clone(); m.route=[]; m.heading=0; m.face=0; m.speed=0; m.phase=0; scene.add(m.g); members.push(m); }
+  const neat=ready.filter(c=>c.s.groom>=GROOM_HOME), want=ready.length&&!W.homes.length?pick(neat.length?neat:ready).trait:ready.length&&Math.random()<0.7?pick(ready).trait:pick(TRAITS); const kinds=famKinds(), n=kinds.length; const members=[];
+  for(let i=0;i<n;i++){ const k=kinds[i], m=personMesh(famLook(k)); m.kind=k; m.g.visible=false; m.g.position.set(-3.6+(i-(n-1)/2)*0.6,0,-h-8.3); m.target=m.g.position.clone(); m.route=[]; m.heading=0; m.face=0; m.speed=0; m.phase=0; scene.add(m.g); members.push(m); }
   const onPark=()=>{ members.forEach((m,i)=>{ m.g.visible=true; m.route=routeIn(h,i,n); }); }; let car;
   if(carQ.length){ car=carQ.shift(); car.queued=false; car.onPark=onPark; car.stopX=-3.6; car.state='in'; carQ.forEach((q,i)=>{ q.stopX=Q_X(i); q.state='in'; }); } /* the next car in line moves up */
   else car=carVisit(onPark);

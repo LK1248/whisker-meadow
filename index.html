@@ -2006,8 +2006,11 @@ function updateCamera(dt){ snapFlyTick(dt); lessonCamTick(dt); lessonFrame(dt); 
   { const f=W.family, cs=f&&f.first&&f.state==='bye'?f.cats.filter(k=>W.cats.includes(k)):[]; /* first adoption: the camera stays locked on the cat walking to the car */
     if(cs.length){ const A=cam.ad||(cam.ad={t:0}); A.t+=dt; cam.tapG=null; let x=0,z=0; for(const k of cs){ x+=k.g.position.x; z+=k.g.position.z; } x/=cs.length; z/=cs.length;
       const e=Math.min(1,A.t/1.5), r=Math.min(1,dt*(0.4+3.2*e*e)); /* slow start, then holds on */ cam.target.x=lerp(cam.target.x,x,r); cam.target.z=lerp(cam.target.z,z,r); }
-    else cam.ad=null; }
-  if(!cam.tapG)cam.dist=lerp(cam.dist,cam.want,Math.min(1,dt*4*rk));
+    else if(cam.ad){ cam.ad=null; cam.ao={t:-1}; } } /* reached the car: after a second, ease out to the whole meadow */
+  if(cam.ao){ const O=cam.ao; O.t+=dt; if(camUser()||lessonOn()||cam.meet||cam.tapG||cam.close)cam.ao=null; /* the player takes over any time */
+    else if(O.t>=0){ if(O.x==null){ const B=bnd(); Object.assign(O,{x:cam.target.x,z:cam.target.z,w:cam.want,d:cam.dist,tx:(B.x0+B.x1)/2,tz:(B.z0+B.z1)/2,tw:Math.max(cam.want,LV().zoom)}); }
+      const k0=Math.min(1,O.t/4.5), k=k0*k0*(3-2*k0); cam.target.x=lerp(O.x,O.tx,k); cam.target.z=lerp(O.z,O.tz,k); cam.want=lerp(O.w,O.tw,k); cam.dist=lerp(O.d,O.tw,k); if(k0>=1)cam.ao=null; } }
+  if(!cam.tapG&&!(cam.ao&&cam.ao.x!=null))cam.dist=lerp(cam.dist,cam.want,Math.min(1,dt*4*rk));
   const t=cam.target; camera.position.set(t.x+cam.dist*Math.sin(cam.phi)*Math.sin(cam.theta),t.y+cam.dist*Math.cos(cam.phi),t.z+cam.dist*Math.sin(cam.phi)*Math.cos(cam.theta));
   if(cam.shake>0){ cam.shake-=dt; camera.position.x+=rand(-.07,.07); camera.position.y+=rand(-.07,.07); }
   camera.lookAt(t);

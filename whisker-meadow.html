@@ -2764,9 +2764,9 @@ function needTick(dt){ const cs=active(), hungry=cs.filter(c=>c.s.full<30).lengt
   W.needT=slipping&&playing?(W.needT||0)+dt:Math.max(0,(W.needT||0)-dt*0.5); if(W.needT>45&&!W.stat.needHelp){ W.stat.needHelp=1; rec('needHelp',`hungry ${hungry} scruffy ${scruffy} fleas ${fleas} empty ${!!empty} litter ${litter}`); } }
 function toyBought(id){ if(!TOYS.includes(id))return; const st=W.stat; if(st.toyT==null)st.toyT=W.time; else if(!st.toyRep)st.toyRep=3; else if(st.toyRep===1){ st.toyRep=2; hintDone.add('toys'); } } /* 3: bought more on their own; 2: repeat done */
 function toyTick(){ const st=W.stat; if(st.toyT!=null&&!st.toyRep&&W.time-st.toyT>300){ st.toyRep=1; hintDone.delete('toys'); delete hintRetry.toys; rec('hint','toys again'); } } /* 5 minutes and no more toys: show the toys lesson once more */
-const GIFT_T=1200; /* twice the typical time to the first bigger meadow (bot runs: ~10-12 min) */
+const GIFT_T=600; /* 10 min: a stuck player won't wait longer than that */
 const CAKE='<path d="M5 13h14l-1.6 8H6.6z" fill="#e9a86b"/><path d="M5 13c0-4 3-6.5 7-6.5s7 2.5 7 6.5z" fill="#ffd1dc"/><circle cx="12" cy="5" r="2" fill="#ff5d7a"/><path d="M8.5 13l.6 8M12 13v8M15.5 13l-.6 8" stroke="#c98950" stroke-width="1"/>';
-function giftTick(){ /* still on the first meadow after 20 min: the neighbours chip in, just enough for the bigger meadow */
+function giftTick(){ /* still on the first meadow after 10 min: the neighbours chip in, just enough for the bigger meadow */
   if(W.stat.gift||W.level!==1||!W.started||W.paused||W.time<GIFT_T||W.time-(W.lastInput||-99)>20)return;
   if(eventOn()||cardUp()||tutAny()||lessonOn()||!$('#modal').hidden||petRecent()||W.stat.aday||P.mode==='carry')return;
   const cost=LEVELS[2].cost, need=Math.max(0,cost-W.money);

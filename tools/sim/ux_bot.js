@@ -126,7 +126,12 @@ function attn(){ const A=new Set(), add=x=>A.add(x);
   return A; }
 const GACC={n:0,boop:0,tut:0,ui:0,stray:0,calm:0,quiet:0};
 function gateTick(){ GACC.n++; try{ if(boopAsk())GACC.boop++; if(tutAny())GACC.tut++; if(uiUp())GACC.ui++; if(strayHold())GACC.stray++; if(calmHold())GACC.calm++; if(tutQuiet())GACC.quiet++; if(calmHold()){ if(cardUp())GACC.c_card=(GACC.c_card||0)+1; if(playerBusy())GACC.c_busy=(GACC.c_busy||0)+1; if(petRecent())GACC.c_pet=(GACC.c_pet||0)+1; if(W.time-(W.lastEv??-999)<evGap())GACC.c_ev=(GACC.c_ev||0)+1; if(fairForce())GACC.c_fair=(GACC.c_fair||0)+1; } }catch(e){} if(GACC.n%3600===0)rec('gates',JSON.stringify(GACC)); }
-function monTick(){ gateTick(); if(!W.started)return; const A=attn(), P0=MON.prev, nw=[...A].filter(x=>!P0.has(x)), gone=[...P0].filter(x=>!A.has(x));
+// economy trace: when could the meadow first be bought, when was it full, when did the lesson show, money every 30 s
+const ECON={afford:null,full:null,both:null,hint:null,lastT:-99,startMoney:null};
+function econTick(){ if(!W.started)return; if(ECON.startMoney==null)ECON.startMoney=W.money; const t=+W.time.toFixed(1); const ex=SHOP.find(x=>x.id==='expand');
+  if(W.level===1){ const can=shopCan(ex), full=W.cats.length>=LV().cap; if(can&&ECON.afford==null){ ECON.afford=t; rec('econ','afford'); } if(full&&ECON.full==null){ ECON.full=t; rec('econ','full'); } if(can&&full&&ECON.both==null){ ECON.both=t; rec('econ','both'); } if(curHint&&(curHint.id==='space'||curHint.id==='grow')&&ECON.hint==null){ ECON.hint=t; rec('econ','hint '+curHint.id); } }
+  if(t-ECON.lastT>=30){ ECON.lastT=t; const cs=active(), n=cs.length||1, av=k=>Math.round(cs.reduce((a,c)=>a+c.s[k],0)/n); rec('econ',`$${W.money} earned ${Math.round(W.earned)} lvl ${W.level} cats ${W.cats.length} love ${av('aff')} full ${av('full')} groom ${av('groom')} health ${av('health')} stars ${W.stars}`); } }
+function monTick(){ gateTick(); try{ econTick(); }catch(e){} if(!W.started)return; const A=attn(), P0=MON.prev, nw=[...A].filter(x=>!P0.has(x)), gone=[...P0].filter(x=>!A.has(x));
   const t=+W.time.toFixed(1);
   for(const x of nw){ MON.since[x]=t; const others=[...A].filter(y=>y!==x&&P0.has(y)); if(others.length)rec('ovl',`${x} STARTED-DURING ${others.join(',')}`); }
   if(nw.length&&gone.length)for(const g of gone)rec('ovl',`${g} ENDED-AS ${nw.join(',')} STARTED (after ${(t-(MON.since[g]??t)).toFixed(1)}s)`);
@@ -151,7 +156,7 @@ function run(){ rec('cfg',JSON.stringify(CFG)); rec('storage',localStorage.lengt
   function chunkBody(){ const stop=__simMs()+1; for(let i=0;i<900;i++){ if(CFG.stopAt&&W.time>=CFG.stopAt){ window.__stopped=true; return; } if(W.time>=lim)return finish(); if(W.time!==lastWT){ lastWT=W.time; lastWTms=__simMs(); } else if(__simMs()-lastWTms>120000){ { const b=$('#mOk'), m=$('#meet'); rec('stuck',`game time frozen 120s paused=${W.paused} meetHidden=${m.hidden} meetDisp=${getComputedStyle(m).display} okVis=${vis(b)} okOP=${!!b.offsetParent} modal=${!$('#modal').hidden} started=${W.started}`); } return finish(); } if(W.paused&&!wasPaused){ wasPaused=true; releaseAll(); it=decide(); w=0; } else if(!W.paused)wasPaused=false; if(w>0)w--; else { let n; try{ n=it.next(); }catch(e){ rec('boterr',String(e).slice(0,120)); n={done:true}; } if(n.done){ if(held.size){ rec('bot','released '+held.size+' stuck finger(s)'); releaseAll(); } it=decide(); } else w=(n.value||1)-1; } simFrame(DT); } mc.port2.postMessage(0); }
   const mc=new MessageChannel(); mc.port1.onmessage=chunk;
   chunk(); }
-function finish(){ const out={id:RID,cfg:CFG,simT:W.time,clips:CLIPS,clipFrames,clipAll,log:REC.L,stat:Object.assign({},W.stat),money:W.money,cats:W.cats.length,homes:W.homes.length,stars:W.stars};
+function finish(){ const out={id:RID,cfg:CFG,simT:W.time,clips:CLIPS,clipFrames,clipAll,log:REC.L,stat:Object.assign({},W.stat),econ:ECON,money:W.money,cats:W.cats.length,homes:W.homes.length,stars:W.stars};
   fetch('http://localhost:8767/'+RID,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(out)}).then(()=>{ window.__uxDone=true; parent.postMessage({uxDone:RID},'*'); }).catch(e=>{ window.__uxDone='post-failed'; parent.postMessage({uxDone:RID,err:String(e)},'*'); }); }
 window.__ux={run,CFG}; window.__G={get W(){return W;},get P(){return P;},items,collide,catCircles,solid,simFrame,clipSph};
 window.addEventListener('load',()=>window.__rST(run,300));

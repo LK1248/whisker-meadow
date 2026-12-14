@@ -920,13 +920,13 @@ function updateFx(dt){ for(let i=parts.length-1;i>=0;i--){ const p=parts[i]; p.l
 const pv=new V3();
 function catScreenH(c){ const p=c.g.position, a=toScreen(p.clone().setY(0)), b=toScreen(p.clone().setY(0.9*c.g.scale.y)); return a.ok&&b.ok?Math.abs(a.y-b.y):999; }
 // what the running lesson allows: null = no lesson. cats: tappable/pettable cats; tools: dock tools that may be chosen
-const SHOP_FORCE=new Set(['shop','helper','roof','space','toys','grow']);
+const SHOP_FORCE=new Set(['shop','helper','roof','space','toys','grow']); /* the food pointer is never forced: neglect stays possible */
 function fairForce(){ if(!curHint||!W.started||W.stat.shows)return null; if(curHint.id==='show0')return 'hand'; if(curHint.id!=='show')return null; return W.cats.some(showReady)?'show':null; }
 function wandForce(){ return null; if(!curHint||!W.started)return null; if(curHint.id==='wand')return 'pick'; if(curHint.id==='wand2'&&W.tool==='wand'&&hintT<30)return 'sway'; return null; }
 function shopForce(){ if(!curHint||!SHOP_FORCE.has(curHint.id)||!W.started)return null; const g=guidePick(curHint.id), it=SHOP.find(x=>x.id===g); return it&&shopCan(it)?g:null; }
 const FOODS=['food','premium'], TOYS=['ball','tree','bed','nip','gym']; const sameGuide=(a,b)=>a===b||(FOODS.includes(a)&&FOODS.includes(b))||(TOYS.includes(a)&&TOYS.includes(b)); /* any toy answers a toys lesson */ // either food answers a food lesson
 function shopOk(id){ const g=shopForce(); return !g||sameGuide(id,g); }
-function userClose(){ const g=shopForce(); if(g&&curHint&&document.querySelector('#mbox [data-buy]')){ rec('skip','shop:'+g); hintDone.add(curHint.id); hideHint(); } closeModal(); }
+function userClose(){ const g=shopForce(); if(g&&curHint&&document.querySelector('#mbox [data-buy]')){ rec('skip','shop:'+g); if(curHint.id==='buyFood')hintRetry.buyFood=W.time+120; else hintDone.add(curHint.id); hideHint(); } closeModal(); }
 function tutLock(){
   if(intro.c)return {cats:[intro.c],tools:[]};
   if(bt.c)return {cats:[bt.c],tools:[],tapOnly:true,noCarry:true};
@@ -2364,6 +2364,7 @@ function firstAdopt(){ return !!(W.family&&!W.homes.length&&!W.stat.faSkip); }
 function skipLesson(){ rec('skip',recLesson()); PACE.res='skip'; if(firstAdopt()){ const f=W.family; W.stat.faSkip=1; if(!['walking','greet','bye'].includes(f.state))familyLeave('Maybe another day!'); return; }
   if(tips.cur&&(tips.cur.kind==='butt'||tips.cur.kind==='flea')){ endTip(); return; }
   if(tips.cur&&tips.cur.kind==='belly'){ const c=tips.cur.c; endTip(); if(c.state==='flop'){ c.stT=0.5; c.petT=0; } return; }
+  if(curHint&&curHint.id==='buyFood'){ hintRetry.buyFood=W.time+120; hideHint(); return; } /* comes back if meals are still out */
   if(curHint&&(shopForce()||wandForce()||fairForce())){ hintDone.add(curHint.id); if(curHint.id==='wand')hintDone.add('wand2'); if(curHint.id==='show0'||curHint.id==='show'){ hintDone.add('show'); W.stat.fairSkip=1; } hideHint(); } }
 function updateFirstAdopt(dt){ const f=W.family, on=firstAdopt()&&f.cat&&['walking','greet','bye'].includes(f.state)&&!f.cat.outside;
   if(on){ if(cam.fa==null){ cam.fa=cam.want; leaveClose(false); tag.c=null; hideHint(); } if(!camUser()){ cam.focus=f.cat; cam.focusT=0.3; } cam.want=lerp(cam.want,Math.min(cam.fa,5.5),Math.min(1,dt*1.5)); }
@@ -2654,7 +2655,7 @@ const SHOP=[
   {id:'helper',name:()=>'Helper',desc:'Feeds, scoops, pets',cost:()=>Math.round(150*Math.pow(1.6,paidN())),max:()=>W.level,buy(){makeHelper();}},
 ];
 function guidePick(why){ const can=id=>{ const it=SHOP.find(x=>x.id===id); if(!it)return false; const av=it.avail?it.avail():true, mx=it.max?it.max():Infinity; return av&&countItems(id)<mx&&W.money>=it.cost(); };
-  if(why==='helper')return 'helper'; if(why==='toys')return can('ball')?'ball':'tree'; if(why==='roof')return 'shelter'; if(why==='space'||why==='grow')return 'expand'; if(why==='food')return 'food'; if(why==='laser')return 'laser';
+  if(why==='helper')return 'helper'; if(why==='toys')return can('ball')?'ball':'tree'; if(why==='roof')return 'shelter'; if(why==='space'||why==='grow')return 'expand'; if(why==='buyFood')return 'food'; if(why==='food')return 'food'; if(why==='laser')return 'laser';
   const meals=(W.food||0)+(W.premium||0), n=active().length;
   if(weather.raining&&can('shelter'))return 'shelter';
   if(meals<Math.max(6,n*2)&&can('food'))return 'food';
@@ -2685,7 +2686,7 @@ function openShop(guide){ guide=guide||rainGuide();
     const hn=it.homes?it.homes():0, hOk=W.homes.length>=hn; const can=shopCan(it)&&shopOk(it.id); const lbl=!avail?(it.id==='laser'?'Owned':'Maxed'):have>=max?'Full':!starOk?`★${need} needed`:!hOk?`${hn} homes needed`:cost===0&&it.id==='aday'?'Free':`$${cost}`;
     const desc=it.id==='expand'?(LEVELS[W.level+1]?`Room for ${LEVELS[W.level+1].cap} cats${LEVELS[W.level+1].ponds?' \u00b7 new pond':''}`:'Biggest already'):it.desc;
     const gd=it.id===guide, fg=!!guide&&FOODS.includes(guide)&&FOODS.includes(it.id), gd2=!gd&&!!guide&&sameGuide(it.id,guide)&&(can||fg); /* a food lesson points at both foods */
-    return `<div class="item${gd||gd2?' guide':''}"${gd?' data-guide':''}><div class="ico"><svg viewBox="0 0 24 24">${IC[it.id]}</svg></div><b>${it.name()}</b><span>${desc}${it.max&&max<99?` · ${have}/${max}`:''}</span>${avail&&have<max&&!starOk?`<button class="lock" data-star="${need}">${lbl}</button>`:`<button data-buy="${it.id}" ${can?'':'disabled'}>${lbl}</button>`}${gd||fg?`<svg class="gHand" viewBox="0 0 64 64">${HAND_SVG.replace(/id="h(Scr|Aid)"/g,'')}</svg>`:''}</div>`; }).join('');
+    return `<div class="item${gd||gd2?' guide':''}"${gd?' data-guide':''}><div class="ico"><svg viewBox="0 0 24 24">${IC[it.id]}</svg></div><b>${it.name()}</b><span>${desc}${it.max&&max<99?` · ${have}/${max}`:''}</span>${avail&&have<max&&!starOk?`<button class="lock" data-star="${need}">${lbl}</button>`:`<button data-buy="${it.id}" ${can?'':'disabled'}>${lbl}</button>`}${gd||fg||gd2?`<svg class="gHand" viewBox="0 0 64 64">${HAND_SVG.replace(/id="h(Scr|Aid)"/g,'')}</svg>`:''}</div>`; }).join('');
   const kinds=Object.keys(TIERS).filter(k=>k!=='wand'&&(k==='laser'?W.laser:countItems(k)>0)).filter(k=>W.tier[k]<TIERS[k].length);
   const ups=kinds.map(k=>{ const n=W.tier[k]+1, cost=upCost(k,n), sOk=W.stars>=starsFor(n), can=sOk&&W.money>=cost&&!shopForce();
     return `<div class="item"><div class="ico"><svg viewBox="0 0 24 24">${IC[k]}</svg></div><b>${TIERS[k][n-1]}</b><span>${TIER_DESC[k][n-1]}</span>${sOk?`<button data-up="${k}" ${can?'':'disabled'}>$${cost}</button>`:`<button class="lock" data-star="${starsFor(n)}">★${starsFor(n)} needed</button>`}</div>`; }).join('');
@@ -2767,7 +2768,9 @@ const HINTS=[
   {id:'toys',when:()=>LT()>240&&(W.stat.toyRep===1||(!countItems('ball')&&!countItems('tree')))&&(shopCan(SHOP.find(x=>x.id==='ball'))||shopCan(SHOP.find(x=>x.id==='tree'))),el:'#bShop',g:'tap',label:()=>hIco(IC.ball),done:()=>W.stat.toyRep===1?false:countItems('ball')+countItems('tree')>0},
   {id:'helper',when:()=>!paidN()&&(W.cats.length>8||W.stat.needHelp)&&shopCan(SHOP.find(x=>x.id==='helper')),el:'#bShop',g:'tap',label:()=>hIco(IC.helper),done:()=>paidN()>0},
   {id:'grow',when:()=>W.level===1&&!!W.stat.gift&&shopCan(SHOP.find(x=>x.id==='expand')),/* after the catch-up gift: walk them to the bigger meadow */el:'#bShop',g:'tap',label:()=>hIco(IC.expand),done:()=>W.level>1},
-  {id:'space',when:()=>W.cats.length>=LV().cap&&W.level<4&&shopCan(SHOP.find(x=>x.id==='expand')),/* only when the bigger meadow can actually be bought */el:'#bShop',g:'tap',label:()=>hIco(IC.expand),done:()=>W.cats.length<LV().cap},
+  {id:'buyFood',when:()=>outOfFood(),el:'#bShop',g:'tap',label:()=>hIco(IC.food),done:()=>(W.food||0)+(W.premium||0)>0,redo:true,pri:true},
+  {id:'calm',when:()=>!!reuTutCat(),at:()=>bodyOf(reuTutCat()),g:'stroke',label:()=>hIco(STRESS,26)+'<svg viewBox="0 0 24 24" width="20" height="22" style="vertical-align:middle;margin:0 2px"><path d="M3 12h15m-6-6l6 6-6 6" fill="none" stroke="#b9a89a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'+hIco(H_HEART,26),done:()=>!reuTutCat()},
+  {id:'space',when:()=>W.cats.length>=LV().cap&&W.level<4&&shopCan(SHOP.find(x=>x.id==='expand')),/* only when the bigger meadow can actually be bought */el:'#bShop',g:'tap',label:()=>hIco(IC.expand),done:()=>W.cats.length<LV().cap,redo:true},
 ];
 const hintDone=new Set(), hintRetry={}; let curHint=null, hintT=0, hintGap=0;
 function hideHint(){ curHint=null; hintEl.hidden=true; hintGap=4; }
@@ -2788,12 +2791,25 @@ function giftTick(){ /* still on the first meadow after 10 min: the neighbours c
   W.money+=need; hud(); Snd.chime(); setTimeout(()=>Snd.coin(),350);
   const jp=W.jarPos?W.jarPos.clone().setY(1.2):new V3(0,1.5,-LV().half-1); floatWorld(jp,'+$'+need); spawnFx('spark',jp,18,1.4);
   toast(`${hIco(CAKE,26)} Neighbours' bake sale for the cats! +$${need}`,'badge',4200); }
-function updateHints(dt){ giftTick(); toyTick(); tutLockTick(); needTick(dt); calmTick(); paceTick(dt); const gapOk=uiGapOk(); if(meetQ.length&&!cam.meet&&!playerBusy()&&!cardUp()&&!lessonBusy()&&!tutAny()&&gapOk&&!petRecent())nextMeet(); if(tutQuiet()||intro.c||bt.c||pl.a||br.c||firstAdopt()){ hintEl.hidden=true; return; }
+const STRESS='<circle cx="12" cy="13" r="7.5" fill="#b3a497"/><path d="M5 5l2.5 2.5M19 5l-2.5 2.5M12 2.5v3" stroke="#8c7666" stroke-width="2.2" stroke-linecap="round"/><path d="M8.5 12.5q1.2-1.2 2.4 0M13.1 12.5q1.2-1.2 2.4 0M9.5 16.5q2.5-1.6 5 0" fill="none" stroke="#4a3426" stroke-width="1.6" stroke-linecap="round"/>'; /* a worried face */
+function outOfFood(){ return W.started&&(W.food||0)<=0&&!((W.premium||0)>0)&&active().filter(c=>!c.outside&&c.s.full<30).length>2; } /* no meals left and 3+ hungry cats */
+function foodAid(){ /* can't afford a bag of kibble: a neighbour drops off just enough */ const it=SHOP.find(x=>x.id==='food'), need=it.cost()-W.money; if(need<=0)return;
+  W.money+=need; hud(); Snd.coin(); W.stat.foodAid=(W.stat.foodAid||0)+1; rec('foodAid','$'+need); const jp=W.jarPos?W.jarPos.clone().setY(1.2):new V3(0,1.5,-LV().half-1); floatWorld(jp,'+$'+need); toast(`${hIco(IC.food,26)} A neighbour chipped in for kibble! +$${need}`,'badge',3600); }
+function reuTutCat(){ return W.cats.find(c=>c.state==='reunion'&&c.reunion&&c.reunion.tut&&c.reunion.n<5)||null; }
+function priHint(){ /* the bigger meadow: shown at the next calm second, ahead of the usual lesson queue */
+  { const h=HINTS.find(x=>x.id==='calm'); if(reuTutCat()&&W.hints&&W.started&&!W.paused&&(!curHint||curHint.id==='find')){ if(curHint)hideHint(); return h; } } /* the found cat needs calming: first, always */
+  if(curHint||hintGap>0||!W.hints||!W.started||W.paused||W.stat.aday)return null;
+  if(lessonOn()||firstAdopt()||firstBye()||tips.cur||SF.on||!$('#modal').hidden||!$('#meet').hidden||cam.meet||meetQ.length||cardQ.length||cardUp())return null;
+  if(eventOn()||W.runaway||boopAsk()||['stroke','catPending','carry','pinch','itemMove'].includes(P.mode))return null;
+  for(const id of ['buyFood','grow','space']){ if(id!=='buyFood'&&outOfFood())break; /* food before the bigger meadow */ const h=HINTS.find(x=>x.id===id); if(h&&!hintDone.has(id)&&!(hintRetry[id]&&W.time<hintRetry[id])&&h.when()&&!(h.done&&h.done())){ if(id==='buyFood')foodAid(); return h; } }
+  return null; }
+function showHint(h){ curHint=h; hintT=0; hintEl.className='g-'+h.g; { const L=typeof h.label==='function'?h.label():h.label, lb=hintEl.querySelector('.lab'); if(L.startsWith('<'))lb.innerHTML=L; else lb.textContent=L; } hintEl.hidden=false; }
+function updateHints(dt){ giftTick(); toyTick(); tutLockTick(); needTick(dt); calmTick(); paceTick(dt); const gapOk=uiGapOk(); { const ph=priHint(); if(ph){ rec('hint','priority '+ph.id); showHint(ph); } } if(meetQ.length&&!cam.meet&&!playerBusy()&&!cardUp()&&!lessonBusy()&&!tutAny()&&gapOk&&!petRecent())nextMeet(); if((tutQuiet()||intro.c||bt.c||pl.a||br.c||firstAdopt())&&!(curHint&&['space','grow','calm','buyFood'].includes(curHint.id)&&!lessonOn()&&!firstAdopt())){ hintEl.hidden=true; return; } /* the bigger-meadow lesson may run in the opening-lesson window */
   if(curHint){ hintT+=dt; const h=curHint;
-    if(eventOn()&&!['find','pick','laserShop'].includes(h.id)&&!HINT_HOLD.has(h.id)&&!shopForce()){ hintRetry[h.id]=W.time+30; hideHint(); return; } /* a stray, family or runaway comes first */
+    if(eventOn()&&!['find','pick','laserShop','calm'].includes(h.id)&&!HINT_HOLD.has(h.id)&&!shopForce()){ hintRetry[h.id]=W.time+30; hideHint(); return; } /* a stray, family or runaway comes first */
     if(h.done&&h.done()){ if(!h.redo)hintDone.add(h.id); hideHint(); if(h.id==='show0'){ W.show0T=W.time; hintGap=0.4; } return; }
     if(h.auto&&hintT>h.auto){ PACE.res='skip'; if(!h.again)hintDone.add(h.id); else hintRetry[h.id]=W.time+20; hideHint(); return; }
-    if(hintT>22&&!shopForce()&&!fairForce()&&!wandForce()){ PACE.res='slow'; hintRetry[h.id]=W.time+50; hideHint(); return; }
+    if(hintT>22&&h.id!=='calm'&&!shopForce()&&!fairForce()&&!wandForce()){ PACE.res='slow'; hintRetry[h.id]=W.time+50; hideHint(); return; }
     let x,y; if(h.el){ ({x,y}=elC(h.el)); } else { const v=h.at(); if(!v){ hideHint(); return; } const s=toScreen(v); if(!s.ok){ hintEl.hidden=true; return; } x=s.x; y=s.y; }
     hintEl.hidden=!$('#modal').hidden||W.paused||P.mode==='carry'; hintEl.style.transform=`translate(${x}px,${y}px)`;
     const lab=hintEl.querySelector('.lab'); const lw=lab.offsetWidth; lab.style.marginLeft=(Math.max(0,lw/2+8-x)-Math.max(0,x+lw/2+8-innerWidth))+'px'; lab.style.top=y<130?'48px':'-70px';
@@ -2801,7 +2817,7 @@ function updateHints(dt){ giftTick(); toyTick(); tutLockTick(); needTick(dt); ca
   hintGap-=dt; const fairNext=W.time-(W.show0T??-99)<8&&W.cats.some(showReady); /* step 2 of the fair lesson follows at once */
   if(hintGap>0||!W.hints||!W.started||W.paused||tips.cur||!(gapOk||fairNext)||meetQ.length||cardQ.length)return;
   const petting=petRecent();
-  for(const h of HINTS){ if(hintDone.has(h.id)||(hintRetry[h.id]&&W.time<hintRetry[h.id]))continue; if(W.runaway&&h.id!=='find')continue; /* a cat is out: nothing gets in the way of looking for it */ if(petting&&h.id!=='pet'&&h.id!=='belly')continue; /* don't cut into petting */ if(fairNext&&h.id!=='show')continue; if(!(fairNext&&h.id==='show')){ if(!teachOk()&&!['pet','find','roof','show0'].includes(h.id))continue; if(!lessonGap())continue; } /* a breather between lessons */ if((HINT_HOLD.has(h.id)||SHOP_FORCE.has(h.id))&&(evBusy()||W.stat.aday))continue; /* guided lessons wait for events, and for Adoption Day to end */ /* guided lessons wait for events */ if(((SHOP_FORCE.has(h.id)||HINT_HOLD.has(h.id))&&active().some(c=>c.gaze>0||c.blinkBackT>0))||boopAsk())continue; /* not while a cat is asking for a boop */ if(h.done&&h.done()&&h.when()){ hintDone.add(h.id); continue; } if(h.when()){ curHint=h; hintT=0; hintEl.className='g-'+h.g; { const L=typeof h.label==='function'?h.label():h.label, lb=hintEl.querySelector('.lab'); if(L.startsWith('<'))lb.innerHTML=L; else lb.textContent=L; } hintEl.hidden=false; break; } }
+  for(const h of HINTS){ if(h.pri)continue; /* shown only through priHint */ if(hintDone.has(h.id)||(hintRetry[h.id]&&W.time<hintRetry[h.id]))continue; if(W.runaway&&h.id!=='find')continue; /* a cat is out: nothing gets in the way of looking for it */ if(petting&&h.id!=='pet'&&h.id!=='belly')continue; /* don't cut into petting */ if(fairNext&&h.id!=='show')continue; if(!(fairNext&&h.id==='show')){ if(!teachOk()&&!['pet','find','roof','show0'].includes(h.id))continue; if(!lessonGap())continue; } /* a breather between lessons */ if((HINT_HOLD.has(h.id)||SHOP_FORCE.has(h.id))&&(evBusy()||W.stat.aday))continue; /* guided lessons wait for events, and for Adoption Day to end */ /* guided lessons wait for events */ if(((SHOP_FORCE.has(h.id)||HINT_HOLD.has(h.id))&&active().some(c=>c.gaze>0||c.blinkBackT>0))||boopAsk())continue; /* not while a cat is asking for a boop */ if(h.done&&h.done()&&h.when()){ hintDone.add(h.id); continue; } if(h.when()){ curHint=h; hintT=0; hintEl.className='g-'+h.g; { const L=typeof h.label==='function'?h.label():h.label, lb=hintEl.querySelector('.lab'); if(L.startsWith('<'))lb.innerHTML=L; else lb.textContent=L; } hintEl.hidden=false; break; } }
 }
 
 /* ================= SNAPSHOT ================= */
@@ -3182,14 +3198,15 @@ function clearTrail(){ if(W.runaway)for(const m of W.runaway.trail)scene.remove(
 function foundCat(c){ if(c.state!=='hiding')return; c.s.aff=Math.min(100,c.s.aff+6); c.s.aff=Math.min(100,c.s.aff+3); W.stat.found++; spawnFx('h',c.g.position.clone().setY(0.9),5,.4); Snd.chirp(); floatWorld(c.g.position.clone().setY(1.2),'Found you!'); reunionStart(c); }
 const REU_NOTES=[659,784,880,1047,1319];
 function wildTick(dt){ for(const c of W.cats){ if(c.wildMeow==null)continue; if(!c.carried){ c.wildMeow=null; continue; } c.wildMeow-=dt; if(c.wildMeow<=0){ c.wildMeow=rand(1.0,1.5); Snd.meow(1.22+0.1*Math.random(),0.8,0.35); } } } /* grabbed before it calmed: loud meows while held */
-function reunionStart(c){ clearTrail(); $('#missing').hidden=true; runBlock(false); c.hideC=null; c.reunion={n:0,t:0,hopT:0.35,meowT:0.15}; setState(c,'reunion'); c.speed=0; }
+function reunionStart(c){ clearTrail(); $('#missing').hidden=true; runBlock(false); c.hideC=null; c.reunion={n:0,t:0,hopT:0.35,meowT:0.15,tut:!W.stat.reuTut}; setState(c,'reunion'); c.speed=0; }
 function reunionTick(c,dt){ const U=c.reunion; if(!U){ setState(c,'idle',1); return; } U.t+=dt; c.speed=lerp(c.speed,0,Math.min(1,dt*6)); const cp=camera.position; c.heading=angLerp(c.heading,Math.atan2(cp.x-c.g.position.x,cp.z-c.g.position.z),Math.min(1,dt*5)); /* faces you */
   const k=U.n/5, held=P.mode==='stroke'&&S.cat===c; if(held)U.petted=true; U.hopT-=dt; if(!U.petted&&U.hopT<=0&&!(c.hopT>0)){ hop(c,0.36-0.24*k,0.5-0.1*k); U.hopT=lerp(0.75,2.4,k)*rand(0.85,1.15); } /* hops up at you, calmer with every pet */
+  if(U.tut&&U.n<5){ U.icT=(U.icT||0)-dt; if(U.icT<=0){ U.icT=2.6; showIcon(c,'huff',1.4); } } /* first reunion: it is stressed */
   U.meowT-=dt; if(U.meowT<=0){ U.meowT=lerp(1.2,3.4,k)*rand(0.8,1.2); Snd.meow(1.18+0.12*Math.random()-0.12*k,0.8*(1-0.75*k),0.35*(1-k)); }
   } /* left alone too long: it heads home by itself */
 function reunionPet(c){ const U=c.reunion; if(!U)return; U.n++; c.purr=Math.max(c.purr,0.3+0.12*U.n); U.hopT=Math.max(U.hopT,1.2); U.meowT=Math.max(U.meowT,1.4);
   spawnFx('h',c.g.position.clone().setY(0.9),1+U.n,0.3,0.3); if(Snd.ac)Snd.note(REU_NOTES[Math.min(4,U.n-1)],Snd.ac.currentTime,0.16,0.5,'sine');
-  if(U.n>=5){ c.reunion=null; c.s.aff=Math.min(100,c.s.aff+40); spawnFx('h',c.g.position.clone().setY(1),16,0.8,0.5); Snd.chime(); c.purr=1; c.slowBlink=1.9; c.reuHalf=false; W.runaway?comeHome(c):outsideHome(c); } } /* calm: a burst of love, then home */
+  if(U.n>=5){ c.reunion=null; c.s.aff=Math.min(100,c.s.aff+40); spawnFx('h',c.g.position.clone().setY(1),16,0.8,0.5); Snd.chime(); c.purr=1; c.slowBlink=1.9; c.reuHalf=false; if(U.tut){ W.stat.reuTut=1; c.reuHome=true; c.pathEnd=null; hideHint(); setState(c,'idle',4); rec('reunion','boop lesson'); setTimeout(()=>{ if(c.reuHome)startBlinkTut(c,true); },1400); } else W.runaway?comeHome(c):outsideHome(c); } } /* calm: a burst of love, then home */
 function outsideHome(c){ c.outside=true; walkPath(c,gateRoute(c.g.position),'home',1.0); } /* dropped outside the fence: back in through the gate */
 function comeHome(c){ const R=W.runaway, h=LV().half; clearTrail(); $('#missing').hidden=true; runBlock(false); let back=[];
   if(R)R.jBack=true; const p=c.g.position; back=inB(p.x,p.z,0)?[new V3(rand(-1,1),0,-h+2)]:gateRoute(p); walkPath(c,back,'home',1.0); }
@@ -3876,7 +3893,7 @@ function demoBoop(D,dt){ const k=D.k, t=D.t=D.t+dt, ph=t%BD_PER; demoReset(D);
   if(hit>0.05&&D.hp!==Math.floor(t/BD_PER)){ D.hp=Math.floor(t/BD_PER); k.core.updateMatrixWorld(true); const w=k.core.localToWorld(nose.clone()); w.y+=0.18; demoHeart(D,w); demoHeart(D,w.clone().add(new THREE.Vector3(0.12,0.08,0))); }
   demoTail(k,t,0.22,false,0.12*Math.sin(t*1.3)); demoFx(D,dt); }
 const BD={D:null,c:null};
-function boopDemoCat(){ if(W.stat.blinkBack>=2||!W.started||W.paused)return null; if(bt.c)return bt.t>0.6?bt.c:null; if(intro.c||pl.a||br.c||tutLock()||!$('#modal').hidden||!$('#meet').hidden||cam.meet||tips.cur||eventOn()||SF.on)return null;
+function boopDemoCat(){ if(bt.c&&bt.force)return bt.t>0.6?bt.c:null; /* the found cat's boop is always shown */ if(W.stat.blinkBack>=2||!W.started||W.paused)return null; if(bt.c)return bt.t>0.6?bt.c:null; if(intro.c||pl.a||br.c||tutLock()||!$('#modal').hidden||!$('#meet').hidden||cam.meet||tips.cur||eventOn()||SF.on)return null;
   return active().find(c=>c.iconKind==='blink'&&c.iconT>0&&c.gaze>0&&!c.carried)||null; }
 function boopDemoTick(dt){ const el=$('#boopDemo'), c=boopDemoCat(); let p=null; if(c){ p=toScreen(headOf(c)); if(!p.ok)p=null; }
   if(!p){ el.classList.remove('on'); if(!el.hidden&&!BD.hideT)BD.hideT=setTimeout(()=>{ el.hidden=true; BD.hideT=0; },500); return; }
@@ -3947,10 +3964,11 @@ $('#introSkip').onclick=()=>{ if(br.c){ endBrushTut(false); return; } if(pl.a){ 
 // first slow blink: spotlight the face, the cat looks right at you and blinks very slowly; "closed eyes = love"; a faint hand boops the nose
 const bt={c:null,t:0,n0:0,lastB:-9};
 const BLINK_EQ='<div class="eq"><svg viewBox="0 0 150 46"><g fill="none" stroke="#4a3426" stroke-width="5" stroke-linecap="round"><path d="M10 20q12 12 24 0"/><path d="M44 20q12 12 24 0"/><path d="M80 17h14M80 27h14"/></g><path d="M122 40s-17-10.5-17-22a9 9 0 0 1 17-5 9 9 0 0 1 17 5c0 11.5-17 22-17 22z" fill="#ff6f99"/></svg></div>';
-function startBlinkTut(c){ if(bt.c||intro.c||pl.a||firstAdopt()||tutLock()||evBusy()||tips.cur||!uiGapOk()||petRecent()||!teachOk())return; /* never barge into another lesson, or into petting */ Object.assign(bt,{c,t:0,n0:W.stat.blinkBack,lastB:-9,want:cam.want}); cam.want=3.3; hideHint(); hintDone.add('blink'); tag.c=null; if(W.tool!=='hand')setTool('hand');
+function reuGoHome(c){ c.reuHome=false; W.runaway?comeHome(c):outsideHome(c); }
+function startBlinkTut(c,force){ if(force&&(bt.c||intro.c||pl.a||br.c||c.carried)){ reuGoHome(c); return; } if(!force&&(bt.c||intro.c||pl.a||firstAdopt()||tutLock()||evBusy()||tips.cur||!uiGapOk()||petRecent()||!teachOk()))return; /* never barge into another lesson, or into petting */ Object.assign(bt,{c,t:0,n0:W.stat.blinkBack,lastB:-9,want:cam.want,force:!!force}); cam.want=3.3; hideHint(); hintDone.add('blink'); tag.c=null; if(W.tool!=='hand')setTool('hand');
   document.body.classList.add('intro'); for(const id of ['#intro','#ghost','#pips','#introSkip'])$(id).hidden=false; $('#intro').classList.remove('off');
   const gh=$('#ghost'); gh.innerHTML=`<svg viewBox="0 0 64 64">${HAND_SVG.replace(/id="h(Scr|Aid)"/g,'')}</svg>`; gh.classList.add('tap'); $('#pips').innerHTML=BLINK_EQ; }
-function endBlinkTut(ok){ const c=bt.c; if(!c)return; bt.c=null; cam.want=Math.max(bt.want||0,LV().zoom*0.75); document.body.classList.remove('intro');
+function endBlinkTut(ok){ const c=bt.c; if(!c)return; bt.c=null; const home=c.reuHome; if(home)setTimeout(()=>reuGoHome(c),ok?1200:200); /* the found cat: back to the meadow */ cam.want=Math.max(bt.want||0,LV().zoom*0.75); document.body.classList.remove('intro');
   $('#intro').classList.add('off'); setTimeout(()=>{ if(!intro.c&&!bt.c&&!pl.a)$('#intro').hidden=true; },750); for(const id of ['#ghost','#pips','#introSkip'])$(id).hidden=true; $('#ghost').classList.remove('tap'); c.sbLen=1.9;
   if(ok){ const s=c.s; s.aff=Math.min(100,s.aff+18); s.aff=Math.min(100,s.aff+5); spawnFx('h',c.g.position.clone().setY(1.0*c.g.scale.x+0.2),16,0.9,0.6); Snd.chime(); tagFor(c,6); }
   hintGap=6; }
@@ -4006,7 +4024,7 @@ function tapGesture(t,x,y){ const cyc=t%1.5, gh=$('#ghost'), press=cyc>0.55&&cyc
   gh.style.transform=`translate(${x-18}px,${y-8-(press?0:6+hover)}px) scale(${press?0.86:1})`;
   const ring=$('#tapRing'); ring.style.transform=''; ring.style.left=x+'px'; ring.style.top=y+'px';
   if(press&&!tapGesture.on){ ring.classList.remove('go'); void ring.offsetWidth; ring.classList.add('go'); } tapGesture.on=press; }
-function updateBlinkTut(dt){ const c=bt.c; if(!c)return; if(c.away>0||c.outside||c.leaving||c.carried){ endBlinkTut(false); return; }
+function updateBlinkTut(dt){ const c=bt.c; if(!c)return; if(c.away>0||(c.outside&&!bt.force)||c.leaving||c.carried){ endBlinkTut(false); return; } if(bt.force&&bt.t>30){ endBlinkTut(false); return; } /* no boop: home after 30 s */
   if(W.stat.blinkBack>bt.n0){ endBlinkTut(true); return; } bt.t+=dt; tag.c=null;
   const p=c.g.position; if(!camUser()&&camFree())cam.target.lerp(new V3(p.x,0.4,p.z),Math.min(1,dt*3));
   if(c.state!=='idle')setState(c,'idle',3); c.stT=Math.max(c.stT||0,2); c.sit=true; c.heading=Math.atan2(camera.position.x-p.x,camera.position.z-p.z);

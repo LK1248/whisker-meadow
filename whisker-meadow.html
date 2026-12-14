@@ -1207,7 +1207,7 @@ const CAM_TH0=0.55, CAM_THR=0.8; function thClamp(t){ return CAM_TH0+clamp(angDi
 function angDiff(a,b){ return ((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; }
 // things in the meadow a moving cat cares about: [x, z, radius, 'big'|'low'|'cat', jump height]
 function obstAround(c){ const L=[], p=c.g.position;
-  for(const it of items){ if(c.afterData===it||c.useItem===it||it.kind==='shelter')continue; const r=itemR(it)||(it.kind==='ball'?0.2:0); if(!r)continue; /* the small ball too: something to hop over */
+  for(const it of items){ if(c.afterData===it||c.useItem===it||it.kind==='shelter')continue; const r=itemR(it); if(!r||(it.kind==='ball'&&it.tier===1))continue;
     L.push(it.kind==='tree'||it.kind==='gym'?[it.pos.x,it.pos.z,r,'big',0,it.kind]:[it.pos.x,it.pos.z,r,'low',({nip:0.3,bowl:0.32,litter:0.5,bed:0.42,ball:0.45})[it.kind]||0.4,it.kind]); }
   for(const [x,z,r] of ponds())L.push([x,z,r,'big',0]);
   for(const o of W.decoObst||[])L.push(o[3]?o:[o[0],o[1],o[2],'big',0]);
@@ -1220,7 +1220,7 @@ function steerAround(c,dx,dz,d){ let want=Math.atan2(dx,dz); if(c.outside||c.car
   for(const o of obstAround(c)){ const rx=o[0]-p.x, rz=o[1]-p.z, along=rx*ux+rz*uz; if(along<=0||along>Math.min(d-o[2]*0.6,sprint?3.2:2.2))continue;
     const lat=rx*uz-rz*ux, R=o[2]+0.3*sc; if(Math.abs(lat)>=R)continue;
     const jumpable=o[3]!=='big'&&!(o[3]==='low'&&o[2]>0.8);
-    if(!sprint&&(o[5]==='bed'||o[5]==='ball')&&c.hopT<=0&&c.leapCD<=0&&along-o[2]<0.7&&['walk','trot','chase','stalk'].includes(c.state)&&W.time>(c.playLeapT||0)){ c.playLeapT=W.time+5; /* a cushion or a ball in the way: now and then, over it instead of around */
+    if(!sprint&&(o[5]==='bed'||o[5]==='litter')&&c.hopT<=0&&c.leapCD<=0&&along-o[2]<0.7&&['walk','trot','chase','stalk'].includes(c.state)&&W.time>(c.playLeapT||0)){ c.playLeapT=W.time+5; /* a cushion or the litter box in the way: now and then, over it instead of around */
       if(Math.random()<(c.age<1?0.6:0.4)){ vaultOver(c,c.target); if(c.vault&&c.hopT>0){ c.leapCD=1; rec('hop',c.name+' over '+o[5]); return Math.atan2(c.vaultD.x,c.vaultD.z); } } }
     if(sprint&&jumpable){ if(c.hopT<=0&&c.leapCD<=0&&along-o[2]<0.45+c.speed*(c.state==='laser'||c.state==='chase'?0.16:0.1)){ const dist=along+o[2]+0.4*sc, dur=clamp(dist/Math.max(c.speed,2),0.34,0.72);
         hop(c,(o[4]||0.4)+0.12,dur); c.leap=true; c.leapCD=dur+0.2; if(o[3]==='cat')W.stat.leaps=(W.stat.leaps||0)+1; }

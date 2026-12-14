@@ -11,6 +11,7 @@
   color-scheme:light;
 }
 [hidden]{display:none!important}
+#bPause{position:fixed;z-index:5}#pauseOv{position:fixed;inset:0;z-index:40;background:rgba(18,22,40,.5);display:flex;align-items:center;justify-content:center;cursor:pointer}#bResume{width:min(36vmin,210px);height:min(36vmin,210px);border-radius:50%;border:0;background:rgba(255,250,242,.95);color:var(--pink);box-shadow:0 10px 40px rgba(0,0,0,.3);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 0 7%}#bResume svg{width:56%;height:56%}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--sky);color:var(--ink);font-family:var(--body);-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 #stage{position:fixed;inset:0}
 #stage canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
@@ -304,9 +305,11 @@ body.tutLock .hbtn,body.tutLock #bCats,body.tutLock .tool:not(.tutOk):not(.on){p
   <button class="hbtn pill icon" id="bBadges" aria-label="Sanctuary"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="#f6c443" stroke="#d99a1e" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="lbl">Badges</span><b class="sn" id="bStarN">1</b><b class="nw" id="bNewN" hidden></b></button>
   <button class="hbtn pill" id="bSnap" aria-label="Snapshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6.5" width="18" height="13" rx="3"/><circle cx="12" cy="13" r="3.6"/><path d="M8.5 6.5l1.5-2.5h4l1.5 2.5"/></svg><span class="lbl">Snapshot</span></button>
   <button class="hbtn pill icon" id="bHints" title="How to play" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.8 2.6c-.8.4-1.1.9-1.1 1.8"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg></button>
+  <button class="hbtn pill icon" id="bPause" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.3"/></svg></button>
   <button class="hbtn pill icon" id="bMusic" title="Music on/off" aria-label="Music on/off"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 17.5V6l11-2v11.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="3"/><circle cx="17.5" cy="15.5" r="3"/></svg></button>
 </div>
 
+<div id="pauseOv" hidden><button id="bResume" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button></div>
 <div class="dock pill" id="dock">
   <button class="tool on" data-tool="hand" aria-label="Pet"><svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="12" cy="16" rx="5" ry="4.2"/><circle cx="5.6" cy="10" r="2.3"/><circle cx="9.6" cy="6.3" r="2.3"/><circle cx="14.4" cy="6.3" r="2.3"/><circle cx="18.4" cy="10" r="2.3"/></svg>Pet</button>
   <button class="tool" data-tool="brush" aria-label="Brush"><svg viewBox="0 0 24 24"><g transform="rotate(-35 12 12)"><rect x="2.5" y="6.5" width="12.5" height="6.2" rx="2.6" fill="currentColor"/><path d="M4.6 13.6v3.4M7.3 13.6v3.4M10 13.6v3.4M12.7 13.6v3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M15 9.6h6.8" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></g></svg>Brush</button>
@@ -2652,7 +2655,7 @@ const SHOP=[
   {id:'gym',lv:4,name:()=>'Cat gym',desc:'5 perches & a rope bridge',cost:()=>grow('gym',450),need:()=>4,max:()=>2,buy(){addItem('gym');}},
   {id:'spa',lv:5,name:()=>'Grooming arch',desc:'Cats brush themselves',cost:()=>grow('spa',380),need:()=>4,max:()=>2,buy(){addItem('spa');}},
   {id:'expand',name:()=>LEVELS[W.level+1]?.name||'Bigger meadow',desc:'',cost:()=>LEVELS[W.level+1]?.cost||0,avail:()=>W.level<LEVELS.length-1,need:()=>W.level===1?1:Math.min(5,W.level+1),homes:()=>LEVELS[W.level+1]?.homes||0,buy(){expand();}},
-  {id:'aday',name:()=>'Adoption Day',desc:'Families all day · 4 homes: +$500',cost:()=>ADAY_COST,avail:()=>!W.stat.aday&&!W.stat.adayWait&&W.homes.length>=1,buy(){ (W.night||0)>0?adayLater():startAday(); }},
+  {id:'aday',name:()=>'Adoption Day',desc:'Families all day · 4 homes: +$500',cost:()=>ADAY_COST,avail:()=>!W.stat.aday&&!W.stat.adayWait&&W.homes.length>=1,buy(){ (W.night||0)>0||dayLeft()<200?adayLater():startAday(); }},
   {id:'helper',name:()=>'Helper',desc:'Feeds, scoops, pets',cost:()=>Math.round(150*Math.pow(1.6,paidN())),max:()=>W.level,buy(){makeHelper();}},
 ];
 function guidePick(why){ const can=id=>{ const it=SHOP.find(x=>x.id===id); if(!it)return false; const av=it.avail?it.avail():true, mx=it.max?it.max():Infinity; return av&&countItems(id)<mx&&W.money>=it.cost(); };
@@ -2907,7 +2910,7 @@ function routeOut(h,i,n=3){ const ox=(i-(n-1)/2)*0.6; return [new V3(-3.6+ox,0,-
 // people never overlap: a soft push keeps them about half a metre apart
 function sepPeople(ps,dt){ const R=0.5, k=Math.min(1,dt*12); for(let a=0;a<ps.length;a++)for(let b=a+1;b<ps.length;b++){ if(!ps[a].g.visible||!ps[b].g.visible)continue; const A=ps[a].g.position, B=ps[b].g.position, dx=B.x-A.x, dz=B.z-A.z, d=Math.hypot(dx,dz);
   if(d<R){ const ux=d>1e-4?dx/d:1, uz=d>1e-4?dz/d:0, push=(R-d)*0.5*k; A.x-=ux*push; A.z-=uz*push; B.x+=ux*push; B.z+=uz*push; } } }
-function startDropoff(gift){ if(firstAdopt()||tutQuiet()||(!gift&&(tutAny()||!$('#modal').hidden||SF.on)))return; if(W.dropoff||carQ.length||(!gift&&W.cats.length>=LV().cap))return; const h=LV().half; rec('stray',gift?'gift':'dropoff');
+function startDropoff(gift){ if(firstAdopt()||tutQuiet()||(!gift&&(tutAny()||!$('#modal').hidden||SF.on)))return; if(W.dropoff||carQ.length||(W.stat.aday&&W.family)||(!gift&&W.cats.length>=LV().cap))return; const h=LV().half; rec('stray',gift?'gift':'dropoff');
   const per=personMesh(); per.g.visible=false; per.g.position.set(-3.6,0,-h-8.3); per.heading=0; per.target=per.g.position.clone(); per.route=[]; per.carry=true; per.face=0; scene.add(per.g);
   const box=new THREE.Group(); box.position.set(0,0.2,0.3); if(gift){ box.add(mesh(G.box,0xd9b07a,{s:[0.34,0.42,0.2]})); box.add(mesh(G.sph,0xd9b07a,{p:[0,0.22,0],s:[0.15,0.06,0.09]})); box.add(mesh(G.sph,0xf2b04a,{p:[0,0.02,0.105],s:[0.09,0.06,0.01],cast:false})); } else { box.add(mesh(G.box,0x7fb2e5,{s:[0.42,0.3,0.3]})); box.add(mesh(G.box,0x3d3532,{p:[0,0,0.155],s:[0.26,0.18,0.01],cast:false})); } per.hips.add(box); per.box=box;
   const car=carVisit(()=>{ per.g.visible=true; per.route=routeIn(h,1,3).map((v,i)=>i===2?new V3(0.45,0,-h-1.05):v); });
@@ -3217,7 +3220,7 @@ function gateRoute(p){ const B=bnd(), h=LV().half, sd=spotSide(p.x,p.z), cx=p.x>
   pts.push(new V3(0,0,-h-1.0),new V3(0,0,-h+0.6),new V3(rand(-1,1),0,-h+2)); return pts; }
 // ---- adoption ----
 let visitT=rand(60,90), famLogT=5;
-function famHold(){ return !!FAM||!uiGapOk()||petRecent()||cardUp()||!!cam.meet||meetQ.length>0||!!(W.dropoff&&!W.dropoff.gift)||!!W.runaway||!!fairForce()||!!tips.cur||W.time-(W.lastEv??-999)<20; }
+function famHold(){ return !!(W.stat.aday&&!carQ.length&&(strayDue||W.cats.length<=adayFloor()))||!!FAM||!uiGapOk()||petRecent()||cardUp()||!!cam.meet||meetQ.length>0||!!(W.dropoff&&!W.dropoff.gift)||!!W.runaway||!!fairForce()||!!tips.cur||W.time-(W.lastEv??-999)<20; }
 function famDue(){ return !W.family&&visitT<=0&&(W.stat.aday||(W.night||0)<0.55)&&W.cats.some(readyHome)&&W.cats.length>=LV().cap/3; }
 const FIRST_ADOPT_MIN=4; // the first family waits until more than this many cats are home
 /* who comes to adopt: weights for each kind of family */
@@ -3264,7 +3267,7 @@ function famGreet(c){ const f=W.family; f.state='greet'; f.greetT=3.4; f.decided
   f.match=c.trait===f.want||(c.s.aff>=75&&Math.random()<0.5)||Math.random()<0.15; f.scruffy=c.s.groom<GROOM_HOME&&c.s.aff<90; if(f.scruffy)f.match=false;
   if(!W.homes.length){ f.scruffy=c.s.groom<FLEA_AT; f.match=!f.scruffy&&c.s.aff>=25&&c.s.health>=30; } /* the first adoption should succeed */ }
 function backFromGate(c){ walkTo(c,rand(-1,1),-LV().half+2.6,'back',1); }
-function adoptOK(c){ const f=W.family; rec('family','adopt '+c.name); if(!W.homes.length)f.first=true; f.state='bye'; f.byeT=0; f.walking=false; f.members[0].kneel=false; const fr=f.mate&&readyHome(f.mate)?f.mate:null; f.cats=[c]; if(f.mate&&!fr)mateBack(f);
+function adoptOK(c){ const f=W.family; rec('family','adopt '+c.name); if(!W.homes.length)f.first=true; f.state='bye'; f.byeT=0; f.walking=false; f.members[0].kneel=false; const fr=f.mate&&readyHome(f.mate)&&!(W.stat.aday&&W.cats.length-2<adayFloor())?f.mate:null; f.cats=[c]; if(f.mate&&!fr)mateBack(f);
   if(fr){ f.cats.push(fr); W.stat.pairs++; walkTo(fr,0.55,-LV().half+0.85,'bye',1.2); }
   renderFamily(f.cats.length>1?`Welcome home, ${c.name} &amp; ${fr.name}!`:`Welcome home, ${c.name}!`,true);
   { const pc=postcard(f.cats); for(const k of f.cats){ k.leaving=true; k.img=pc?pc.img:portrait(k); k.card=pc; } if(pc&&f.cats[1])f.cats[1].cardDup=true; } setState(c,'bye'); c.heading=Math.PI; c.gaze=2.8; c.gazeBl=false;
@@ -3273,18 +3276,21 @@ function familyLeave(msg){ const f=W.family; if(!f||f.state==='leaving'||f.state
   f.members.forEach((m,i)=>{ m.kneel=false; m.g.visible=true; m.route=routeOut(h,i,f.members.length); }); if(f.cat&&!f.cat.leaving&&['path','greet'].includes(f.cat.state))backFromGate(f.cat); mateBack(f); }
 function removeFamily(){ const f=W.family; if(!f)return; for(const m of f.members)scene.remove(m.g); if(f.first&&f.car)f.car.first=true; carLeave(f.car); W.family=null; W.pickHome=false; $('#family').hidden=true; visitT=rand(110,160); }
 // ---- Adoption Day ----
-const ADAY_LEN=720, ADAY_GOAL=4, ADAY_COST=1000; let adayG=null, adayH=null, adayGlows=[], adayLights=[], adayPT=0;
-function startAday(){ W.stat.aday={t:ADAY_LEN,n:0,goal:ADAY_GOAL,won:false}; visitT=Math.min(visitT,4); adayDecor(true); closeModal(); toast(`${hIco(IC.aday,24)} Adoption Day!`,'badge',3600); Snd.chime(); rec('aday','start'); adayPill(); saveGame(); }
+const ADAY_LEN=420, ADAY_GOAL=4, ADAY_COST=1000; let adayG=null, adayH=null, adayGlows=[], adayLights=[], adayPT=0;
+function dayLeft(){ if(!W.dayOn)return 1e9; for(let s=0;s<DAYLEN;s+=3){ if(Math.sin(((dayT+s)%DAYLEN)/DAYLEN*Math.PI*2)+0.5<0.15)return s; } return DAYLEN; } /* seconds of daylight left */
+function adayFloor(){ return Math.max(3,Math.ceil(LV().cap/3)); } /* Adoption Day never empties the meadow */
+function adayOpen(){ const A=W.stat.aday; return !!A&&!A.won&&W.cats.length>adayFloor(); } /* families one after another */
+function startAday(){ const len=Math.max(120,Math.min(ADAY_LEN,dayLeft())); W.stat.aday={t:len,len,n:0,goal:ADAY_GOAL,won:false}; visitT=Math.min(visitT,4); adayDecor(true); closeModal(); toast(`${hIco(IC.aday,24)} Adoption Day!`,'badge',3600); Snd.chime(); rec('aday','start'); adayPill(); saveGame(); }
 function adayHome(){ const A=W.stat.aday; if(!A)return; A.n++;
   if(A.n>=A.goal&&!A.won){ A.won=true; W.money+=500; W.earned+=500; W.ribbons++; W.stat.adayWins=(W.stat.adayWins||0)+1; updateAch(); Snd.chime(); spawnFx('spark',new V3(0,2.5,-LV().half-2),24,2); toast(`${hIco(IC.aday,24)} Adoption Day goal! +$500`,'badge',4200); rec('aday','goal'); } adayPill(); }
 function endAday(){ const A=W.stat.aday; if(!A)return; rec('aday',`end ${A.n}/${A.goal}`); W.stat.aday=null; adayDecor(false); adayPill(); if(!A.won)toast(`${hIco(IC.aday,22)} Adoption Day is over · ${A.n}/${A.goal} homes`,'',3600); saveGame(); }
-function adayLater(){ W.stat.adayWait=1; closeModal(); toast(`${hIco(IC.aday,24)} 🌙 ${T('Adoption Day starts in the morning')}`,'',4200); Snd.chime(); rec('aday','wait'); adayPill(); saveGame(); } /* bought at night: starts at sunrise */
-function skipNight(){ if(!W.stat.adayWait)return; dayT=DAYLEN*0.955; Snd.pop(); rec('aday','skip'); } /* straight to dawn */
+function adayLater(){ W.stat.adayWait=(W.night||0)>0?1:2; /* 2: wait for dusk, then the morning */ closeModal(); toast(`${hIco(IC.aday,24)} 🌙 ${T('Adoption Day starts in the morning')}`,'',4200); Snd.chime(); rec('aday','wait'); adayPill(); saveGame(); } /* bought at night: starts at sunrise */
+function skipNight(){ if(!W.stat.adayWait)return; W.stat.adayWait=1; dayT=DAYLEN*0.955; Snd.pop(); rec('aday','skip'); } /* straight to dawn */
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('#adayWait'))skipNight(); });
 function adayPill(){ const wt=$('#adayWait'); if(wt){ wt.hidden=!W.stat.adayWait||!W.started; if(!wt.dataset.ic){ wt.querySelector('svg').innerHTML=IC.aday; wt.dataset.ic=1; } }
   const el=$('#adayPill'), A=W.stat.aday; if(!el)return; el.hidden=!A; if(!A)return; if(!el.dataset.ic){ el.querySelector('svg').innerHTML=IC.aday; el.dataset.ic=1; }
-  $('#adayN').textContent=`${A.n}/${A.goal}`; $('#adayBar').style.width=Math.round(clamp(A.t/ADAY_LEN,0,1)*100)+'%'; el.classList.toggle('won',!!A.won); }
-function adayTick(dt){ if(W.stat.adayWait&&!((W.night||0)>0)&&$('#modal').hidden&&$('#meet').hidden&&!SF.on&&!tutAny()&&!eventOn()){ W.stat.adayWait=0; startAday(); } const A=W.stat.aday; if(!A)return; if(!adayG||adayH!==LV().half)adayDecor(true); A.t-=dt; if(A.t<=0){ queueLeave(); if(!W.family){ endAday(); return; } }
+  $('#adayN').textContent=`${A.n}/${A.goal}`; $('#adayBar').style.width=Math.round(clamp(A.t/(A.len||ADAY_LEN),0,1)*100)+'%'; el.classList.toggle('won',!!A.won); }
+function adayTick(dt){ if(W.stat.adayWait===2&&(W.night||0)>0)W.stat.adayWait=1; if(W.stat.adayWait===1&&!((W.night||0)>0)&&$('#modal').hidden&&$('#meet').hidden&&!SF.on&&!tutAny()&&!eventOn()){ W.stat.adayWait=0; startAday(); } const A=W.stat.aday; if(!A)return; if(!adayG||adayH!==LV().half)adayDecor(true); A.t-=dt; if(A.t<=0||(W.night||0)>0.25){ A.t=0; queueLeave(); if(!W.family){ endAday(); return; } }
   if((adayPT-=dt)<=0){ adayPT=0.5; adayPill(); } const n=W.night||0; for(const g of adayGlows)g.material.opacity=n*0.95; for(const L of adayLights)L.intensity=n*1.1;
   const tt=W.time; for(const B of adayBulbs){ const ch=(Math.floor(tt*3)+B.i)%4, on=n>0.15?(ch===0?0.25:0.75+0.25*Math.sin(tt*7+B.i*1.7)):0; /* chasing twinkle after dark */
     B.sp.material.opacity=n*0.95*on; B.b.material.color.copy(B.col).multiplyScalar(0.55+0.45*Math.max(on,1-n)); } }
@@ -3493,8 +3499,8 @@ function extraUpdate(dt){
   amt=Math.round(amt*(1+W.stars*0.2)); if(amt>0){ W.money+=amt; W.earned+=amt; if(W.jarPos)floatWorld(W.jarPos.clone().setY(1.2),'+$'+amt); hud(); } }
   const f=W.family; famGlow(f);
   if((famLogT-=dt)<=0){ famLogT=30; rec('famclock',`ready=${W.cats.filter(readyHome).length}/${W.cats.length} visit=${Math.round(visitT)} fam=${f?f.state:'-'} hold=${famHold()?1:0}`); }
-  if(f&&W.stat.aday&&W.stat.aday.t>0){ qT-=dt; if(qT<=0){ qT=rand(12,22); if(carQ.length<2&&W.cats.filter(readyHome).length>=carQ.length+2)queueCar(); } } else if(!W.stat.aday)qT=rand(10,16);
-  if(!f){ const rdy=W.cats.some(readyHome), home=active().filter(c=>!c.outside&&!c.leaving).length; if((rdy||W.homes.length>0)&&(W.homes.length>0||home>=Math.min(FIRST_ADOPT_MIN+1,LV().cap))&&!W.runaway&&(W.stat.aday||(W.night||0)<0.55)&&!tutQuiet()&&!tutAny()){ if(W.stat.aday&&rdy)visitT=Math.min(visitT,5); /* Adoption Day: one family after another */ visitT-=dt*(W.homes.length?(rdy?1:0.6):3); if(visitT<=0&&!famHold()&&(W.homes.length||!strayHold()))spawnFamily(); } }
+  if(f&&W.stat.aday&&W.stat.aday.t>0){ qT-=dt; if(qT<=0){ qT=rand(12,22); if(carQ.length<2&&adayOpen()&&!strayDue&&W.cats.filter(readyHome).length>=carQ.length+2&&W.cats.length-carQ.length-1>adayFloor())queueCar(); } } else if(!W.stat.aday)qT=rand(10,16);
+  if(!f){ const rdy=W.cats.some(readyHome), home=active().filter(c=>!c.outside&&!c.leaving).length; if((rdy||W.homes.length>0)&&(W.homes.length>0||home>=Math.min(FIRST_ADOPT_MIN+1,LV().cap))&&!W.runaway&&(W.stat.aday||(W.night||0)<0.55)&&!tutQuiet()&&!tutAny()){ if(adayOpen()&&rdy&&!strayDue)visitT=Math.min(visitT,5); /* Adoption Day: one family after another, until the goal */ if(W.stat.aday&&W.cats.length<=adayFloor()&&!carQ.length)visitT=Math.max(visitT,1); visitT-=dt*(W.homes.length?(rdy?1:0.6):3); if(visitT<=0&&!famHold()&&(W.homes.length||!strayHold()))spawnFamily(); } }
   else { f.t+=dt;
     if(!f.atGate&&f.state==='arrive'&&f.members.every(m=>m.g.visible&&m.route&&arrived(m))){ f.atGate=true; Snd.chime(); renderFamily(); }
     if(f.atGate&&W.homes.length&&!W.pickHome&&['arrive','wait'].includes(f.state)&&!W.cats.some(readyHome)){ f.look=(f.look||0)+dt; if(f.look>7)familyLeave('Maybe later!'); } else f.look=0;
@@ -3678,8 +3684,14 @@ async function recExport(b,share){ const t=recText();
   if(share&&navigator.share){ try{ await navigator.share({title:'Whisker Meadow play log',text:t}); b.textContent='✓'; return; }catch(e){} }
   try{ await navigator.clipboard.writeText(t); b.textContent='✓ Copied'; return; }catch(e){}
   openModal(`<h3>Play log</h3><textarea readonly style="width:100%;height:50vh;font:11px monospace">${t.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea>`); }
+let userPaused=false; /* the player's own pause: everything stops, sound too */
+function setPause(on){ if(!W.started||on===userPaused)return; userPaused=on; $('#pauseOv').hidden=!on; if(on){ Snd.purr(0); hintEl.hidden=true; if(Snd.ac)Snd.ac.suspend(); } else if(Snd.ac)Snd.ac.resume(); rec('pause',on?'on':'off'); }
+function placePause(){ const b=$('#bPause'), r=$('#bHints').getBoundingClientRect(); if(!r.width)return; b.style.top=Math.round(r.bottom+6)+'px'; b.style.left=Math.round(r.left+(r.width-b.offsetWidth)/2)+'px'; }
+setInterval(placePause,400); addEventListener('resize',placePause);
+$('#bPause').onclick=()=>setPause(true); $('#pauseOv').onclick=()=>setPause(false);
+addEventListener('keydown',e=>{ if((e.key==='p'||e.key==='P')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&$('#modal').hidden)setPause(!userPaused); });
 function frame(now){ recTick();
-  requestAnimationFrame(frame); uiGapOk(); const dt=Math.min(0.05,(now-last)/1000); last=now; const t=now/1000;
+  requestAnimationFrame(frame); uiGapOk(); const dt=Math.min(0.05,(now-last)/1000); last=now; const t=now/1000; if(userPaused){ renderer.render(scene,camera); return; }
   if(cardOpen&&!$('#modal').hidden&&!W.paused)cardT+=dt; else cardT=0; const gdt=cardT>10?dt/3:dt;
   if(W.started)uiGapOk(); /* keep the breather clock running behind paused pop-ups */ if(W.started&&!W.paused)update(gdt); else if(W.paused){ Snd.purr(0); purrBuzz(0,dt); hintEl.hidden=true; }
   updateTag(dt);
@@ -3702,7 +3714,7 @@ function perfGov(now){ const d=now-GOV.last; GOV.last=now; if(!(d>0)||d>100||doc
   else { GOV.slowT=Math.max(0,GOV.slowT-d); if(GOV.ema<11&&GOV.lv>0){ GOV.fastT+=d; if(GOV.fastT>8000){ GOV.lv--; GOV.fastT=0; govApply(); } } else GOV.fastT=0; } }
 function resize(){ const w=stage.clientWidth||innerWidth, h=stage.clientHeight||innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.fov=w<h?58:42; camera.updateProjectionMatrix(); }
 window.addEventListener('resize',resize);
-document.addEventListener('visibilitychange',()=>{ if(!Snd.ac)return; if(document.hidden)Snd.ac.suspend(); else Snd.ac.resume(); last=performance.now(); });
+document.addEventListener('visibilitychange',()=>{ if(!Snd.ac)return; if(document.hidden)Snd.ac.suspend(); else if(!userPaused)Snd.ac.resume(); last=performance.now(); });
 
 /* ================= BOOT ================= */
 buildEnclosure(); buildDecor();
@@ -4158,7 +4170,7 @@ function updateTips(dt){ const busy=eventVis()||(cardOpen&&!$('#modal').hidden)|
   if(T.tap){ const r=buttMarkTick(c,tips.t); if(r)patGesture(tips.t,r.x,r.y,r.a,r.vis); } }
 function begin(){ Snd.init(); if(musT.b.classList.contains('ontitle')){ musT.b.classList.remove('ontitle'); musT.home.insertBefore(musT.b,musT.next); musT.b.hidden=true; } $('#start').hidden=true; W.started=true; cam.theta=0.55; Snd.meow(1.2,0.5); pickGoals(); handVis(); hud(); if((W.stat.good||0)<INTRO_N)setTimeout(()=>{ if(W.started&&!W.paused)startIntro(); },2200); }
 // music on the title screen: plays at once where autoplay is allowed (e.g. installed app), otherwise from the first touch anywhere
-Snd.init(); if(Snd.ac){ const wake=()=>{ if(Snd.ac.state!=='running'){ try{ Snd.ac.resume().catch(()=>{}); }catch(e){} } }; for(const ev of ['pointerdown','keydown','touchend'])addEventListener(ev,wake,true); document.addEventListener('visibilitychange',()=>{ if(!document.hidden)wake(); }); addEventListener('pageshow',wake); }
+Snd.init(); if(Snd.ac){ const wake=()=>{ if(userPaused)return; if(Snd.ac.state!=='running'){ try{ Snd.ac.resume().catch(()=>{}); }catch(e){} } }; for(const ev of ['pointerdown','keydown','touchend'])addEventListener(ev,wake,true); document.addEventListener('visibilitychange',()=>{ if(!document.hidden)wake(); }); addEventListener('pageshow',wake); }
 (()=>{ const st=$('#start'), b=document.createElement('button'); b.id='bLang'; b.className='hbtn pill icon'; b.dataset.notr=''; b.setAttribute('aria-label',LANG_NAMES[LANG]); b.innerHTML=FLAGS[LANG]; st.querySelector('.card').appendChild(b);
   b.onclick=()=>{ if($('#langPick'))return; const o=document.createElement('div'); o.id='langPick'; o.dataset.notr='';
     o.innerHTML=`<div class="lp">${LANGS.map(l=>`<button data-l="${l}" class="${l===LANG?'on':''}" lang="${l}"><span class="fl">${FLAGS[l]}</span><span>${LANG_NAMES[l]}</span></button>`).join('')}</div>`;

@@ -20,7 +20,7 @@ CLOCK = r"""<script>
   window.__simMs=()=>ms; })();
 </script>
 """
-MEM = """<script>(function(){ const m=new Map(); const ls={getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v));},removeItem:k=>{m.delete(k);},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size;}};
+MEM = """<script>window.AudioContext=undefined; window.webkitAudioContext=undefined; /* bot runs are silent */</script><script>(function(){ const m=new Map(); const ls={getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>{m.set(k,String(v));},removeItem:k=>{m.delete(k);},clear:()=>m.clear(),key:i=>[...m.keys()][i]??null,get length(){return m.size;}};
   Object.defineProperty(window,'localStorage',{value:ls,configurable:true}); })();</script>
 """
 s = MEM + CLOCK + s

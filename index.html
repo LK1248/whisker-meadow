@@ -1367,7 +1367,7 @@ function belly(c,frantic){
       if(bellyOk(c)){ T.n=(T.n||0)+1; T.lastRub=tips.t; el.classList.add('hl1'); const r1=$('#tip .row1'); if(r1){ r1.classList.remove('pop'); void el.offsetWidth; r1.classList.add('pop'); } if(T.n>=3){ T.res='ok'; T.dur=tips.t+1.4; } } /* 3 good rubs, a pulse each */
       else { T.res='scratch'; T.dur=tips.t+2; T.fix=true; el.classList.add('hl2'); const r2=$('#tip .row2'); if(r2)r2.classList.add('pulse'); } } } /* bubble holds still while the cat runs off */
   if(bellyOk(c)){ s.aff=Math.min(100,s.aff+5*(1-s.aff/130)); s.aff=Math.min(100,s.aff+1); c.purr=1; c.stT=Math.max(c.stT,3); W.stat.belly++; if(W.stat.belly>=3)unlock('belly');
-    spawnFx('h',c.g.position.clone().setY(.8),2); if(W.time-(c.bellyT??-99)>BUTT_RESET)c.bellyN=0; c.bellyT=W.time; Snd.bstep(c.bellyN||0); c.bellyN=(c.bellyN||0)+1; return; } /* each rub a step up the scale, like butt taps */
+    if(W.time-(c.bellyT??-99)>BUTT_RESET)c.bellyN=0; c.bellyT=W.time; spawnFx('h',c.g.position.clone().setY(.8),Math.min(7,(c.bellyN||0)+1),.3); /* one more heart per rub, up to 7 */ Snd.bstep(c.bellyN||0); c.bellyN=(c.bellyN||0)+1; return; } /* each rub a step up the scale, like butt taps */
   c.trap=0.5; s.aff=Math.max(0,s.aff-4); s.aff=Math.max(0,s.aff-2); handScratch(c); setTimeout(()=>{ if(c.state==='flop')walkAway(c); },350);
 }
 function overReact(c){

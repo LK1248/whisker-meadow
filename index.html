@@ -927,7 +927,7 @@ const SHOP_FORCE=new Set(['shop','helper','roof','space','toys','grow']); /* the
 function fairForce(){ if(!curHint||!W.started||W.stat.shows)return null; if(curHint.id==='show0')return 'hand'; if(curHint.id!=='show')return null; return W.cats.some(showReady)?'show':null; }
 function wandForce(){ return null; if(!curHint||!W.started)return null; if(curHint.id==='wand')return 'pick'; if(curHint.id==='wand2'&&W.tool==='wand'&&hintT<30)return 'sway'; return null; }
 function shopForce(){ if(!curHint||!SHOP_FORCE.has(curHint.id)||!W.started)return null; const g=guidePick(curHint.id), it=SHOP.find(x=>x.id===g); return it&&shopCan(it)?g:null; }
-const FOODS=['food','premium'], TOYS=['ball','tree','bed','nip','gym','post']; const sameGuide=(a,b)=>a===b||(FOODS.includes(a)&&FOODS.includes(b))||(TOYS.includes(a)&&TOYS.includes(b)); /* any toy answers a toys lesson */ // either food answers a food lesson
+const FOODS=['food','premium'], TOYS=['ball','tree','bed','nip','gym']; const sameGuide=(a,b)=>a===b||(FOODS.includes(a)&&FOODS.includes(b))||(TOYS.includes(a)&&TOYS.includes(b)); /* any toy answers a toys lesson */ // either food answers a food lesson
 function shopOk(id){ const g=shopForce(); return !g||sameGuide(id,g); }
 function userClose(){ const g=shopForce(); if(g&&curHint&&document.querySelector('#mbox [data-buy]')){ rec('skip','shop:'+g); if(curHint.id==='buyFood')hintRetry.buyFood=W.time+120; else hintDone.add(curHint.id); hideHint(); } closeModal(); }
 function tutLock(){
@@ -988,6 +988,7 @@ function placeSpot(minD=1.4,edge=0.9,roof=false){ let best=null, bv=-1e9; for(le
   let v=1e9; for(const it of items){ const need=it.kind==='shelter'?(roof?3.0:Math.max(minD,2)):(roof&&k>=120?Math.min(minD,1.2):minD); v=Math.min(v,Math.hypot(it.pos.x-x,it.pos.z-z)-need); } if(v>0)return new V3(x,0,z); if(v>bv){ bv=v; best=new V3(x,0,z); } }
   if(best)return best; const q=rIn(edge); return new V3(q.x,0,q.z); }
 const POST_H=[0.5,0.88,1.3], POST_B=[0.5,0.6,0.72]; /* short, medium, tall */
+function scrPad(g,x,r){ const H=0.62, y0=0.09; g.add(mesh(G.cyl,0xe8d29c,{p:[x,y0+H/2,0],s:[r,H,r]})); for(let i=0;i<Math.round(H/0.045);i++) g.add(mesh(new THREE.TorusGeometry(r/2+0.004,0.011,5,16),i%2?0xc4a15e:0xf0dca8,{p:[x,y0+0.02+i*0.045,0],r:[Math.PI/2,0,0],cast:false})); for(const y of [y0,y0+H]) g.add(mesh(new THREE.TorusGeometry(r/2+0.01,0.016,6,16),0x9b7a4c,{p:[x,y,0],r:[Math.PI/2,0,0],cast:false})); return y0+H; } /* scratch pad */
 function scrPole(it,p){ if(it.kind==='gym'){ const a=new V3(it.pos.x-0.7,0,it.pos.z), b=new V3(it.pos.x+0.7,0,it.pos.z); return dist2(a,p)<dist2(b,p)?a:b; } return new V3(it.pos.x,0,it.pos.z); } /* the trunk a cat scratches */
 function itemR(it){ const T=it.tier||1; if(it.kind==='post')return POST_B[it.size||0]*0.55; return ({nip:0.5,gym:0.95,bowl:0.34,litter:T>=2?0.62:0.52,tree:T>=2?0.55:0.42,bed:T>=3?0.55:0.45,ball:T>=2?0.5:0})[it.kind]||0; }
 function freeSpot(it){ if(!it.spots)return -1; for(let i=0;i<it.spots.length;i++)if(!it.occ[i])return i; return -1; }
@@ -1017,7 +1018,7 @@ function buildItem(it){
     const top=lv[lv.length-1][1]; g.add(mesh(G.cyl,0xc8a27a,{p:[0,top/2,0],s:[0.11,top,0.11]}));
     if(T===2) g.add(mesh(G.cyl,0xc8a27a,{p:[0.36,0.38,0],s:[0.08,0.75,0.08]}));
     if(T>=3){ g.add(mesh(G.cyl,0xc8a27a,{p:[-0.4,0.31,0],s:[0.08,0.62,0.08]})); g.add(mesh(G.cyl,0xc8a27a,{p:[0.4,0.56,0],s:[0.08,1.12,0.08]})); }
-    for(let i=0;i<Math.round(top/0.13)-1;i++) g.add(mesh(new THREE.TorusGeometry(0.115,0.02,6,16),0xa98058,{p:[0,0.15+i*0.13,0],r:[Math.PI/2,0,0],cast:false}));
+    { const pt=scrPad(g,0,0.19); for(let y=pt+0.1;y<top-0.08;y+=0.13) g.add(mesh(new THREE.TorusGeometry(0.115,0.02,6,16),0xa98058,{p:[0,y,0],r:[Math.PI/2,0,0],cast:false})); }
     for(const [x,y,z,r] of lv){ g.add(mesh(G.cyl,0x9a86cf,{p:[x,y,z],s:[r,0.08,r]})); g.add(mesh(G.sph,0xb6a5e3,{p:[x,y+0.05,z],s:[r-0.07,0.05,r-0.07],cast:false})); }
     if(T>=2){ g.add(mesh(G.sph,0xf4a6b8,{p:[-0.32,0.42,0.28],s:[0.28,0.07,0.2]})); for(const [x,z] of [[-0.58,0.28],[-0.06,0.28]]) g.add(mesh(G.cyl,0xa98058,{p:[x,0.22,z],s:[0.025,0.44,0.025]})); }
     if(T>=3){ g.add(mesh(G.box,0xe0b98c,{p:[0,0.2,0.55],s:[0.55,0.4,0.42]})); g.add(mesh(G.sph,0x5a4033,{p:[0,0.2,0.765],s:[0.13,0.13,0.02],cast:false}));
@@ -1048,7 +1049,7 @@ function buildItem(it){
   else if(kind==='gym'){ g.add(mesh(G.box,0xd9c3a3,{p:[0,0.03,0],s:[2.1,0.06,0.9]}));
     const lv=[[-0.7,0.65,0],[-0.7,1.35,0],[0,1.38,0],[0.7,0.85,0],[0.7,1.95,0]];
     g.add(mesh(G.cyl,0xc8a27a,{p:[-0.7,0.675,0],s:[0.1,1.35,0.1]})); g.add(mesh(G.cyl,0xc8a27a,{p:[0.7,0.975,0],s:[0.1,1.95,0.1]}));
-    for(const [x,top] of [[-0.7,1.35],[0.7,1.95]])for(let i=0;i<Math.round(top/0.13)-1;i++)g.add(mesh(new THREE.TorusGeometry(0.105,0.02,6,16),0xa98058,{p:[x,0.15+i*0.13,0],r:[Math.PI/2,0,0],cast:false}));
+    for(const [x,top] of [[-0.7,1.35],[0.7,1.95]]){ const pt=scrPad(g,x,0.18); for(let y=pt+0.1;y<top-0.08;y+=0.13) g.add(mesh(new THREE.TorusGeometry(0.105,0.02,6,16),0xa98058,{p:[x,y,0],r:[Math.PI/2,0,0],cast:false})); }
     for(const [x,y,z] of lv){ if(x===0)continue; g.add(mesh(G.cyl,0x9a86cf,{p:[x,y,z],s:[0.36,0.08,0.36]})); g.add(mesh(G.sph,0xb6a5e3,{p:[x,y+0.05,z],s:[0.29,0.05,0.29],cast:false})); }
     g.add(mesh(G.box,0xd9b48a,{p:[0,1.36,0],s:[1.05,0.05,0.34]})); for(let i=-4;i<=4;i++)g.add(mesh(G.box,0xc19a6b,{p:[i*0.115,1.39,0],s:[0.03,0.012,0.34],cast:false}));
     for(const z of [-0.17,0.17]){ const pts=[]; for(let i=0;i<=12;i++){ const t=i/12; pts.push(new V3(-0.62+t*1.24,1.62-Math.sin(t*Math.PI)*0.1,z)); } g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x8a6a48}))); for(const x of [-0.55,0.55])g.add(mesh(G.cyl,0x8a6a48,{p:[x,1.5,z],s:[0.01,0.24,0.01],cast:false})); }
@@ -1297,7 +1298,7 @@ function decide(c){
   if(wand.active&&s.fun<97&&s.aff>8&&dist2(p,wand.feather)<6&&Math.random()<0.85){ setState(c,'chase',8); return; }
   if(c.dryT>0&&c.age>0.25&&!(c.shake>0)&&Math.random()<0.45){ selfLick(c); return; } // just out of the rain: lots of licking
   if(lickSocial(c))return;
-  if(c.age>0.3&&W.time>(c.scrCD??(c.scrCD=W.time+rand(8,45)))&&Math.random()<0.15){ const n=nearest(items.filter(i=>(i.kind==='post'||(i.kind==='tree'||i.kind==='gym')&&Math.random()<0.6)&&!i.occupant),c); if(n&&dist2(n.pos,p)<8){ const q=scrPole(n,p), off=(n.kind==='post'?0.2:0.16)+0.24*c.g.scale.x, dx=p.x-q.x, dz=p.z-q.z, d=Math.hypot(dx,dz)||1; c.scrQ=q; goTo(c,q.x+dx/d*off,q.z+dz/d*off,'scratch',n); return; } } /* scratching post: a habit, not just for fun */
+  if(c.age>0.3&&W.time>(c.scrCD??(c.scrCD=W.time+rand(8,45)))&&Math.random()<0.15){ const n=nearest(items.filter(i=>(i.kind==='tree'||i.kind==='gym')&&!i.occupant),c); if(n&&dist2(n.pos,p)<8){ const q=scrPole(n,p), off=0.2+0.24*c.g.scale.x, dx=p.x-q.x, dz=p.z-q.z, d=Math.hypot(dx,dz)||1; c.scrQ=q; goTo(c,q.x+dx/d*off,q.z+dz/d*off,'scratch',n); return; } } /* scratching post: a habit, not just for fun */
   if(helpers.length&&c.age>0.3&&s.aff>35&&W.time>(c.rubCD||0)&&Math.random()<0.08){ const hp=helpers.find(h=>h.g.visible&&!h.rubBy&&W.time>(h.rubCD||0)&&(h.state==='walk'||h.state==='idle')&&!(h.task&&(h.task.kind==='fill'||h.task.cat===c))&&dist2(h.g.position,p)<7);
     if(hp){ hp.rubBy=c; c.rubHp=hp; goTo(c,hp.g.position.x,hp.g.position.z,'rub',hp); c.run=true; return; } } /* trot over and rub a helper's legs */
   if(s.fun<85&&c.age>0.3&&Math.random()<0.07){ const n=nearest(items.filter(i=>i.kind==='nip'),c); if(n&&dist2(n.pos,p)<9){ const [x,z]=approach(c,n,0.75); goTo(c,x,z,'nip',n); return; } } /* catnip: roll in bliss */
@@ -1330,7 +1331,7 @@ function arrive(c){
   if(a==='shelter'){ c.shelterAt=it; setState(c,'shelter',rand(5,9)); return; }
   if(a==='pond'&&it&&WATER(c)&&Math.random()<0.3){ const p=c.g.position, dx=it.px-p.x, dz=it.pz-p.z, d=Math.hypot(dx,dz)||1; splashLeap(c,new V3(p.x+dx/d*1.3,0,p.z+dz/d*1.3)); return; }
   if(a==='pond'&&it){ c.pondAt=it; c.lure=null; c.swipeT=rand(1.5,3); setState(c,'pondwatch',rand(8,14)); c.heading=Math.atan2(it.px-c.g.position.x,it.pz-c.g.position.z); return; }
-  if(a==='scratch'&&it&&items.includes(it)&&!it.occupant){ const q=c.scrQ||it.pos; c.heading=Math.atan2(q.x-c.g.position.x,q.z-c.g.position.z); setState(c,'scratch',rand(3.5,5.5)); c.useItem=it; it.occupant=c; c.scrH=it.kind==='post'?it.size||0:2; return; }
+  if(a==='scratch'&&it&&items.includes(it)&&!it.occupant){ const q=c.scrQ||it.pos; c.heading=Math.atan2(q.x-c.g.position.x,q.z-c.g.position.z); setState(c,'scratch',rand(3.5,5.5)); c.useItem=it; it.occupant=c; c.scrH=1; return; }
   if(a==='rub'&&it){ const hq=it.g.position, p=c.g.position; if(it.rubBy===c&&it.g.visible&&dist2(hq,p)<1.1&&(it.state==='walk'||it.state==='idle')){ helperHold(it,c); setState(c,'rub',rand(2.4,3.4)); c.rubA=Math.atan2(p.x-hq.x,p.z-hq.z); c.rubDir=Math.random()<0.5?1:-1; Snd.chirp(); return; }
     if(it.rubBy===c)it.rubBy=null; c.rubCD=W.time+20; }
   if(a==='nip'&&it){ c.heading=Math.atan2(it.pos.x-c.g.position.x,it.pos.z-c.g.position.z); setState(c,'flop',rand(5,8)); c.petT=0; c.s.fun=Math.min(100,c.s.fun+25); c.s.aff=Math.min(100,c.s.aff+1); c.purr=Math.max(c.purr||0,1); spawnFx('h',c.g.position.clone().setY(.8),2); return; }
@@ -2700,7 +2701,6 @@ const SHOP=[
   {id:'treats',name:()=>'Treats',desc:'+10 · from your hand',cost:()=>10,buy(){ const first=!W.stat.treatsGot; W.stat.treats=(W.stat.treats||0)+10; W.stat.treatsGot=1; treatUI(); if(first){ closeModal(); setTool('treat'); } }},
   {id:'ball',name:()=>TIERS.ball[W.tier.ball-1],desc:'Bat & chase',cost:()=>grow('ball',12),max:()=>2+W.level*2,buy(){addItem('ball');}},
   {id:'bed',name:()=>TIERS.bed[W.tier.bed-1],desc:'Cozy naps',cost:()=>grow('bed',15),max:()=>1+W.level,buy(){addItem('bed');}},
-  {id:'post',name:()=>'Scratching post',desc:'Scratch & stretch',cost:()=>grow('post',18),max:()=>2+W.level,buy(){addItem('post');}},
   {id:'laser',name:()=>'Laser pointer',desc:'Zoomies!',cost:()=>LASER_COST,need:()=>LASER_STARS,avail:()=>!W.laser,buy(){W.laser=true;refreshDock();}},
   {id:'shelter',name:()=>TIERS.shelter[W.tier.shelter-1],desc:'Dry in the rain',cost:()=>grow('shelter',40),max:()=>Math.max(1,Math.round(LV().cap/7)),buy(){addItem('shelter');}},
   {id:'tree',name:()=>TIERS.tree[W.tier.tree-1],desc:'A perch with a view',cost:()=>grow('tree',35),max:()=>W.level+1,buy(){addItem('tree');}},
@@ -3516,7 +3516,7 @@ function loadGame(d){
   for(const c of W.cats)scene.remove(c.g); W.cats=[]; for(const it of items)scene.remove(it.mesh); items.length=0; for(const hp of helpers)scene.remove(hp.g); helpers.length=0; used.clear();
   Object.assign(W,d.W); W.stat=Object.assign({},STAT0,d.W.stat||{}); if(!['hand','brush','laser'].includes(W.tool)||(W.tool==='laser'&&!W.laser))W.tool='hand'; W.homes=d.homes||[]; W.tier=Object.assign({tree:1,bed:1,ball:1,bowl:1,litter:1,shelter:1,wand:1,laser:1},d.W.tier||{});
   buildEnclosure(); buildDecor(); cam.want=cam.dist=LV().zoom;
-  for(const i of d.items){ const it=addItem(i.kind,new V3(i.x,0,i.z),i.sz!=null?{size:i.sz}:null); if(i.portions!=null){ it.portions=i.portions; it.prem=Math.min(i.prem||0,i.portions); updateBowl(it); } if(i.dirt!=null){ it.dirt=i.dirt; updateLitter(it); } }
+  for(const i of d.items){ if(i.kind==='post'){ W.money+=18; continue; } const it=addItem(i.kind,new V3(i.x,0,i.z),i.sz!=null?{size:i.sz}:null); if(i.portions!=null){ it.portions=i.portions; it.prem=Math.min(i.prem||0,i.portions); updateBowl(it); } if(i.dirt!=null){ it.dirt=i.dirt; updateLitter(it); } }
   for(const s of d.cats){ const c=makeCat({loading:true,name:s.name,sex:s.sex,coat:s.coat,age:s.age,parents:s.parents,mother:s.mother,s:s.s,trait:s.trait,fixed:s.fixed,origin:s.origin,buttLike:s.buttLike,x:s.x,z:s.z});
     Object.assign(c,{id:s.id,litters:s.litters||0,arrivedAt:s.arrivedAt||0,love0:s.love0??s.trust0??c.s.aff,forever:!!s.forever,house:!!s.house||(c.name==='Mochi'&&c.origin==='founder'),wins:s.wins||0,bestPlace:s.bestPlace||0,pace:s.pace||c.pace,buttKnown:!!s.buttKnown}); if(s.collar)setCollar(c,s.collar); }
   catId=d.catId||W.cats.length; (d.used||[]).forEach(n=>used.add(n)); Object.assign(bonds,d.bonds||{}); for(let i=0;i<(d.helpers||0);i++)makeHelper();

@@ -3824,13 +3824,13 @@ function shadowFollow(){ const full=ext()+6, h=Math.min(full,Math.ceil((cam.dist
   let x=0, z=0; if(h<full){ x=Math.round(cam.target.x/2)*2; z=Math.round(cam.target.z/2)*2; } /* re-centre in 2 m steps so edges don't shimmer */
   if(h!==SH_H)setShadowBounds(h); SH_C.set(x,0,z); sun.target.position.copy(SH_C); sun.position.copy(SUN_OFF).add(SH_C); }
 /* quality governor: slow frames -> lower resolution, then a smaller shadow map; steps back up with headroom */
-const GOV={ema:16.7,lv:0,slowT:0,fastT:0,last:0,base:Math.min(window.devicePixelRatio||1,2)};
-function govApply(){ const pr=[GOV.base,Math.min(GOV.base,1),Math.min(GOV.base,1),Math.min(GOV.base,0.8)][GOV.lv], sm=GOV.lv>=2?1024:2048; renderer.shadowMap.autoUpdate=GOV.lv===0; renderer.shadowMap.needsUpdate=true; /* level 1+: shadows every other frame */
+const GOV={ema:16.7,lv:0,slowT:0,fastT:0,last:0,base:Math.min(window.devicePixelRatio||1,2),retry:20000,upAt:-1e9};
+function govApply(){ const pr=[GOV.base,Math.min(GOV.base,1.5),Math.min(GOV.base,1.25),Math.min(GOV.base,1)][GOV.lv], sm=GOV.lv>=3?1024:2048; /* never below 1x: that looks grainy */ renderer.shadowMap.autoUpdate=GOV.lv===0; renderer.shadowMap.needsUpdate=true; /* level 1+: shadows every other frame */
   if(renderer.getPixelRatio()!==pr){ renderer.setPixelRatio(pr); resize(); }
   if(sun.shadow.mapSize.x!==sm){ sun.shadow.mapSize.set(sm,sm); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; } } rec('perf','quality '+GOV.lv+' ema '+GOV.ema.toFixed(1)); }
 function perfGov(now){ const d=now-GOV.last; GOV.last=now; if(!(d>0)||d>100||document.hidden||!W.started)return; GOV.ema+=(d-GOV.ema)*0.05;
-  if(GOV.ema>20){ GOV.slowT+=d; GOV.fastT=0; if(GOV.slowT>1500&&GOV.lv<3){ GOV.lv++; GOV.slowT=0; GOV.ema=16.7; govApply(); } }
-  else { GOV.slowT=Math.max(0,GOV.slowT-d); if(GOV.ema<11&&GOV.lv>0){ GOV.fastT+=d; if(GOV.fastT>8000){ GOV.lv--; GOV.fastT=0; govApply(); } } else GOV.fastT=0; } }
+  if(GOV.ema>20){ GOV.slowT+=d; GOV.fastT=0; if(GOV.slowT>1500&&GOV.lv<3){ if(now-GOV.upAt<12000)GOV.retry=Math.min(160000,GOV.retry*2); /* the better level was too slow: wait longer before trying it again */ GOV.lv++; GOV.slowT=0; GOV.ema=16.7; govApply(); } }
+  else { GOV.slowT=Math.max(0,GOV.slowT-d); if(GOV.ema<17.8&&GOV.lv>0){ GOV.fastT+=d; if(GOV.fastT>(GOV.ema<12?6000:GOV.retry)){ GOV.lv--; GOV.fastT=0; GOV.upAt=now; GOV.ema=16.7; govApply(); } } else GOV.fastT=0; } } /* steady 60 fps (or better): try sharper again */
 function resize(){ const w=stage.clientWidth||innerWidth, h=stage.clientHeight||innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.fov=w<h?58:42; camera.updateProjectionMatrix(); }
 window.addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{ if(!Snd.ac)return; if(document.hidden)Snd.ac.suspend(); else if(!userPaused)Snd.ac.resume(); last=performance.now(); });

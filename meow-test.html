@@ -1500,8 +1500,8 @@ function updateCat(c,dt){
     if(Math.random()<dt/12){ showIcon(c,'itch',1.6); if(Math.random()<0.6)Snd.meow(1.05,0.5,0,0,c.age<1); } }
   if(s.aff>30)s.aff-=dt*0.015;
   const ct=clamp(100-avgDirt()*14-(crowded?20:0),0,100); s.clean+=(ct-s.clean)*dt*0.03;
-  if(c.nourT>0)c.nourT-=dt;
-  const ht=s.full*0.35+s.fun*0.25+s.groom*0.2+s.clean*0.2+(W.tier.bowl>=3?6:0)+(c.nourT>0?6:0); { const d=(ht-s.health)*dt*0.04; s.health=clamp(s.health+(c.fleas?Math.min(0,d):d),0,100); }
+  if(c.nourT>0)c.nourT-=dt; if(c.fitT>0)c.fitT-=dt;
+  const ht=s.full*0.35+s.fun*0.25+s.groom*0.2+s.clean*0.2+(W.tier.bowl>=3?6:0)+(c.nourT>0?6:0)+(c.fitT>0?6:0); /* laser exercise */ { const d=(ht-s.health)*dt*0.04; s.health=clamp(s.health+(c.fleas?Math.min(0,d):d),0,100); }
   if(c.fleas&&s.health>FLEA_FLOOR)s.health=Math.max(FLEA_FLOOR,s.health-dt*FLEA_DRAIN); // fleas: a slow drain, down to a floor
   if(!adult){ c.age=Math.min(1,c.age+dt/200); applyAge(c); if(c.age>=1)floatWorld(c.g.position.clone().setY(1.2),'Grown up!'); }
   c.litterNeed+=dt; c.breedCD-=dt; c.showCD-=dt; c.pounceT-=dt; c.hbCD-=dt; c.over=Math.max(0,c.over-dt*(c.trait==='calm'?0.6:0.35)); c.boopCD-=dt; c.blinkBackT-=dt; c.leaveT=(c.leaveT||0)-dt;
@@ -1590,7 +1590,7 @@ function updateCat(c,dt){
             else if(WATER(c)){ const sp=pondAhead(p,ux,uz,L); if(sp){ splashLeap(c,sp); c.lvCD=W.time+4; c.lPath=null; } } /* straight in after it */ } }
         const p0=c.g.position; while(c.lPath&&c.lPath.length&&Math.hypot(c.lPath[0].x-p0.x,c.lPath[0].z-p0.z)<0.45)c.lPath.shift(); if(c.lPath&&!c.lPath.length)c.lPath=null;
         c.target.copy(c.lPath?c.lPath[0]:laser.pos); c.target.y=0; } const d=dist2(c.g.position,laser.pos);
-      if(d<1.4&&c.pounceT<=0&&c.hopT<=0){ c.heading=Math.atan2(laser.pos.x-c.g.position.x,laser.pos.z-c.g.position.z); hop(c,(0.25+d*0.18)*c.g.scale.x,0.45); c.lunge=0.45; c.lungeSp=d/0.45; c.reach=0.2; c.pounceT=0.9; s.fun=Math.min(100,s.fun+3.5); W.stat.laserP++;
+      if(d<1.4&&c.pounceT<=0&&c.hopT<=0){ c.heading=Math.atan2(laser.pos.x-c.g.position.x,laser.pos.z-c.g.position.z); hop(c,(0.25+d*0.18)*c.g.scale.x,0.45); c.lunge=0.45; c.lungeSp=d/0.45; c.reach=0.2; c.pounceT=0.9; s.fun=Math.min(100,s.fun+3.5); s.health=Math.min(100,s.health+1); c.fitT=Math.min(180,(c.fitT||0)+20); W.stat.laserP++;
         if(W.tier.laser>=2&&W.stat.laserP%8===0){ s.aff=Math.min(100,s.aff+1.5); s.full=Math.min(100,s.full+5); spawnFx('h',c.g.position.clone().setY(.8),2); floatWorld(c.g.position.clone().setY(1),'Treat!'); } }
       if(c.vault&&c.hopT>0&&c.vaultV){ vaultMove(c,laser.pos,dt); break; }
       if(c.hopT<=0||c.leap)moveToward(c,dt,4.6,0.3); break; }

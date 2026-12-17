@@ -957,7 +957,12 @@ function boopAsk(){ return (W.stat.blinkBack||0)<2&&(((W.stat.gazes||0)<=12&&act
 function earlyDone(){ return (W.stat.shows||0)>0||!!W.stat.fairSkip||W.time>600; } // blink + pair lessons wait for the first fair
 function blinkPending(){ return !W.stat.blinkBack&&!bt.skipped&&!bt.c&&!intro.c&&earlyDone(); }
 function focusClose(c){ cam.userT=-99; /* a cat was chosen: pan to it now, together with the zoom */ if(!cam.close)cam.close={want:cam.want}; cam.close.c=c; cam.close.idle=0; cam.focus=c; cam.focusT=0.3; tagFor(c,4); Snd.chirp();
-  const f=fitFor([c]), far=Math.hypot(f.t.x-cam.target.x,f.t.z-cam.target.z); cam.tapG={c,t:0,dur:1.7*clamp(0.8+far/8,0.8,1.6),x:cam.target.x,z:cam.target.z,w:cam.want,d:cam.dist,gw:Math.min(cam.want,Math.max(3.6,f.d))}; } /* lessons settle in ~1.2 s: this is ~70% of that speed */
+  const f=fitFor([c]), gw=Math.min(cam.want,Math.max(3.6,f.d)), P=c.g.position, sc=gw/Math.max(0.5,cam.dist);
+  let fx=cam.target.x-camera.position.x, fz=cam.target.z-camera.position.z; const fl=Math.hypot(fx,fz)||1; fx/=fl; fz/=fl; /* ground forward and right */
+  const ox=(cam.target.x-P.x)*sc, oz=(cam.target.z-P.z)*sc, vh=camera.fov*Math.PI/360, th=Math.tan(vh), tw=th*camera.aspect;
+  const a=clamp(ox*fx+oz*fz,-gw*th*0.45,gw*th*0.3), b=clamp(ox*-fz+oz*fx,-gw*tw*0.4,gw*tw*0.4); /* cat stays in the middle part of the view */
+  cam.close.off={x:a*fx-b*fz,z:a*fz+b*fx}; const far=Math.hypot(P.x+cam.close.off.x-cam.target.x,P.z+cam.close.off.z-cam.target.z);
+  cam.tapG={c,t:0,dur:1.7*clamp(0.8+far/8,0.8,1.6),x:cam.target.x,z:cam.target.z,w:cam.want,d:cam.dist,gw}; } /* zooming about the cat keeps it (and its card) still on screen */ /* lessons settle in ~1.2 s: this is ~70% of that speed */
 function leaveClose(restore){ const k=cam.close; if(!k)return; cam.close=null; cam.tapG=null; if(cam.focus===k.c)cam.focus=null; if(restore)cam.want=Math.max(cam.want,k.want); }
 let BUTT_ZOOM=2.4, BUTT_AIM=[0.28,-0.31]; // BUTT_AIM: rump spot in the body's own frame (up, back) // camera distance for the butt-tap lesson
 function updateClose(dt){ const k=cam.close; if(!k)return; const c=k.c;
@@ -1186,6 +1191,7 @@ function buildCatMesh(cat){
 }
 function applyAge(c){ const a=c.age, B=BREEDS[c.coat.base]; c.g.scale.setScalar((0.52+0.48*a)*(B?B.size:1)); c.head.scale.setScalar((1+0.28*(1-a))*(B&&B.round||1)); }
 function showIcon(c,kind,dur=2.5){ if(tutQuiet()&&!lessonCat(c)&&!(W.family&&W.family.cats&&W.family.cats.includes(c))&&!c.carried&&S.cat!==c&&P.cat!==c&&!(c.petT>0&&handOn(c)))return; c.icon.material.map=iconTexture(kind==='house'&&TRAIT_SVG[c.trait]?'house:'+c.trait+(famWish(c)?':m':''):kind); c.icon.material.needsUpdate=true; c.iconKind=kind; c.icon.visible=true; c.icon.material.opacity=1; c.iconT=dur; c.iconKind=kind; }
+function pickAim(){ const r=W.cats.filter(readyHome); return W.homes.length?r.find(famWish):r[0]; } /* the cat the hint points at: one the family hopes for, never a mismatch */
 function famWish(c){ const f=W.family; return !!(f&&f.want&&W.homes.length&&c.trait===f.want); } /* the type this family hopes for */
 function dist2(a,b){ return Math.hypot(a.x-b.x,a.z-b.z); }
 const bk=(a,b)=>a.id<b.id?a.id+'|'+b.id:b.id+'|'+a.id;
@@ -1795,9 +1801,9 @@ function animateCat(c,dt,t){
     x+=Math.sin(side)*sp*0.6; y+=Math.sin(th)*sp; z-=Math.cos(th)*sp; m.position.set(x,y,z); });
   let gOp=0; if(c.petT>0&&handOn(c)&&!c.carried&&W.tool!=='brush'){ gOp=W.time-c.lastStroke<0.45?0.75:0.08+0.4*clamp(c.petProg||0,0,1); }
   c.glow.material.opacity=lerp(c.glow.material.opacity,gOp,Math.min(1,dt*8)); c.glow.position.y=c.state==='flop'?0.35:0.55;
-  { const far=c.iconKind==='house'?clamp(1+(camera.position.distanceTo(c.g.position)-10)*0.055,1,1.5):1; c.icon.scale.setScalar(0.42*far*(c.iconKind==='house'?(W.pickHome?(famWish(c)?1.65:1.45):1.25):1)); } // house icons stay readable when zoomed out
+  { const far=c.iconKind==='house'?clamp(1+(camera.position.distanceTo(c.g.position)-10)*0.055,1,1.5):1; c.icon.scale.setScalar(0.42*far*(c.iconKind==='house'?(W.pickHome?(famWish(c)?1.75:W.family&&W.family.want&&W.homes.length?1.2:1.45):1.25):1)); } // house icons stay readable when zoomed out
   if(W.pickHome&&readyHome(c)&&(c.iconKind==='house'||!(c.iconT>0))){ if(!(c.iconKind==='house'&&c.icon.visible))showIcon(c,'house',0.5);
-    if(c.iconKind==='house'&&c.icon.visible){ c.iconT=0.5; c.icon.material.opacity=famWish(c)||!W.homes.length?0.75+0.25*Math.cos(W.time*Math.PI*2/0.8):0.7; } } // steady slow pulse while picking
+    if(c.iconKind==='house'&&c.icon.visible){ c.iconT=0.5; c.icon.material.opacity=famWish(c)||!W.homes.length?0.75+0.25*Math.cos(W.time*Math.PI*2/0.8):0.45; } } // steady slow pulse while picking
   else if(c.iconT>0){ c.iconT-=dt; c.icon.material.opacity=Math.min(c.icon.material.opacity,c.iconT/0.4,1); if(c.iconT<=0)c.icon.visible=false; }
   else if(purring&&Math.random()<dt*0.5)showIcon(c,'purr',1.2);
   else if(st==='sleep'&&Math.random()<dt*0.3)showIcon(c,'zzz',1.6);
@@ -2055,7 +2061,7 @@ function lessonCamTick(dt){ const cs=lessonCamCats(); LR.on=!!cs; if(!cs){ LR.bu
 function updateCamera(dt){ snapFlyTick(dt); lessonCamTick(dt); lessonFrame(dt); petZoom(dt); laserCam(dt);
   { const f=cam.focusT>0&&cam.focus&&!cam.meet&&!camUser()?cam.focus:null; if(f!==cam.rampFor){ cam.rampFor=f; cam.ramp=0; } if(f)cam.ramp=Math.min(1,(cam.ramp||0)+dt/1.5); } /* a new cat to frame: start slow */
   const rk=cam.rampFor?Math.max(0.04,cam.ramp*cam.ramp):1; /* ease in: crawl at first, normal speed after ~1.5 s */
-  if(cam.focusT>0&&cam.focus&&!cam.meet&&!camUser()){ cam.focusT-=dt; const fp=cam.focus.g.position; cam.target.x=lerp(cam.target.x,fp.x,Math.min(1,dt*4*rk)); cam.target.z=lerp(cam.target.z,fp.z,Math.min(1,dt*4*rk)); }
+  if(cam.focusT>0&&cam.focus&&!cam.meet&&!camUser()){ cam.focusT-=dt; const fp=cam.focus.g.position, o=cam.close&&cam.close.c===cam.focus&&cam.close.off||{x:0,z:0}; cam.target.x=lerp(cam.target.x,fp.x+o.x,Math.min(1,dt*4*rk)); cam.target.z=lerp(cam.target.z,fp.z+o.z,Math.min(1,dt*4*rk)); }
   if(cam.sf){ const k=cam.sf, cs=k.cats.filter(c=>W.cats.includes(c)&&!c.carried); k.t+=dt; /* walk in with the new stray */
     if(cs.some(c=>c.path&&c.pathEnd==='home'))k.dur=Math.max(k.dur,k.t+1.8); /* keep following until it reaches its spot, then ease out */
     if(!cs.length||camUser()||cam.meet||lessonOn()||k.t>k.dur||k.t>30)cam.sf=null;
@@ -2065,7 +2071,7 @@ function updateCamera(dt){ snapFlyTick(dt); lessonCamTick(dt); lessonFrame(dt); 
       if(k.w==null)k.w=cam.want; cam.want=Math.min(k.w,6); } } /* close enough to see it walk in */
   if(cam.meet){ const fp=cam.meet.g.position; const fx=cam.target.x-camera.position.x, fz=cam.target.z-camera.position.z, fl=Math.hypot(fx,fz)||1;
     cam.target.x=lerp(cam.target.x,fp.x-fx/fl*1.3,Math.min(1,dt*3)); cam.target.z=lerp(cam.target.z,fp.z-fz/fl*1.3,Math.min(1,dt*3)); }
-  if(cam.tapG){ const G=cam.tapG; if(!W.cats.includes(G.c)||G.c.carried||camUser()||lessonOn()||cam.meet)cam.tapG=null; else { G.t+=dt; const k0=Math.min(1,G.t/G.dur), k=k0*k0*(3-2*k0), ft=fitFor([G.c]).t;
+  if(cam.tapG){ const G=cam.tapG; if(!W.cats.includes(G.c)||G.c.carried||camUser()||lessonOn()||cam.meet)cam.tapG=null; else { G.t+=dt; const k0=Math.min(1,G.t/G.dur), k=k0*k0*(3-2*k0), ft=fitFor([G.c]).t, o=cam.close&&cam.close.c===G.c&&cam.close.off; if(o){ ft.x+=o.x; ft.z+=o.z; }
     cam.target.x=lerp(G.x,ft.x,k); cam.target.z=lerp(G.z,ft.z,k); cam.want=lerp(G.w,G.gw,k); cam.dist=lerp(G.d,G.gw,k); if(k0>=1)cam.tapG=null; } }
   { const f=W.family, cs=f&&f.first&&f.state==='bye'?f.cats.filter(k=>W.cats.includes(k)):[]; /* first adoption: the camera stays locked on the cat walking to the car */
     if(cs.length){ const A=cam.ad||(cam.ad={t:0}); A.t+=dt; cam.tapG=null; let x=0,z=0; for(const k of cs){ x+=k.g.position.x; z+=k.g.position.z; } x/=cs.length; z/=cs.length;
@@ -2845,7 +2851,7 @@ function scruffiest(){ return active().filter(c=>burrCount(c)>0&&!c.carried&&!c.
 const HINTS=[
   {id:'pet',when:()=>LT()>1,at:()=>headOf(anyCat()),g:'stroke',label:()=>sized(HOURGLASS,22,26)+hIco(H_HEART,26),done:()=>W.stat.good>=3},
   {id:'find',when:()=>W.runaway&&W.runaway.notified&&W.runaway.c.state==='hiding',at:()=>W.runaway&&W.runaway.trailMid,g:'tap',label:()=>hIco(H_LOOK)+sized(PAWS_SVG,34,26),done:()=>!W.runaway||W.runaway.c.state!=='hiding',auto:10,again:true},
-  {id:'pick',when:()=>W.pickHome&&W.cats.some(readyHome),at:()=>headOf(W.cats.find(readyHome)),g:'tap',label:()=>sized(FAM_SVG,40,30)+hIco(H_HEART,24),done:()=>!W.pickHome},
+  {id:'pick',when:()=>W.pickHome&&W.homes.length<3&&!!pickAim(),at:()=>headOf(pickAim()),g:'tap',label:()=>sized(FAM_SVG,40,30)+hIco(H_HEART,24),done:()=>!W.pickHome},
   {id:'feed',when:()=>LT()>40||(LT()>15&&W.cats.some(c=>c.s.full<60)),at:()=>{ const b=items.find(i=>i.kind==='bowl'&&i.portions<i.cap)||items.find(i=>i.kind==='bowl'); return b&&b.pos.clone().setY(0.2); },g:'tap',label:()=>hIco(IC.food),done:()=>W.stat.fills>0},
   {id:'litter',when:()=>items.some(i=>i.kind==='litter'&&i.dirt>=2),at:()=>{ const l=items.find(i=>i.kind==='litter'&&i.dirt>=2); return l&&l.pos.clone().setY(0.3); },g:'tap',label:()=>hIco(IC.litter),done:()=>W.stat.cleaned>0},
   {id:'shop',when:()=>LT()>80&&W.money>=12&&!(weather.raining&&!countItems('shelter')),el:'#bShop',g:'tap',label:()=>hIco(IC[guidePick('shop')]||H_BAG),done:()=>W.stat.buys>0},
@@ -3353,9 +3359,9 @@ function renderFamily(msg,noX){ const f=W.family, el=$('#family'); if(!f){ el.hi
     $('#fPick').onclick=()=>{ if(!W.cats.some(readyHome)){ renderFamily('No one is ready yet'); setTimeout(()=>{ if(W.family&&W.family.state!=='leaving')renderFamily(); },1800); return; } W.pickHome=true; if(W.tool!=='hand')setTool('hand'); renderFamily(); }; $('#fNo').onclick=()=>familyLeave("We'll come back!"); }
   const bx=$('#fX'); if(bx)bx.onclick=()=>familyLeave('Maybe another day!'); }
 let champOk=false;
-function champAsk(c){ const top=awTop(c,4); tagFor(c,6);
+function champAsk(c){ const top=awTop(c,9); tagFor(c,6);
   openModal(`<div class="center champ">${top.map(([cat,r])=>`<div>${medalSVG(r,'',r>=3?64:48)}<span>${cat}</span></div>`).join('')}</div><h3 class="center" style="margin:4px 0 0">${c.name}${PED_SVG.repeat(c.ped||0)}</h3>${fairPips(c.fairs)}
-  <p class="center sub" style="margin:4px 0 10px">Show cats win bigger prizes with every fair</p><div class="row2"><button id="chKeep">${STAY_SVG}<span>Keep</span></button><button id="chGo">${HOME_SVG}<span>Adopt</span></button></div>`);
+  <p class="center sub" style="margin:4px 0 10px">${tsvg(c.trait)} ${c.trait}</p><div class="row2"><button id="chKeep">${STAY_SVG}<span>Keep</span></button><button id="chGo">${HOME_SVG}<span>Adopt</span></button></div>`);
   $('#chGo').onclick=()=>{ closeModal(); champOk=true; try{ pickForHome(c); } finally{ champOk=false; } };
   $('#chKeep').onclick=()=>{ closeModal(); c.forever=true; spawnFx('heart',c.g.position.clone().setY(0.9),5,0.3); floatWorld(c.g.position.clone().setY(1.3),'Forever home!'); Snd.chime(); if(W.pickHome&&!W.cats.some(readyHome)){ W.pickHome=false; renderFamily(); } }; }
 function pickForHome(c){ const f=W.family; if(!f){ W.pickHome=false; return; }

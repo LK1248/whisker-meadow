@@ -2304,7 +2304,7 @@ function updateTempo(dt){ const el=$('#tempo'), c=S.cat, on=W.started&&!W.paused
   if(on){ if(TG.shown<0.7||TG.c!==c){ const vP0=2.5*Math.max(60,Math.min(400,catScreenH(c)))*tempoOf(c); TG.x=S.v==null?0:Math.log(Math.max(1,S.v)/vP0); } TG.shown=0.8; TG.c=c; } else TG.shown-=dt; if(TG.shown<=0||!TG.c){ el.hidden=true; return; }
   const k=TG.c, vP=2.5*Math.max(60,Math.min(400,catScreenH(k)))*tempoOf(k), x=Math.log(Math.max(1,S.v==null?vP:S.v)/vP), tol=tempoTol(k);
   TG.x=lerp(TG.x,on?x:-2.4,Math.min(1,dt*7)); const a=clamp(TG.x/2.4,-1,1)*TG_A, b=clamp(tol/2.4,0.08,1)*TG_A;
-  TG.st=TG.x>tolFast(k)?'fast':TG.x<-tol&&!slowOk()?'slow':'on'; el.hidden=true; return; el.hidden=false; el.style.opacity=on?1:Math.max(0,TG.shown/0.8); el.style.transform=`translate(${P.hx}px,${P.hy-(P.type==='mouse'?96:146)}px)`;
+  TG.st=TG.x>tolFast(k)?'fast':'on'; /* slow strokes never colour the ring */ el.hidden=true; return; el.hidden=false; el.style.opacity=on?1:Math.max(0,TG.shown/0.8); el.style.transform=`translate(${P.hx}px,${P.hy-(P.type==='mouse'?96:146)}px)`;
   const band=el.querySelector('.band'), d=tgArc(-b,b); if(band.getAttribute('d')!==d)band.setAttribute('d',d);
   el.querySelector('.ndl').setAttribute('transform',`rotate(${a.toFixed(1)} 50 53)`); el.classList.toggle('on',Math.abs(TG.x)<=tol); el.classList.toggle('fast',TG.x>tol); }
 const METRO=c=>`<svg class="metro" viewBox="0 0 14 16" aria-hidden="true"><path d="M3 15L5.5 2h3L11 15z" fill="#c99a6b"/><g class="arm" style="animation-duration:${strokeT(c).toFixed(2)}s"><path d="M7 14V3" stroke="#4a3426" stroke-width="1.6" stroke-linecap="round"/><circle cx="7" cy="6" r="1.8" fill="#ff6f99"/></g></svg>`;
@@ -2324,7 +2324,7 @@ function petMove(c,len,zone){ c.touchZ=zone; c.touchT=W.time;
     c.purr=Math.max(0,c.purr-gap*1.2); if(c.fastM>0.45){ c.purr=0; c.purrBlock=now+1.5; }
     if(c.fastM>0.8&&now>(c.hgT||0)){ c.hgT=now+1.1; c.s.aff=Math.max(0,c.s.aff-(c.fastM>2.6?1.0:0.5)); /* frantic petting wears love down, a little at a time */ floatHourglass(P.hx,P.hy-(P.type==='mouse'?62:112),c.fastM>2.6); slowNag.n++; c.strokeErr=1; metroLearn(1); }
     if(c.fastM>2.6&&!(W.time<180&&x<tf+1.5))c.over+=gF*2.6; }
-  else { gain=gap*PET_RATE*(x<-tol&&!slowOk()?0.5:1); if((c.fastM||0)<0.45)demoOk(); }
+  else { gain=gap*PET_RATE*(x<-(tol+1.1)&&!slowOk()?0.5:1); /* only a crawl fills slower */ if((c.fastM||0)<0.45)demoOk(); }
   if(slowNag.n>=4&&now>slowNag.next){ slowNag.n=0; slowNag.next=now+40; showSlow(); }
   if(gain>0){ if(W.time-(c.petLast??-99)>5){ c.petProg=0; c.strokeErr=0; } c.petLast=W.time; c.petProg=(c.petProg||0)+gain; c.petIdle=0; if(!((c.purrBlock||0)>now))c.purr=Math.max(c.purr,0.15);
     if(c.petProg>=1){ if(!c.strokeErr)metroLearn(0); c.strokeErr=0; c.petProg=0; let z='back',best=0; for(const k in S.zones)if(S.zones[k]>best){best=S.zones[k];z=k;} S.zones={}; onStroke(c,z,false,true); } } }

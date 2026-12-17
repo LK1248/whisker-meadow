@@ -3457,8 +3457,8 @@ function removeFamily(){ const f=W.family; if(!f)return; for(const m of f.member
 // ---- Adoption Day ----
 const ADAY_LEN=420, ADAY_GOAL=4, ADAY_COST=1000; let adayG=null, adayH=null, adayGlows=[], adayLights=[], adayPT=0;
 function dayLeft(){ if(!W.dayOn)return 1e9; for(let s=0;s<DAYLEN;s+=3){ if(Math.sin(((dayT+s)%DAYLEN)/DAYLEN*Math.PI*2)+0.5<0.15)return s; } return DAYLEN; } /* seconds of daylight left */
-function adayFloor(){ const A=W.stat.aday; return Math.max(3,Math.min(Math.ceil(LV().cap/3),(A&&A.c0?A.c0:W.cats.length)-ADAY_GOAL)); } /* Adoption Day never empties the meadow */
-function adayOpen(){ const A=W.stat.aday; return !!A&&!A.won&&W.cats.length>adayFloor(); } /* families one after another */
+function adayFloor(){ const A=W.stat.aday; const c0=A&&A.c0?A.c0:W.cats.length; return Math.max(3,Math.min(c0-ADAY_GOAL,Math.ceil(c0*0.4))); } /* Adoption Day never empties the meadow: about 40% of the day's starting cats stay */
+function adayOpen(){ const A=W.stat.aday; return !!A&&A.t>0&&W.cats.length>adayFloor(); } /* families one after another */
 function startAday(){ const len=Math.max(120,Math.min(ADAY_LEN,dayLeft())); W.stat.aday={t:len,len,n:0,goal:ADAY_GOAL,won:false,c0:W.cats.length}; visitT=Math.min(visitT,4); adayDecor(true); closeModal(); toast(`${hIco(IC.aday,24)} Adoption Day!`,'badge',3600); Snd.chime(); rec('aday','start'); adayPill(); saveGame(); }
 function adayHome(){ const A=W.stat.aday; if(!A)return; A.n++;
   if(A.n>=A.goal&&!A.won){ A.won=true; W.money+=500; W.earned+=500; W.ribbons++; W.stat.adayWins=(W.stat.adayWins||0)+1; updateAch(); Snd.chime(); spawnFx('spark',new V3(0,2.5,-LV().half-2),24,2); toast(`${hIco(IC.aday,24)} Adoption Day goal! +$500`,'badge',4200); rec('aday','goal'); } adayPill(); }

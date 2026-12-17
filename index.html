@@ -514,6 +514,15 @@ const Snd={ac:null,musicOn:true,
   chirp(){ if(!this.ac)return; const ac=this.ac,t=ac.currentTime; const o=ac.createOscillator(); o.type='triangle'; const g=ac.createGain();
     o.frequency.setValueAtTime(520,t); o.frequency.exponentialRampToValueAtTime(900,t+0.12); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.12,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.18);
     o.connect(g); g.connect(this.sfx); o.start(t); o.stop(t+0.2); },
+  trill(kit){ if(!this.ac)return; /* the pleased "mrrp?": a soft round tone, rolled like an r, with an upward lift at the end */
+    const ac=this.ac, t=ac.currentTime, f0=(kit?620:390)*(0.94+Math.random()*0.12), d=0.36*(0.9+Math.random()*0.2);
+    if(!this.trW){ const N=24, re=new Float32Array(N), im=new Float32Array(N); for(let n=1;n<N;n++)im[n]=1/Math.pow(n,1.9); this.trW=ac.createPeriodicWave(re,im); }
+    const o=ac.createOscillator(); o.setPeriodicWave(this.trW); o.frequency.setValueAtTime(f0,t); o.frequency.linearRampToValueAtTime(f0*1.06,t+d*0.55); o.frequency.exponentialRampToValueAtTime(f0*1.42,t+d);
+    const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=2400; lp.Q.value=0.5;
+    const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.frequency.setValueAtTime(700,t); bp.frequency.linearRampToValueAtTime(1100,t+d); bp.Q.value=1.4; const bg=ac.createGain(); bg.gain.value=0.8;
+    const am=ac.createGain(); am.gain.value=0.6; const lfo=ac.createOscillator(); lfo.frequency.setValueAtTime(27,t); lfo.frequency.linearRampToValueAtTime(20,t+d); const lg=ac.createGain(); lg.gain.value=0.4; lfo.connect(lg); lg.connect(am.gain);
+    const g=ac.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.14,t+0.035); g.gain.setValueAtTime(0.14,t+d*0.7); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+    o.connect(lp); o.connect(bp); bp.connect(bg); lp.connect(am); bg.connect(am); am.connect(g); g.connect(this.sfx); const end=t+d+0.05; o.start(t); o.stop(end); lfo.start(t); lfo.stop(end); },
   tweet(){ if(!this.ac)return; const ac=this.ac,t=ac.currentTime; for(let i=0;i<2;i++){ const o=ac.createOscillator(); o.type='sine'; const g=ac.createGain(); const s=t+i*0.12;
     o.frequency.setValueAtTime(2600,s); o.frequency.exponentialRampToValueAtTime(3600,s+0.06); g.gain.setValueAtTime(0.0001,s); g.gain.exponentialRampToValueAtTime(0.04,s+0.01); g.gain.exponentialRampToValueAtTime(0.0001,s+0.08); o.connect(g); g.connect(this.sfx); o.start(s); o.stop(s+0.1);} },
   hiss(){ if(!this.ac)return; const ac=this.ac,t=ac.currentTime; const s=ac.createBufferSource(); s.buffer=this.noise; const f=ac.createBiquadFilter(); f.type='highpass'; f.frequency.value=2600; const g=ac.createGain();
@@ -1607,7 +1616,7 @@ function giveTreat(c){ if(!c||c.away>0||c.outside||c.leaving||c.carried)return; 
   const s=c.s, hungry=s.full<50; s.full=Math.min(100,s.full+(hungry?20:10)); s.aff=Math.min(100,s.aff+(s.aff<40?7:s.aff<70?4:1.5)); /* shy cats warm up most */
   const sc=c.g.scale.x, fx=Math.sin(c.heading), fz=Math.cos(c.heading), t=new THREE.Group(); t.position.set(p.x+fx*0.62*sc,0.04,p.z+fz*0.62*sc); t.rotation.y=c.heading+Math.PI/2;
   t.add(mesh(G.sph,0xe8a25a,{s:[0.075,0.04,0.045],cast:false})); t.add(mesh(G.cone,0xd98d45,{p:[-0.08,0,0],r:[0,0,Math.PI/2],s:[0.045,0.05,0.025],cast:false})); scene.add(t); treatBits.push({g:t,c,t:0});
-  Snd.meow(1.45,0.35,0,0,c.age<1); spawnFx('h',p.clone().setY(0.9),s.aff<40?2:1); spawnFx('h',p.clone().setY(1.15*c.g.scale.x),1,0.02,0.6); /* one big heart */ rec('treat',c.name); }
+  Snd.trill(c.age<1); spawnFx('h',p.clone().setY(0.9),s.aff<40?2:1); spawnFx('h',p.clone().setY(1.15*c.g.scale.x),1,0.02,0.6); /* one big heart */ rec('treat',c.name); }
 function updateTreats(dt){ updateDrops(dt); for(let i=treatBits.length-1;i>=0;i--){ const b=treatBits[i]; b.t+=dt; const k=clamp((b.t-0.3)/1.4,0,1); b.g.scale.setScalar(Math.max(0.01,1-k)); if(k>=1||b.c.state!=='treat'&&b.t>0.4){ scene.remove(b.g); treatBits.splice(i,1); } } }
 function landGlide(c,dt){ if(!c.landTo)return; c.landK=Math.min(1,c.landK+dt/0.9); const k=c.landK*c.landK*(3-2*c.landK), p=c.g.position;
   p.x=c.landFrom.x+(c.landTo.x-c.landFrom.x)*k; p.z=c.landFrom.z+(c.landTo.z-c.landFrom.z)*k; c.speed=0; if(c.landK>=1)c.landTo=null; }

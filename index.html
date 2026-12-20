@@ -520,15 +520,17 @@ const Snd={ac:null,musicOn:true,
   chirp(){ if(!this.ac)return; const ac=this.ac,t=ac.currentTime; const o=ac.createOscillator(); o.type='triangle'; const g=ac.createGain();
     o.frequency.setValueAtTime(520,t); o.frequency.exponentialRampToValueAtTime(900,t+0.12); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.12,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.18);
     o.connect(g); g.connect(this.sfx); o.start(t); o.stop(t+0.2); },
-  trill(kit){ if(!this.ac)return; /* the pleased "mrrp?": a soft round tone, rolled like an r, with an upward lift at the end */
-    const ac=this.ac, t=ac.currentTime, f0=(kit?620:390)*(0.94+Math.random()*0.12), d=0.36*(0.9+Math.random()*0.2);
-    if(!this.trW){ const N=24, re=new Float32Array(N), im=new Float32Array(N); for(let n=1;n<N;n++)im[n]=1/Math.pow(n,1.9); this.trW=ac.createPeriodicWave(re,im); }
-    const o=ac.createOscillator(); o.setPeriodicWave(this.trW); o.frequency.setValueAtTime(f0,t); o.frequency.linearRampToValueAtTime(f0*1.06,t+d*0.55); o.frequency.exponentialRampToValueAtTime(f0*1.42,t+d);
-    const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=2400; lp.Q.value=0.5;
-    const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.frequency.setValueAtTime(700,t); bp.frequency.linearRampToValueAtTime(1100,t+d); bp.Q.value=1.4; const bg=ac.createGain(); bg.gain.value=0.8;
-    const am=ac.createGain(); am.gain.value=0.6; const lfo=ac.createOscillator(); lfo.frequency.setValueAtTime(27,t); lfo.frequency.linearRampToValueAtTime(20,t+d); const lg=ac.createGain(); lg.gain.value=0.4; lfo.connect(lg); lg.connect(am.gain);
-    const g=ac.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.14,t+0.035); g.gain.setValueAtTime(0.14,t+d*0.7); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
-    o.connect(lp); o.connect(bp); bp.connect(bg); lp.connect(am); bg.connect(am); am.connect(g); g.connect(this.sfx); const end=t+d+0.05; o.start(t); o.stop(end); lfo.start(t); lfo.stop(end); },
+  trill(kit){ if(!this.ac)return; /* the treat "mew": soft and round, opens from a closed m, lifts a little, settles down gently; light vibrato, no flutter */
+    const ac=this.ac, t=ac.currentTime, f0=(kit?720:500)*(0.95+Math.random()*0.1), d=0.52*(0.92+Math.random()*0.16);
+    if(!this.mewW){ const N=16, re=new Float32Array(N), im=new Float32Array(N); for(let n=1;n<N;n++)im[n]=1/Math.pow(n,2.5); this.mewW=ac.createPeriodicWave(re,im); }
+    const o=ac.createOscillator(); o.setPeriodicWave(this.mewW);
+    o.frequency.setValueAtTime(f0*0.9,t); o.frequency.linearRampToValueAtTime(f0*1.07,t+d*0.32); o.frequency.linearRampToValueAtTime(f0*1.0,t+d*0.62); o.frequency.exponentialRampToValueAtTime(f0*0.8,t+d);
+    const vib=ac.createOscillator(); vib.frequency.value=5.2; const vg=ac.createGain(); vg.gain.setValueAtTime(0,t); vg.gain.linearRampToValueAtTime(f0*0.014,t+d*0.5); vib.connect(vg); vg.connect(o.frequency);
+    const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=0.7; lp.frequency.setValueAtTime(450,t); lp.frequency.exponentialRampToValueAtTime(2000,t+d*0.25); lp.frequency.exponentialRampToValueAtTime(1100,t+d); /* m -> e -> ow */
+    const f1=ac.createBiquadFilter(); f1.type='bandpass'; f1.Q.value=2.2; f1.frequency.setValueAtTime(650,t); f1.frequency.linearRampToValueAtTime(950,t+d*0.35); f1.frequency.linearRampToValueAtTime(700,t+d);
+    const fg=ac.createGain(); fg.gain.value=0.9;
+    const g=ac.createGain(), pk=0.11; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(pk,t+0.07); g.gain.setValueAtTime(pk,t+d*0.5); g.gain.exponentialRampToValueAtTime(pk*0.3,t+d*0.85); g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+    o.connect(lp); o.connect(f1); f1.connect(fg); lp.connect(g); fg.connect(g); g.connect(this.sfx); const end=t+d+0.05; o.start(t); o.stop(end); vib.start(t); vib.stop(end); },
   tweet(){ if(!this.ac)return; const ac=this.ac,t=ac.currentTime; for(let i=0;i<2;i++){ const o=ac.createOscillator(); o.type='sine'; const g=ac.createGain(); const s=t+i*0.12;
     o.frequency.setValueAtTime(2600,s); o.frequency.exponentialRampToValueAtTime(3600,s+0.06); g.gain.setValueAtTime(0.0001,s); g.gain.exponentialRampToValueAtTime(0.04,s+0.01); g.gain.exponentialRampToValueAtTime(0.0001,s+0.08); o.connect(g); g.connect(this.sfx); o.start(s); o.stop(s+0.1);} },
   hiss(){ if(!this.ac)return; const ac=this.ac,t=ac.currentTime; const s=ac.createBufferSource(); s.buffer=this.noise; const f=ac.createBiquadFilter(); f.type='highpass'; f.frequency.value=2600; const g=ac.createGain();

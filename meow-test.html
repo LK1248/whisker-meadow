@@ -2610,9 +2610,9 @@ function arriveStray(){
   else { const kit=Math.random()<0.35; const c=makeCat({coat:randomCoat(),age:kit?rand(0.2,0.5):1,origin:'stray',fixed:Math.random()<0.5,x:rand(-0.3,0.3),z:-h-2.8,s:{aff:rand(10,20),full:rand(30,45),fun:40,groom:rand(15,30),health:rand(45,55),clean:70}}); c.heading=0; strayWait(c,0,-h-0.8,rand(-1,1),-h+2.4); W.stat.rescues++; meet(c,'stray'); }
   checkCollection(); hud(); }
 // a stray waits just outside the gate until it has been welcomed (its card shown and closed), then walks in
-function strayWait(c,wx,wz,ix,iz){ c.outside=true; c.gateWait=true; c.gateT=0; c.inTo=[ix,iz+LV().half]; c.heading=0; walkPath(c,[new V3(wx,0,wz)],'gateWait',0.9); }
-function strayIn(c,delay){ if(!c.gateWait)return; if(delay>0){ c.inDelay=delay; return; } c.inDelay=null; c.gateWait=false; const h=LV().half, [ix,iz]=c.inTo||[0,2], x0=c.g.position.x*0.4;
-  walkPath(c,[new V3(x0,0,-h-0.35),new V3(x0*0.5,0,-h+0.6),new V3(ix,0,iz-h)],'home',1); }
+function strayWait(c,wx,wz,ix,iz){ wx+=strayGx; ix+=strayGx; c.gateGx=strayGx; c.g.position.x+=strayGx; c.outside=true; c.gateWait=true; c.gateT=0; c.inTo=[ix,iz+LV().half]; c.heading=0; walkPath(c,[new V3(wx,0,wz)],'gateWait',0.9); }
+function strayIn(c,delay){ if(!c.gateWait)return; if(delay>0){ c.inDelay=delay; return; } c.inDelay=null; c.gateWait=false; const h=LV().half, [ix,iz]=c.inTo||[0,2], gx=c.gateGx||0, x0=(c.g.position.x-gx)*0.4;
+  walkPath(c,[new V3(gx+x0,0,-h-0.35),new V3(gx+x0*0.5,0,-h+0.6),new V3(ix,0,iz-h)],'home',1); }
 function heartBetween(a,b){ const mid=a.g.position.clone().add(b.g.position).multiplyScalar(0.5).setY(1.0); spawnFx('h',mid,1,0.05,0.35+getBond(a,b)/250); }
 function checkCollection(){ W.stat.coatsMax=Math.max(W.stat.coatsMax||0,new Set(W.cats.map(c=>coatName(c.coat))).size); W.maxCats=Math.max(W.maxCats||0,W.cats.length); }
 // meet sheet (pauses play, focuses the new cat, shows everyone at a glance)
@@ -3087,7 +3087,8 @@ function carLeave(car){ if(car)car.state='out'; }
 /* Adoption Day: up to two more cars wait in line behind the visiting family's car */
 const carQ=[]; let qT=20; const Q_X=(i,G=0)=>doorX(G)-2.6*(i+1)*(G?-1:1);
 function lineLen(G){ return (famGx(W.family)===G&&W.family?1:0)+(W.fam2&&famGx(W.fam2)===G?1:0)+carQ.filter(c=>c.gx===G).length; }
-function pickLine(){ if(!gate2())return 0; return lineLen(GATE2_X)<lineLen(0)?GATE2_X:0; } /* the shorter line; if equal, the first gate */
+function pickLine(){ if(!gate2())return 0; const a=lineLen(0)+dropAt(0), b=lineLen(GATE2_X)+dropAt(GATE2_X); if(a!==b)return b<a?GATE2_X:0; W.stat.lineFlip=!W.stat.lineFlip; return W.stat.lineFlip?GATE2_X:0; }
+function dropAt(G){ const D=W.dropoff; return D&&!D.gift&&(D.gx||0)===G?1:0; } let strayGx=0; /* the shorter line; if equal, the first gate */
 function requeue(){ for(const G of [0,GATE2_X]){ const q=carQ.filter(c=>c.gx===G); q.forEach((c,i)=>{ c.stopX=Q_X(i,G); c.state='in'; }); } } /* everyone in a line moves up */
 function queueCar(){ const G=pickLine(), c=carVisit(null,G); c.queued=true; carQ.push(c); requeue(); rec('aday','queue '+carQ.length+' gate '+(G?2:1)); }
 function queueLeave(){ if(!carQ.length)return; carQ.slice().sort((a,b)=>a.g.position.x*(a.dir||1)-b.g.position.x*(b.dir||1)).forEach((c,i)=>{ const p=c.g.position, x0=p.x, z0=p.z, d=c.dir||1, S=doorX(c.gx||0), zL=z0-1.1*d; /* back up, pull out, pass, merge back */
@@ -3115,11 +3116,11 @@ function routeOut(h,i,n=3,G=0){ const ox=(i-(n-1)/2)*0.6, D=doorX(G), r=[new V3(
 // people never overlap: a soft push keeps them about half a metre apart
 function sepPeople(ps,dt){ const R=0.5, k=Math.min(1,dt*12); for(let a=0;a<ps.length;a++)for(let b=a+1;b<ps.length;b++){ if(!ps[a].g.visible||!ps[b].g.visible)continue; const A=ps[a].g.position, B=ps[b].g.position, dx=B.x-A.x, dz=B.z-A.z, d=Math.hypot(dx,dz);
   if(d<R){ const ux=d>1e-4?dx/d:1, uz=d>1e-4?dz/d:0, push=(R-d)*0.5*k; A.x-=ux*push; A.z-=uz*push; B.x+=ux*push; B.z+=uz*push; } } }
-function startDropoff(gift){ if(firstAdopt()||tutQuiet()||(!gift&&(tutAny()||!$('#modal').hidden||SF.on)))return; if(W.dropoff||carQ.length||(W.stat.aday&&W.family)||(!gift&&W.cats.length>=LV().cap))return; const h=LV().half; rec('stray',gift?'gift':'dropoff');
-  const per=personMesh(); per.g.visible=false; per.g.position.set(-3.6,0,-h-8.3); per.heading=0; per.target=per.g.position.clone(); per.route=[]; per.carry=true; per.face=0; scene.add(per.g);
+function startDropoff(gift){ if(firstAdopt()||tutQuiet()||(!gift&&(tutAny()||!$('#modal').hidden||SF.on)))return; if(W.dropoff||carQ.length||(W.stat.aday&&W.family)||(!gift&&W.cats.length>=LV().cap))return; const h=LV().half, Gx=gift||!W.homes.length?0:pickLine(); rec('stray',(gift?'gift':'dropoff')+(Gx?' gate 2':''));
+  const per=personMesh(); per.g.visible=false; per.g.position.set(doorX(Gx),0,-h-8.3); per.heading=0; per.target=per.g.position.clone(); per.route=[]; per.carry=true; per.face=0; scene.add(per.g);
   const box=new THREE.Group(); box.position.set(0,0.2,0.3); if(gift){ box.add(mesh(G.box,0xd9b07a,{s:[0.34,0.42,0.2]})); box.add(mesh(G.sph,0xd9b07a,{p:[0,0.22,0],s:[0.15,0.06,0.09]})); box.add(mesh(G.sph,0xf2b04a,{p:[0,0.02,0.105],s:[0.09,0.06,0.01],cast:false})); } else { box.add(mesh(G.box,0x7fb2e5,{s:[0.42,0.3,0.3]})); box.add(mesh(G.box,0x3d3532,{p:[0,0,0.155],s:[0.26,0.18,0.01],cast:false})); } per.hips.add(box); per.box=box;
-  const car=carVisit(()=>{ per.g.visible=true; per.route=routeIn(h,1,3).map((v,i)=>i===2?new V3(0.45,0,-h-1.05):v); });
-  W.dropoff={p:per,car,stage:'walkin',t:0,gift:!!gift}; }
+  const car=carVisit(()=>{ per.g.visible=true; per.route=routeIn(h,1,3,Gx).map((v,i)=>i===2?new V3(Gx+0.45,0,-h-1.05):v); },Gx);
+  W.dropoff={p:per,car,stage:'walkin',t:0,gift:!!gift,gx:Gx}; }
 function giftFood(at){ W.food+=12; W.stat.gifts=(W.stat.gifts||0)+1; spawnFx('h',at.clone().setY(1.2),6,0.4,0.4); spawnFx('spark',at.clone().setY(0.4),8,0.4); floatWorld(at.clone().setY(1.6),'+12'); Snd.chime(); hud(); }
 function updateSafetyNet(dt){ W.netT=(W.netT||0)-dt; if(W.netT>0)return; W.netT=5;
   if(W.started&&!W.dropoff&&(W.food||0)+(W.premium||0)<=0&&W.money<8&&W.time>(W.netNext||0)&&!items.some(i=>i.kind==='bowl'&&i.portions>0)&&active().some(c=>c.s.full<50)){ W.netNext=W.time+240; startDropoff(true); } }
@@ -3150,7 +3151,7 @@ function updateMice(dt){ const want=W.started?Math.min(10,3+W.level):0;
   if(rc&&rc.chaseLen&&rc.path&&rc.path.length<rc.chaseLen){ rc.chaseLen=0; rc.pathSpeed=rc.pathSpeed0||1.3; hop(rc,0.32,0.4); spawnFx('spark',rc.g.position.clone().setY(0.2),3,0.2,0.1); if(Math.random()<0.5)showIcon(rc,'huff',1.2); } }
 function updateDropoff(dt){ const D=W.dropoff; if(!D)return; const h=LV().half;
   if(D.stage==='walkin'&&D.p.g.visible&&arrived(D.p)){ D.stage='drop'; D.t=0; D.p.kneel=true; D.p.face=0; }
-  else if(D.stage==='drop'){ if(!((firstAdopt()||lessonOn()||(!D.gift&&petRecent()))&&!D.done))D.t+=dt; /* the stray waits at the gate until petting ends */ if(D.t>1.0&&!D.done){ D.done=true; D.p.box.visible=false; D.p.carry=false; if(D.gift)giftFood(D.p.g.position); else arriveStray(); } if(D.t>2.2){ D.p.kneel=false; D.stage='walkout'; D.p.route=routeOut(h,1); } }
+  else if(D.stage==='drop'){ if(!((firstAdopt()||lessonOn()||(!D.gift&&petRecent()))&&!D.done))D.t+=dt; /* the stray waits at the gate until petting ends */ if(D.t>1.0&&!D.done){ D.done=true; D.p.box.visible=false; D.p.carry=false; if(D.gift)giftFood(D.p.g.position); else { strayGx=D.gx||0; arriveStray(); strayGx=0; } } if(D.t>2.2){ D.p.kneel=false; D.stage='walkout'; D.p.route=routeOut(h,1,3,D.gx||0); } }
   else if(D.stage==='walkout'&&arrived(D.p)){ scene.remove(D.p.g); carLeave(D.car); W.dropoff=null; } }
 function hasKits(c){ return W.cats.some(k=>k!==c&&k.age<1&&k.parents&&k.parents.includes(c.id)&&!k.leaving); } // kittens still growing up here
 const HOUSE_LOCK=300; function homeLock(c){ return !!c.house&&W.time<HOUSE_LOCK; } // the house cat can't be put up for adoption in the first 5 minutes

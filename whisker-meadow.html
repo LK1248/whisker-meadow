@@ -2517,7 +2517,8 @@ function paceTick(dt){ if(!W.started||W.paused)return; const st=W.stat; if(st.lt
     if(PACE.res!=='skip'&&PACE.k!=='H:pet'){ const r=PACE.res==='slow'?0.5:clamp(E/Math.max(1,dur),0.4,2.5); st.pace=clamp(Math.pow(pace(),0.7)*Math.pow(r,0.3),0.6,1.6); rec('pace',`${PACE.k} ${dur.toFixed(1)}s -> ${st.pace.toFixed(2)}`); }
     PACE.end=W.time; }
   PACE.k=k; PACE.t0=W.time; PACE.res=null; }
-function calmHold(){ return cardUp()||playerBusy()||petRecent()||!!wandForce()||!!(tips.cur&&tips.cur.kind==='flea')||!!fairForce()||W.time-(W.lastEv??-999)<evGap(); }
+function strayBusy(){ return W.time-(W.lastInput||-99)<6&&((W.tool!=='hand'&&W.tool!=='brush')||P.mode==='carry'); } /* petting doesn't hold a stray back */
+function calmHold(){ return cardUp()||strayBusy()||!!wandForce()||!!(tips.cur&&tips.cur.kind==='flea')||!!fairForce()||W.time-(W.lastEv??-999)<evGap(); }
 function lessonBusy(){ return !!(bt.c||pl.a||br.c); }
 // any lesson at all: nothing else may start while this is true
 function lessonUp(){ return !!(W.started&&((W.runaway&&W.runaway.must&&!W.runaway.looking)||lessonOn()||!$('#boopDemo').hidden||tips.cur||shopForce()||wandForce()||fairForce()||firstAdopt()||(curHint&&(HINT_HOLD.has(curHint.id)||!hintEl.hidden)))); }
@@ -2529,8 +2530,9 @@ function eventVis(){ return !!(W.dropoff&&!W.dropoff.gift)||!!W.family||!!W.runa
 function holdWhy(){ const r=[]; try{ const L=recLesson(); if(L!=='free')r.push('lesson='+L); if(cardUp())r.push('card'); if(cam.meet)r.push('meet'); if(meetQ.length)r.push('meetQ='+meetQ.length);
   if(FAM)r.push('birthMoment'); if(W.family)r.push('family:'+W.family.state); if(W.dropoff)r.push('stray'); if(W.runaway)r.push('runaway'); if(playerBusy())r.push('playerBusy'); if(petRecent())r.push('petting');
   if(!uiGapOk())r.push('uiGap'); if(W.paused)r.push('paused'); }catch(e){ r.push('err'); } return r.join(' ')||'none'; }
-function strayCalm(){ return cardUp()||playerBusy()||petRecent()||!!wandForce()||!!(tips.cur&&tips.cur.kind==='flea')||!!fairForce()||W.time-(W.lastEv??-999)<20; } /* an owed stray only waits a short beat after the last event */
-function strayHold(){ return (strayDue?strayCalm():calmHold())||lessonBusy()||(!W.stat.brushTut&&LT()<900)||W.time<(W.stat.brushTutT||0)+40||!!(curHint&&HINT_HOLD.has(curHint.id)); }
+function strayCalm(){ return cardUp()||strayBusy()||!!wandForce()||!!(tips.cur&&tips.cur.kind==='flea')||!!fairForce()||W.time-(W.lastEv??-999)<20; } /* an owed stray only waits a short beat after the last event */
+function firstFamHold(){ return cardUp()||lessonBusy()||!!wandForce()||!!fairForce()||!!(curHint&&HINT_HOLD.has(curHint.id))||(!W.stat.brushTut&&LT()<900)||W.time-(W.lastEv??-999)<20; } /* the first family only */
+function strayHold(){ return (strayDue?strayCalm():calmHold())||lessonBusy()||(!W.stat.brushTut&&LT()<900)||W.time<(W.stat.brushTutT||0)+20||!!(curHint&&HINT_HOLD.has(curHint.id)); }
 function occ(){ return W.cats.length/Math.max(1,LV().cap); } let strayDue=false, strayLast=-1e9; /* low occupancy: a stray is owed */
 function strayGap(){ const open=Math.max(1,LV().cap-W.cats.length); return clamp(100/(open+1),12,50)*rand(0.85,1.15); } /* more room, more strays */
 function arriveStray(){
@@ -3365,9 +3367,9 @@ function gateRoute(p){ const B=bnd(), h=LV().half, sd=spotSide(p.x,p.z), cx=p.x>
   pts.push(new V3(0,0,-h-1.0),new V3(0,0,-h+0.6),new V3(rand(-1,1),0,-h+2)); return pts; }
 // ---- adoption ----
 let visitT=rand(60,90), famLogT=5;
-function famHold(){ const A=!!W.stat.aday; return !!(A&&!carQ.length&&W.cats.length<=adayFloor())||!!FAM||!uiGapOk()||(!A&&petRecent())||cardUp()||!!cam.meet||meetQ.length>0||!!(W.dropoff&&!W.dropoff.gift)||!!W.runaway||!!fairForce()||!!tips.cur||(!A&&W.time-(W.lastEv??-999)<20); } /* Adoption Day: families keep coming */
+function famHold(){ const A=!!W.stat.aday; return !!(A&&!carQ.length&&W.cats.length<=adayFloor())||!!FAM||!uiGapOk()||(!A&&W.homes.length&&petRecent())||cardUp()||!!cam.meet||meetQ.length>0||!!(W.dropoff&&!W.dropoff.gift)||!!W.runaway||!!fairForce()||!!tips.cur||(!A&&W.time-(W.lastEv??-999)<20); } /* Adoption Day: families keep coming */
 function famDue(){ return !W.family&&visitT<=0&&(W.stat.aday||(W.night||0)<0.55)&&W.cats.some(readyHome)&&W.cats.length>=LV().cap/3; }
-const FIRST_ADOPT_MIN=4; // the first family waits until more than this many cats are home
+const FIRST_ADOPT_MIN=4; // the first family waits until this many cats are home (4 of 4, also after an expansion)
 /* who comes to adopt: weights for each kind of family */
 const FAM_MIX=[[['a','a'],3],[['a','a','k'],3],[['a','k'],2],[['a','k','k'],2],[['a','k','k','k'],1],[['g','k'],2],[['g','g'],1]];
 function famKinds(){ let r=Math.random()*FAM_MIX.reduce((a,f)=>a+f[1],0); for(const f of FAM_MIX){ if((r-=f[1])<0)return f[0]; } return ['a','a']; }
@@ -3728,7 +3730,7 @@ function extraUpdate(dt){
   if(fam2Ok()&&!famHold()){ spawnFamily(f.gx?0:GATE2_X,true); }
   if(W.fam2){ W.fam2.t+=dt; }
   if(f&&W.stat.aday&&W.stat.aday.t>0){ qT-=dt; if(qT<=0){ qT=rand(12,22); if(carQ.length<2&&adayOpen()&&!strayDue&&W.cats.filter(readyHome).length>=carQ.length+2&&W.cats.length-carQ.length-1>adayFloor())queueCar(); } } else if(!W.stat.aday)qT=rand(10,16);
-  if(!f){ const rdy=W.cats.some(readyHome), home=active().filter(c=>!c.outside&&!c.leaving).length; if((rdy||W.homes.length>0)&&(W.homes.length>0||home>=Math.min(FIRST_ADOPT_MIN+1,LV().cap))&&!W.runaway&&(W.stat.aday||(W.night||0)<0.55)&&!tutQuiet()&&!tutAny()){ if(adayOpen()&&rdy&&!strayDue)visitT=Math.min(visitT,5); /* Adoption Day: one family after another, until the goal */ if(W.stat.aday&&W.cats.length<=adayFloor()&&!carQ.length)visitT=Math.max(visitT,1); visitT-=dt*(W.homes.length?(rdy?1:0.6):3); if(visitT<=0&&!famHold()&&(W.homes.length||!strayHold()))spawnFamily(); } }
+  if(!f){ const rdy=W.cats.some(readyHome), home=active().filter(c=>!c.outside&&!c.leaving).length; if((rdy||W.homes.length>0)&&(W.homes.length>0||home>=Math.min(FIRST_ADOPT_MIN,LV().cap))&&!W.runaway&&(W.stat.aday||(W.night||0)<0.55)&&!tutQuiet()&&!tutAny()){ if(adayOpen()&&rdy&&!strayDue)visitT=Math.min(visitT,5); /* Adoption Day: one family after another, until the goal */ if(W.stat.aday&&W.cats.length<=adayFloor()&&!carQ.length)visitT=Math.max(visitT,1); visitT-=dt*(W.homes.length?(rdy?1:0.6):3); if(visitT<=0&&!famHold()&&(W.homes.length||!firstFamHold()))spawnFamily(); } }
   else { f.t+=dt;
     if(grandOn()&&W.stat.aday&&f.atGate&&['arrive','wait'].includes(f.state)&&!f.cat&&!W.pickHome&&!cardUp()&&$('#modal').hidden){ f.selfT=(f.selfT||0)+dt; if(f.selfT>6){ f.selfT=0; const c=W.cats.find(k=>readyHome(k)&&famWish(k)&&(k.fairs||0)<2&&!k.carried&&k.state!=='path'); if(c){ rec('family','self-pick '+c.name); pickForHome(c); } } } else f.selfT=0;
     if(!f.atGate&&f.state==='arrive'&&f.members.every(m=>m.g.visible&&m.route&&arrived(m))){ f.atGate=true; Snd.chime(); renderFamily(); }
@@ -3956,6 +3958,7 @@ const lit=addItem('litter',new V3(1.9,0,-1.6)); updateLitter(lit);
 makeCat({name:'Pepper',sex:'m',coat:{base:'black',pattern:'tuxedo',eye:0xf2b632},x:1.0,z:0.6,s:{aff:22,full:60,groom:30}});
 makeCat({name:'Bean',sex:'f',coat:{base:'cream',pattern:'calico',eye:0x6ec3f0},age:0.25,x:0.2,z:-1,s:{aff:45,full:72,groom:45}});
 W.cats[0].gazeT=9;
+for(const c of W.cats)c.arrivedAt=-90; /* they lived here before you came: ready for a home after 60 s, not 150 s (still needs love) */
 for(let i=0;i<4;i++)makeButterfly();
 for(let i=0;i<2;i++){ const b=makeBird(); b.g.position.copy(b.tgt).add(new V3(0,3,0)); }
 resize(); hud(); refreshDock(); $('#bHints').classList.toggle('off',!W.hints); requestAnimationFrame(frame);
@@ -4219,7 +4222,7 @@ function endBlinkTut(ok){ const c=bt.c; if(!c)return; rec('lesson',`blink ${c.na
 const br={c:null,t:0,stage:'tool'};
 const BRUSH_ICON='<svg viewBox="0 0 24 24" width="34" height="34" style="color:#4a3426"><g transform="rotate(-35 12 12)"><rect x="2.5" y="6.5" width="12.5" height="6.2" rx="2.6" fill="currentColor"/><path d="M4.6 13.6v3.4M7.3 13.6v3.4M10 13.6v3.4M12.7 13.6v3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><path d="M15 9.6h6.8" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></g></svg>';
 const SHINE_ICON='<svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z" fill="#f2c94c"/></svg>';
-function brushReady(){ return !evBusy()&&!tips.cur&&!(curHint&&!hintEl.hidden)&&!br.c&&!br.done&&(W.stat.good||0)>=3&&!W.stat.brushTut&&!intro.c&&!bt.c&&!pl.a&&!firstAdopt()&&W.started&&!W.paused&&$('#modal').hidden&&!W.runaway&&LT()>70&&teachOk(); }
+function brushReady(){ return !evBusy()&&!tips.cur&&!(curHint&&!hintEl.hidden)&&!br.c&&!br.done&&(W.stat.good||0)>=3&&!W.stat.brushTut&&!intro.c&&!bt.c&&!pl.a&&!firstAdopt()&&W.started&&!W.paused&&$('#modal').hidden&&!W.runaway&&LT()>45&&teachOk(); }
 function startBrushTut(){ let c=scruffiest(); if(!c){ c=active().filter(k=>!k.carried&&!k.outside&&k.age>=0.5&&['idle','walk','sit','watch'].includes(k.state)).sort((a,b)=>a.s.groom-b.s.groom)[0]; if(!c)return; c.s.groom=Math.min(c.s.groom,22); }
   Object.assign(br,{c,t:0,stage:W.tool==='brush'?'scrub':'tool',want:cam.want}); cam.want=Math.min(cam.want,4); hideHint(); hintDone.add('brush'); hintDone.add('brush2'); tag.c=null;
   document.body.classList.add('intro','tools'); for(const id of ['#intro','#ghost','#pips','#introSkip'])$(id).hidden=false; $('#intro').classList.remove('off');

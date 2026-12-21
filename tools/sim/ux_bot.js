@@ -159,6 +159,7 @@ function run(){ rec('cfg',JSON.stringify(CFG)); rec('storage',localStorage.lengt
   const mc=new MessageChannel(); mc.port1.onmessage=chunk;
   chunk(); }
 function finish(){ const out={id:RID,cfg:CFG,simT:W.time,clips:CLIPS,clipFrames,clipAll,log:REC.L,stat:Object.assign({},W.stat),econ:ECON,money:W.money,cats:W.cats.length,homes:W.homes.length,stars:W.stars};
+  window.__out=JSON.stringify(out);
   fetch('http://localhost:8767/'+RID,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(out)}).then(()=>{ window.__uxDone=true; parent.postMessage({uxDone:RID},'*'); }).catch(e=>{ window.__uxDone='post-failed'; parent.postMessage({uxDone:RID,err:String(e)},'*'); }); }
 window.__ux={run,CFG}; window.__G={get W(){return W;},get P(){return P;},items,collide,catCircles,solid,simFrame,clipSph};
 window.addEventListener('load',()=>window.__rST(run,300));

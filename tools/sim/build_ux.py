@@ -26,7 +26,7 @@ MEM = """<script>window.AudioContext=undefined; window.webkitAudioContext=undefi
 s = MEM + CLOCK + s
 rep("const SAVE='wm_save_v3';", "const SAVE='wm_ux_v1'; try{localStorage.removeItem(SAVE);}catch(e){}")
 rep("function frame(now){ recTick();\n  requestAnimationFrame(frame);", "function frame(now){ if(window.__SIMOFF)return; recTick();\n  requestAnimationFrame(frame);")
-rep("function saveGame(){ if(!W.started)return;", "function saveGame(){ return; if(!W.started)return;")
+rep("function saveGame(){ if(!W.started||W.wiped)return;", "function saveGame(){ return; if(!W.started||W.wiped)return;")
 rep("const REC={k:'wm_rec',", "const REC={k:'wm_rec_ux',")
 rep("try{ REC.L=JSON.parse(localStorage.getItem(REC.k)||'[]');", "try{ REC.L=[];")
 rep("function recSave(){ if(!REC.dirty)return;", "function recSave(){ return;")

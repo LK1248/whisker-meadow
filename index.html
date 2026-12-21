@@ -2054,13 +2054,13 @@ function updateWeather(dt){
   if(!weather.raining&&weather.t<=0&&(tutQuiet()||tutAny()))weather.t=20;
   if(!weather.raining&&weather.t<=0){ weather.raining=true; weather.rainT=26; seedRain(); rain.visible=true; for(const b of birds)if(b.state!=='fly'){ b.state='fly'; b.land=null; const a=rand(0,6.28); b.tgt.set(Math.cos(a)*30,7,Math.sin(a)*30); }
     for(const c of active())if(['idle','walk','watch','sleep','stalkBird'].includes(c.state)&&!c.useItem&&!c.carried&&!c.leaving&&!c.outside)setState(c,'idle',0); }
-  if(weather.raining){ weather.rainT-=dt; if(weather.rainT<=0){ weather.raining=false; weather.t=rand(180,260); weather.bowT=16; rainbow.visible=true; } }
+  if(weather.raining){ weather.rainT-=dt; if(weather.rainT<=0){ weather.raining=false; weather.t=rand(180,260); if(!(W.night>0)&&dayLeft()>20){ weather.bowT=16; rainbow.visible=true; } } }
   weather.k=lerp(weather.k,weather.raining?1:0,Math.min(1,dt*0.6));
   applySky(dt); rain.material.opacity=0.55*weather.k;
   if(rain.visible){ for(let i=0;i<RN;i++){ const o=i*6; rainPos[o+1]-=14*dt; rainPos[o+4]-=14*dt; if(rainPos[o+1]<0){ rainPos[o+1]+=14; rainPos[o+4]+=14; } }
     const sh=items.filter(i=>i.kind==='shelter'); if(sh.length)for(let i=0;i<RN;i++){ const o=i*6; for(const s of sh){ if(Math.abs(rainPos[o]-s.pos.x)<1.4&&Math.abs(rainPos[o+2]-s.pos.z)<1.4&&rainPos[o+1]<2){ rainPos[o+1]+=12; rainPos[o+4]+=12; } } }
     rainGeo.attributes.position.needsUpdate=true; if(weather.k<0.02&&!weather.raining)rain.visible=false; }
-  if(rainbow.visible){ weather.bowT-=dt; const op=clamp(Math.min(weather.bowT,16-weather.bowT)/3,0,0.55); rainbow.children.forEach(m=>m.material.opacity=op); if(weather.bowT<=0)rainbow.visible=false; }
+  if(rainbow.visible){ weather.bowT-=dt; const op=clamp(Math.min(weather.bowT,16-weather.bowT)/3,0,0.55)*(1-clamp((W.night||0)*4,0,1)); rainbow.children.forEach(m=>m.material.opacity=op); if(weather.bowT<=0)rainbow.visible=false; }
 }
 
 /* ================= CAMERA & INPUT ================= */

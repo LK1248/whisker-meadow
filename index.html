@@ -1625,7 +1625,7 @@ function giveTreat(c){ if(!c||c.away>0||c.outside||c.leaving||c.carried)return; 
   const s=c.s, hungry=s.full<50; s.full=Math.min(100,s.full+(hungry?20:10)); s.aff=Math.min(100,s.aff+(s.aff<40?7:s.aff<70?4:1.5)); /* shy cats warm up most */
   const sc=c.g.scale.x, fx=Math.sin(c.heading), fz=Math.cos(c.heading), t=new THREE.Group(); t.position.set(p.x+fx*0.62*sc,0.04,p.z+fz*0.62*sc); t.rotation.y=c.heading+Math.PI/2;
   t.add(mesh(G.sph,0xe8a25a,{s:[0.075,0.04,0.045],cast:false})); t.add(mesh(G.cone,0xd98d45,{p:[-0.08,0,0],r:[0,0,Math.PI/2],s:[0.045,0.05,0.025],cast:false})); scene.add(t); treatBits.push({g:t,c,t:0});
-  Snd.trill(c.age<1); spawnFx('h',p.clone().setY(0.9),s.aff<40?2:1); spawnFx('h',p.clone().setY(1.15*c.g.scale.x),1,0.02,0.6); /* one big heart */ rec('treat',c.name); }
+  Snd.meow(1,0.9,0,0,c.age<1); spawnFx('h',p.clone().setY(0.9),s.aff<40?2:1); spawnFx('h',p.clone().setY(1.15*c.g.scale.x),1,0.02,0.6); /* one big heart */ rec('treat',c.name); }
 function updateTreats(dt){ updateDrops(dt); for(let i=treatBits.length-1;i>=0;i--){ const b=treatBits[i]; b.t+=dt; const k=clamp((b.t-0.3)/1.4,0,1); b.g.scale.setScalar(Math.max(0.01,1-k)); if(k>=1||b.c.state!=='treat'&&b.t>0.4){ scene.remove(b.g); treatBits.splice(i,1); } } }
 function landGlide(c,dt){ if(!c.landTo)return; c.landK=Math.min(1,c.landK+dt/0.9); const k=c.landK*c.landK*(3-2*c.landK), p=c.g.position;
   p.x=c.landFrom.x+(c.landTo.x-c.landFrom.x)*k; p.z=c.landFrom.z+(c.landTo.z-c.landFrom.z)*k; c.speed=0; if(c.landK>=1)c.landTo=null; }

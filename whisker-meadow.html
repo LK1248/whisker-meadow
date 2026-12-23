@@ -510,7 +510,7 @@ const Snd={ac:null,musicOn:true,
     if(hot>0){ const lp=ac.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=0.5; lp.frequency.value=Math.max(1500,3400-hot*2200); o.connect(f); f.connect(lp); lp.connect(g); } else { o.connect(f); f.connect(g); } g.connect(this.sfx); o.start(t); o.stop(t+d+0.05); },
   mew(p,loud,u,t0){ /* kittens: a round throat tone through moving vowel shapes ("mi-a-ow"), a slight wobble and a breath of air */
     const ac=this.ac, t=ac.currentTime+t0, f0=680*Math.min(1.65,1.45*Math.pow(Math.max(0.75,Math.min(1.3,p)),0.7)), d=0.42*(0.9+Math.random()*0.2)*(1-0.25*u);
-    const hot=Math.max(0,loud-0.4); if(hot>0)loud=0.4+hot/(1+hot*0.9);
+    const hot=Math.max(0,loud-0.4); if(hot>0)loud=0.4+hot/(1+hot*0.9); loud*=3.55; /* level with the recorded meows, a touch softer */
     if(!this.mewW){ const N=40, re=new Float32Array(N), im=new Float32Array(N); for(let n=1;n<N;n++)im[n]=1/Math.pow(n,1.6); this.mewW=ac.createPeriodicWave(re,im);
       const L=ac.sampleRate*2, b=ac.createBuffer(1,L,ac.sampleRate), x=b.getChannelData(0); for(let i=0;i<L;i++)x[i]=Math.random()*2-1; this.mewN=b; }
     const o=ac.createOscillator(); o.setPeriodicWave(this.mewW); const F=o.frequency; F.setValueAtTime(f0*0.82,t);

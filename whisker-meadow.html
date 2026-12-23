@@ -3248,7 +3248,7 @@ const SH_D=0.95, BUTT_HOLD=2.5; // butt-tap pose holds this long after the last 
  // head shake length (s)
 const LICK_GAIN=0.17, LICKED_GAIN=0.12, LICKED_KIT=0.2, RAIN_GROOM=0.08, DRY_T=20;
 const NIP_LOVE=12, NIP_HEALTH=15, NIP_GROOM=6;
-function nipStart(c,it){ setState(c,'nip',60); c.speed=0; c.nipCD=W.time+rand(90,150); const L=['roll','tail','zoom'].sort(()=>Math.random()-0.5); if(L[2]!=='roll')L.push('roll'); /* always ends on its back */ c.nip={it,ph:'sniff',t:rand(2.8,4),d:0,L,dir:1}; }
+function nipStart(c,it){ setState(c,'nip',60); c.speed=0; c.nipCD=W.time+rand(90,150); const A=['roll','tail','zoom'], L=['roll'], n=Math.random()<0.5?6:7; while(L.length<n)L.unshift(pick(A.filter(a=>a!==L[0]&&(L.length<2||a!==L[1]||Math.random()<0.3)))||pick(A.filter(a=>a!==L[0]))); /* always ends on its back */ c.nip={it,ph:'sniff',t:rand(2.8,4),d:0,L,dir:1}; }
 function nipWild(c){ return c.state==='nip'&&!!c.nip&&c.nip.ph!=='sniff'; }
 function nipFlee(c){ /* let go while crazy: it dashes off and carries on */ const w=c.wildHold, N=c.nip, p=c.g.position; c.wildHold=false; if(!w||!N||c.carryOut||!inB(p.x,p.z,0.3)){ if(w)c.nip=null; return false; }
   c.carried=false; if(P.cat===c)P.mode='none'; W.stat.drops++; setState(c,'nip',60); let best=null,bd=-1; const a0=Math.atan2(p.x-camera.position.x,p.z-camera.position.z); for(let i=0;i<10;i++){ const a=a0+(i-5)*0.55+rand(-0.2,0.2), x=clampX(p.x+Math.sin(a)*5,0.5), z=clampZ(p.z+Math.cos(a)*5,0.5), d=dist2({x,z},p)-Math.abs(i-5)*0.15; if(d>bd&&!inPond(x,z,0.4)){ bd=d; best=new V3(x,0,z); } }

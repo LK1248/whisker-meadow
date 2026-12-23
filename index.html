@@ -971,7 +971,7 @@ function spawnFx(kind,pos,n=1,spread=.25,size){ for(let i=0;i<n;i++){ const sp=n
 function updateFx(dt){ for(let i=parts.length-1;i>=0;i--){ const p=parts[i]; p.life-=dt; p.sp.position.y+=p.vy*dt; p.sp.position.x+=p.vx*dt; p.sp.material.opacity=clamp(p.life/p.max*1.5,0,1);
   if(p.life<=0){ scene.remove(p.sp); p.sp.material.dispose(); parts.splice(i,1); } } }
 const pv=new V3();
-function catScreenH(c){ const p=c.g.position, a=toScreen(p.clone().setY(0)), b=toScreen(p.clone().setY(0.9*c.g.scale.y)); return a.ok&&b.ok?Math.abs(a.y-b.y):999; }
+function catScreenH(c){ const p=c.g.position, u=upY(c), a=toScreen(p.clone().setY(u)), b=toScreen(p.clone().setY(u+0.9*c.g.scale.y)); return a.ok&&b.ok?Math.abs(a.y-b.y):999; }
 // what the running lesson allows: null = no lesson. cats: tappable/pettable cats; tools: dock tools that may be chosen
 const SHOP_FORCE=new Set(['shop','helper','roof','space','toys','grow']); /* the food pointer is never forced: neglect stays possible */
 function fairForce(){ if(!curHint||!W.started||W.stat.shows)return null; if(curHint.id==='show0')return 'hand'; if(curHint.id!=='show')return null; return W.cats.some(showReady)?'show':null; }
@@ -1022,7 +1022,7 @@ function updateClose(dt){ const k=cam.close; if(!k)return; const c=k.c;
   const busy=P.cat===c&&P.mode&&P.mode!=='none'||S.cat===c||tips.cur&&tips.cur.kind==='butt'&&tips.cur.c===c||tag.c===c&&W.time-c.lastStroke<2; k.idle=busy?0:k.idle+dt;
   if(k.idle>8){ leaveClose(true); return; } if(!c.carried){ cam.focus=c; cam.focusT=0.3; } }
 function nearCat(e,touch){ const lim=touch?46:26; let best=null, bd=lim;
-  for(const c of W.cats){ if(c.away>0||c.carried||!c.g.visible)continue; const q=toScreen(c.g.position.clone().setY(0.35*c.g.scale.y)); if(!q.ok)continue;
+  for(const c of W.cats){ if(c.away>0||c.carried||!c.g.visible)continue; const q=toScreen(c.g.position.clone().setY(upY(c)+0.35*c.g.scale.y)); if(!q.ok)continue;
     const d=Math.hypot(q.x-e.clientX,q.y-e.clientY)-(c===(W.runaway&&W.runaway.c)?14:0); if(d<bd){ bd=d; best=c; } }
   return best?{cat:best,zone:'back'}:null; }
 function toScreen(v){ pv.copy(v).project(camera); return {x:(pv.x+1)/2*innerWidth,y:(1-pv.y)/2*innerHeight,ok:pv.z<1}; }
@@ -1349,7 +1349,7 @@ function moveToward(c,dt,speed,stop=0.15){ if(c.vault&&c.hopT>0&&c.vaultV)return
   c.speed=lerp(c.speed,Math.min(speed,d*3),Math.min(1,dt*(speed>3?10:5)));
   p.x+=Math.sin(c.heading)*c.speed*dt; p.z+=Math.cos(c.heading)*c.speed*dt; return false;
 }
-function walkAway(c,run=true,dist=2.6){ const p=c.g.position; let away=Math.atan2(p.x-camera.position.x,p.z-camera.position.z)+rand(-1.2,1.2);
+function walkAway(c,run=true,dist=2.6){ if(c.state==='perch'){ /* from a perch: jump down */ const it=c.useItem, k=it&&it.occ?it.occ.indexOf(c):-1; if(k>=0){ if(!c.climb)climbStart(c,it,k,true); c.flick=0.8; c.over=0; c.purr=0; c.leaveT=2.2; c.petT=0; return; } } const p=c.g.position; let away=Math.atan2(p.x-camera.position.x,p.z-camera.position.z)+rand(-1.2,1.2);
   if(dist>3){ let best=-1; for(let i=0;i<10;i++){ const a=away+(i-5)*0.55, tx=clampX(p.x+Math.sin(a)*dist,0.4), tz=clampZ(p.z+Math.cos(a)*dist,0.4), d=Math.hypot(tx-p.x,tz-p.z)-Math.abs(i-5)*0.15; if(d>best){ best=d; away=a; } } } goTo(c,p.x+Math.sin(away)*dist,p.z+Math.cos(away)*dist,null); c.run=run; c.flick=0.8; c.over=0; c.purr=0; c.leaveT=2.2; c.petT=0; }
 // cats spread out between roofs: distance counts, but so does how many cats are already under (or heading to) each one
 function shelterLoad(sh,me){ return W.cats.filter(o=>o!==me&&!o.outside&&o.away<=0&&(shelterOf(o.g.position)===sh||(o.state==='walk'&&o.afterData===sh)||(o.state==='shelter'&&o.shelterAt===sh))).length; }
@@ -1633,7 +1633,7 @@ function updateCat(c,dt){
       c.heading=angLerp(c.heading,Math.atan2(Math.cos(c.rubA)*c.rubDir,-Math.sin(c.rubA)*c.rubDir),dt*6); c.speed=0.28; s.aff=Math.min(100,s.aff+dt*0.3); c.purr=Math.max(c.purr,0.5);
       if(Math.random()<dt*0.8)spawnFx('h',p.clone().setY(0.8),1);
       if(c.stT<=0){ if(hp.state==='hold')helperRubPet(hp,c); else { hp.rubBy=null; c.rubCD=W.time+rand(50,90); setState(c,'idle',1.5); } } break; }
-    case 'perch': s.fun=Math.min(100,s.fun+dt*(c.useItem&&c.useItem.kind==='gym'?1.2:0.5)); c.speed=0; if(c.climb){ if(climbTick(c,dt)){ const dn=c.climb.down; c.climb=null; if(dn){ c.landed=true; setState(c,'idle',1.5); c.sit=false; c.landSq=0.45; } } } else if(c.stT>0)perchTurn(c,dt); else { const it=c.useItem, k=it&&it.occ?it.occ.indexOf(c):-1; if(k>=0)climbStart(c,it,k,true); else setState(c,'idle',1); } break;
+    case 'perch': s.fun=Math.min(100,s.fun+dt*(c.useItem&&c.useItem.kind==='gym'?1.2:0.5)); c.speed=0; if(W.time-(c.petU??-99)<4&&!(c.leaveT>0)&&!(c.over>=3)){ /* being petted: no thought of leaving */ c.stT=Math.max(c.stT,3); if(c.climb&&c.climb.down&&!c.climb.i&&c.climb.t<=0)c.climb=null; } if(c.climb){ if(climbTick(c,dt)){ const dn=c.climb.down; c.climb=null; if(dn){ c.landed=true; setState(c,'idle',1.5); c.sit=false; c.landSq=0.45; } } } else if(c.stT>0)perchTurn(c,dt); else { const it=c.useItem, k=it&&it.occ?it.occ.indexOf(c):-1; if(k>=0)climbStart(c,it,k,true); else setState(c,'idle',1); } break;
     default: if(c.watchBird&&Number.isFinite(c.watchBird.g.position.x+c.watchBird.g.position.z)){ const bp=c.watchBird.g.position; c.heading=angLerp(c.heading,Math.atan2(bp.x-c.g.position.x,bp.z-c.g.position.z),dt*3); if(c.stT<=0)c.watchBird=null; }
       if(c.stT<=0){ if(c.nextPlay){ const b=c.nextPlay; c.nextPlay=null; goTo(c,b.pos.x,b.pos.z,'play',b); c.run=true; } else decide(c); }
   }
@@ -2154,6 +2154,9 @@ function lessonCamTick(dt){ const cs=lessonCamCats(); LR.on=!!cs; if(!cs){ LR.bu
   LR.g+=dt/0.75; const k0=Math.min(1,LR.g), k=k0*k0*(3-2*k0), F=LR.from, H=LR.home, ft=intro.c&&intro.fo!=null?introAim(intro.c,0).t:fitFor(cs).t; /* ease in and out */
   cam.target.x=lerp(F.x,ft.x,k); cam.target.z=lerp(F.z,ft.z,k); cam.want=lerp(F.want,H.want,k); cam.theta=F.theta+angDiff(F.theta,H.theta)*k; cam.phi=lerp(F.phi,H.phi,k); LR.busy=true;
   if(k0>=1){ LR.home=null; LR.g=-1; LR.busy=false; cam.userT=-99; } }
+function upY(c){ return c&&c.state==='perch'?Math.max(0,c.g.position.y):0; } /* how high a cat sits on a tree or gym */
+function camLift(dt){ /* rises to a petted or chosen cat up on a perch, and settles back after; starts and stops gently */ const L=cam.li||(cam.li={y:0,v:0,c:null,t:-99}), now=lessonCamCats(), c=cam.meet?null:(cam.close&&cam.close.c)||(P.mode==='stroke'&&S.cat)||PZ.c||(now&&now.length===1&&now[0])||null;
+  if(c){ L.c=c; L.t=W.time; } else if(W.time-L.t>2.5)L.c=null; const g=upY(L.c), w=2.6, h=Math.min(dt,0.05); L.v+=((g-L.y)*w*w-2*w*L.v)*h; L.y+=L.v*h; if(!g&&Math.abs(L.y)+Math.abs(L.v)<0.002)L.y=L.v=0; return L.y; }
 function updateCamera(dt){ snapFlyTick(dt); lessonCamTick(dt); lessonFrame(dt); petZoom(dt); laserCam(dt);
   { const f=cam.focusT>0&&cam.focus&&!cam.meet&&!camUser()?cam.focus:null; if(f!==cam.rampFor){ cam.rampFor=f; cam.ramp=0; } if(f)cam.ramp=Math.min(1,(cam.ramp||0)+dt/1.5); } /* a new cat to frame: start slow */
   const rk=cam.rampFor?Math.max(0.04,cam.ramp*cam.ramp):1; /* ease in: crawl at first, normal speed after ~1.5 s */
@@ -2177,7 +2180,7 @@ function updateCamera(dt){ snapFlyTick(dt); lessonCamTick(dt); lessonFrame(dt); 
     else if(O.t>=0){ if(O.x==null){ const B=bnd(); Object.assign(O,{x:cam.target.x,z:cam.target.z,w:cam.want,d:cam.dist,tx:(B.x0+B.x1)/2,tz:(B.z0+B.z1)/2,tw:Math.max(cam.want,LV().zoom)}); }
       const k0=Math.min(1,O.t/4.5), k=k0*k0*(3-2*k0); cam.target.x=lerp(O.x,O.tx,k); cam.target.z=lerp(O.z,O.tz,k); cam.want=lerp(O.w,O.tw,k); cam.dist=lerp(O.d,O.tw,k); if(k0>=1)cam.ao=null; } }
   if(!cam.tapG&&!(cam.ao&&cam.ao.x!=null))cam.dist=lerp(cam.dist,cam.want,Math.min(1,dt*4*rk));
-  const t=cam.target; camera.position.set(t.x+cam.dist*Math.sin(cam.phi)*Math.sin(cam.theta),t.y+cam.dist*Math.cos(cam.phi),t.z+cam.dist*Math.sin(cam.phi)*Math.cos(cam.theta));
+  const t=cam.aim||(cam.aim=new V3()); t.copy(cam.target); t.y+=camLift(dt); camera.position.set(t.x+cam.dist*Math.sin(cam.phi)*Math.sin(cam.theta),t.y+cam.dist*Math.cos(cam.phi),t.z+cam.dist*Math.sin(cam.phi)*Math.cos(cam.theta));
   if(cam.shake>0){ cam.shake-=dt; camera.position.x+=rand(-.07,.07); camera.position.y+=rand(-.07,.07); }
   camera.lookAt(t);
   fadeTrees(dt);
@@ -2238,7 +2241,7 @@ function fitFor(cats,extra){ const P=cats.map(c=>c.g.position).concat(extra||[])
   const cx=(x0+x1)/2, cz=(z0+z1)/2; let r=0; for(const p of P)r=Math.max(r,Math.hypot(p.x-cx,p.z-cz)); r+=1.0; // a cat's size plus a little room
   const vh=camera.fov*Math.PI/360, hh=Math.atan(Math.tan(vh)*camera.aspect), half=Math.min(vh,hh);
   return {t:new V3(cx,0.4,cz),d:clamp(r/Math.tan(half)*1.05,3.6,LV().zoom*1.6)}; }
-function offScreen(cats){ return cats.some(c=>{ const s=toScreen(c.g.position.clone().setY(0.4)); return !s.ok||s.x<innerWidth*0.08||s.x>innerWidth*0.92||s.y<innerHeight*0.15||s.y>innerHeight*0.8; }); }
+function offScreen(cats){ return cats.some(c=>{ const s=toScreen(c.g.position.clone().setY(upY(c)+0.4)); return !s.ok||s.x<innerWidth*0.08||s.x>innerWidth*0.92||s.y<innerHeight*0.15||s.y>innerHeight*0.8; }); }
 function camFree(){ return LF.ph!=='out'&&LF.ph!=='pan'; } // false while a lesson's zoom-out / pan is running
 function lessonFrame(dt){ if(cam.meet){ rimTick(null); return; } const L=lessonPts(), key=L?L[0]+':'+L[1].map(c=>c.name).join(','):'';
   const IL=!L&&W.started&&intro.c&&intro.c.g&&!intro.c.carried?['intro',[intro.c]]:null; rimTick(L||IL); // the petting lesson frames itself, but gets the marker and the glide back too

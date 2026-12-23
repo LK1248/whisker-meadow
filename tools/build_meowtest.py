@@ -20,7 +20,7 @@ window.MT=(function(){
   %SPLIT%
   function b64(b){ const x=atob(b), u=new Uint8Array(x.length); for(let i=0;i<x.length;i++)u[i]=x.charCodeAt(i); return u.buffer; }
   async function load(S){ if(loading||!S.ac)return; loading=true;
-    for(const id of ['1889','1890','1901']){ try{ const buf=await S.ac.decodeAudioData(b64(DATA[id])); splitMeows(buf).forEach((sg,k)=>M.push({key:id+'-'+(k+1),name:NAMES[id]+', meow '+(k+1),buf,...sg,t0:Math.min(sg.t0+0.07,sg.t1-0.1)}) /* skip the first 70 ms: drops the trill (rrr) at the start */); }catch(e){ console.warn('meow test: decode failed',id,e); } }
+    for(const id of ['1889','1890','1901']){ try{ const buf=await S.ac.decodeAudioData(b64(DATA[id])); splitMeows(buf).forEach((sg,k)=>M.push({key:id+'-'+(k+1),name:NAMES[id]+', meow '+(k+1),buf,...sg,t0:Math.min(sg.t0+0.09,sg.t1-0.1)}) /* skip the first 90 ms: drops the trill (rrr) at the start */); }catch(e){ console.warn('meow test: decode failed',id,e); } }
     draw(); }
   const pool=()=>M.filter(m=>!st.off.includes(m.key));
   function pick(kit){ if(kit&&!st.kitReal)return null; if(st.made&&!kit)return null; const P=pool(); return P.length?P[Math.floor(Math.random()*P.length)]:null; }

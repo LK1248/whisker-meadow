@@ -1,0 +1,4 @@
+// Decorations against items: build the biggest meadow's decor many times; how often does anything overlap the shelter, trees or each other?
+window.__decor = (n = 40) => { const w = __wm, W = w.W, gap = { shelter: 1.55, gym: 1.6, tree: 0.87, spa: 0.8, nip: 0.85, litter: 0.5, bed: 0.45, bowl: 0.34 }; let hit = 0, tot = 0, pair = 0; const by = {}, beds = [];
+  for (let i = 0; i < n; i++) { w.buildDecor(); const D = W.decoObst; beds.push(D.length); D.forEach((o, a) => { for (const it of w.items) { if (it.kind === 'ball') continue; tot++; if (Math.hypot(o[0] - it.pos.x, o[1] - it.pos.z) < Math.min(o[2], 0.75) + (gap[it.kind] || 0.4) - 0.1) { hit++; by[it.kind] = (by[it.kind] || 0) + 1; } } D.forEach((q, b) => { if (b > a && Math.hypot(o[0] - q[0], o[1] - q[1]) < Math.min(o[2], 0.6) + Math.min(q[2], 0.6)) pair++; }); }); }
+  return { hit, tot, pair, by, avgDecor: beds.reduce((a, b) => a + b, 0) / n }; };

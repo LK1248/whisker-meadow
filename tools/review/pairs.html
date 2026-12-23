@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Bonded pair photos review</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#f6efe3;font:15px/1.4 system-ui,sans-serif;color:#4a3426}
+header{position:sticky;top:0;z-index:2;background:#fff6ea;border-bottom:2px solid #f0d9c4;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0 auto 0 0}
+button{font:600 14px system-ui;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;background:#ff7aa2;color:#fff}
+button.alt{background:#e9dccb;color:#4a3426}
+#st{font-size:13px;color:#8a6a52;min-width:150px}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;padding:16px}
+.card{background:#fff;border-radius:14px;box-shadow:0 2px 8px rgba(74,52,38,.12);overflow:hidden;display:flex;flex-direction:column}
+.card img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}
+.meta{padding:10px 12px 4px}
+.meta b{font-size:16px}
+.tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:8px;margin-left:6px;vertical-align:2px}
+.tag.new{background:#d8ecc8;color:#3e6b32}.tag.silly{background:#ffd6e2;color:#a3305a}
+.line{font-size:13px;color:#8a6a52;font-style:italic;margin-top:3px}
+.chg{font-size:13px;color:#3e6b32;background:#e9f5df;border-radius:8px;padding:4px 8px;margin-top:6px}
+.ok{display:flex;gap:6px;padding:6px 12px 0}
+.ok label{font-size:13px;display:flex;align-items:center;gap:4px;background:#f6efe3;border-radius:8px;padding:3px 8px;cursor:pointer}
+textarea{margin:8px 12px 12px;min-height:64px;border:2px solid #f0d9c4;border-radius:10px;padding:8px;font:14px system-ui;resize:vertical;color:#4a3426}
+textarea:focus{outline:none;border-color:#ff7aa2}
+.card.done{box-shadow:0 0 0 3px #8fd16a,0 2px 8px rgba(74,52,38,.12)}
+</style></head><body>
+<header><h1>Bonded pair photos, round 2: your feedback</h1><span id="st">Not saved yet</span>
+<button id="save">Save</button><button class="alt" id="dl">Download a copy</button></header>
+<main id="g"></main>
+<script>
+const SILLY=new Set(['heist','whodunit','boxbag','curtain','laserduel','bedhog']), NEW=new Set(['hearts','onebed','bath','doormat','yinyang']);
+const KEY='wmPairReview2'; let data={}; try{ data=JSON.parse(localStorage.getItem(KEY)||'{}'); }catch(e){}
+const st=document.getElementById('st');
+function mark(){ st.textContent='Unsaved changes'; }
+function collect(){ const o={}; document.querySelectorAll('.card').forEach(c=>{ const k=c.dataset.k; o[k]={n:+c.dataset.n,scene:k,verdict:(c.querySelector('input:checked')||{}).value||'',note:c.querySelector('textarea').value.trim()}; }); return o; }
+fetch('pairs.json?'+Date.now()).then(r=>r.json()).then(list=>{
+  const g=document.getElementById('g');
+  for(const it of list){ const d=data[it.scene]||{};
+    const el=document.createElement('div'); el.className='card'; el.dataset.k=it.scene; el.dataset.n=it.n;
+    const tag=SILLY.has(it.scene)?'<span class="tag silly">silly, from 5th adoption</span>':NEW.has(it.scene)?'<span class="tag new">sweet, from the 1st adoption</span>':'';
+    el.innerHTML=`<img src="${it.img}?${Date.now()}" alt=""><div class="meta"><b>${it.n}. ${it.scene}</b>${tag}<div class="line">“${it.line}”</div>${it.changed?`<div class="chg">Changed: ${it.changed}</div>`:''}</div>
+      <div class="ok">${['keep','change','remove'].map(v=>`<label><input type="radio" name="v${it.n}" value="${v}"${d.verdict===v?' checked':''}>${v[0].toUpperCase()+v.slice(1)}</label>`).join('')}</div>
+      <textarea placeholder="Your notes on this one (optional)">${(d.note||'').replace(/</g,'&lt;')}</textarea>`;
+    el.classList.toggle('done',!!d.verdict);
+    el.addEventListener('input',()=>{ el.classList.toggle('done',!!el.querySelector('input:checked')); localStorage.setItem(KEY,JSON.stringify(collect())); mark(); }); /* kept in this browser on every keystroke */
+    g.appendChild(el); }
+});
+document.getElementById('save').onclick=async()=>{ const o=collect(); localStorage.setItem(KEY,JSON.stringify(o)); st.textContent='Saving…';
+  try{ await fetch('http://127.0.0.1:8767/pairreview2',{method:'POST',mode:'no-cors',body:JSON.stringify({saved:new Date().toISOString(),cards:o})}); st.textContent='Saved '+new Date().toLocaleTimeString()+'. Tell Claude when done'; }
+  catch(e){ st.textContent='Saved in this browser only. Use Download'; } };
+document.getElementById('dl').onclick=()=>{ const o=collect(); const lines=Object.values(o).sort((a,b)=>a.n-b.n).map(c=>`${c.n}. ${c.scene}: ${c.verdict||'-'}${c.note?' | '+c.note:''}`).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([lines],{type:'text/plain'})); a.download='family-photos-pairs-feedback-round2.txt'; a.click(); };
+</script></body></html>

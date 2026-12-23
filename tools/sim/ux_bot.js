@@ -17,7 +17,7 @@ const vis=el=>!!el&&!el.hidden&&!el.disabled&&el.getClientRects().length>0&&getC
 const TOP=70, BOT=110;
 function scr(v){ if(!v)return null; const s=toScreen(v); return s.ok&&s.x>8&&s.x<innerWidth-8&&s.y>TOP&&s.y<innerHeight-BOT?s:null; }
 const headW=c=>c.head.localToWorld(new V3(0,0.15,0.05)), midW=c=>c.core.localToWorld(new V3(0,0.2,0)), tailW=c=>c.core.localToWorld(new V3(0,0.22,-0.38));
-const ok=c=>c&&!c.carried&&!c.outside&&!c.leaving&&c.away<=0;
+const ok=c=>c&&!c.carried&&(!c.outside||c.state==='reunion')&&!c.leaving&&c.away<=0;
 function vP(c){ return 2.5*Math.max(60,Math.min(400,catScreenH(c)))*tempoOf(c); }
 function* wait(s){ yield Fr(s); }
 function* tapXY(x,y,why){ note(`${why} tap@${Math.round(x)},${Math.round(y)}`); const el=document.elementFromPoint(x,y);
@@ -38,7 +38,7 @@ function* pinch(){ const cx=innerWidth/2, cy=innerHeight/2, a=++pid, b=++pid, d0
 function* stroke(c,secs,why,brush){ note(`${why} ${brush?'scrub':'pet'} ${c.name} x${CFG.speed}${CFG.oneDir&&!brush?' oneway':''}`);
   const end=W.time+secs; let dir=1, id=0, x=0, y=0;
   while(W.time<end&&ok(c)&&!W.paused){
-    const a=scr(headW(c)), b=scr(tailW(c)); if(!a||!b){ if(id){ pe('pointerup',x,y,id); id=0; } yield* panTo(c.g.position,why); continue; }
+    let a=scr(headW(c)), b=scr(tailW(c)); if(a&&b&&Math.hypot(a.x-b.x,a.y-b.y)<45){ const m=scr(midW(c))||a, r=Math.min(60,Math.max(30,catScreenH(c)*0.3)); a={x:m.x-r*0.6,y:m.y-r}; b={x:m.x+r*0.6,y:m.y+r*0.4}; } /* facing the camera: rub across the body */ if(!a||!b){ if(id){ pe('pointerup',x,y,id); id=0; } yield* panTo(c.g.position,why); continue; }
     const p0=dir>0?a:b, p1=dir>0?b:a, L=Math.hypot(p1.x-p0.x,p1.y-p0.y); if(L<20){ if(id){ pe('pointerup',x,y,id); id=0; } yield* wait(0.3); continue; }
     const v=(brush?0.7:1)*CFG.speed*vP(c)*rnd(0.85,1.15), n=Math.max(2,Math.round(L/v/DT));
     if(!id){ id=++pid; x=p0.x; y=p0.y; pe('pointerdown',x,y,id); yield 1; }
@@ -57,6 +57,7 @@ function visCats(){ return active().filter(ok).filter(c=>scr(midW(c))); }
 
 // ---- what the game is asking for right now (a lesson / lock / tip), as an action ----
 function lessonAct(){
+  { const R0=W.runaway, g=$('#mGo'); if(vis(g))return clickSel('#mGo','runaway'); if(R0&&R0.looking&&R0.c.state==='hiding')return tapCat(R0.c,'runaway find'); const u=W.cats.find(c=>c.state==='reunion'); if(u)return stroke(u,rnd(2,4),'runaway calm'); }
   if(intro.c)return stroke(intro.c,rnd(2,5),'lesson pet');
   if(bt.c){ if(bt.c.blinkBackT>0)return tapCat(bt.c,'lesson blink'); return wait(0.4); }
   if(pl.a){ if(pl.stage==='carry')return carry(pl.a,nearW(pl.b,pl.a),'lesson pair'); return wait(0.5); }
@@ -78,12 +79,15 @@ function hintAct(){ const h=curHint; if(!h||hintEl.hidden)return null; const p=h
   return tapXY(p.x,p.y,why); }
 function* modalAct(){ const mb=$('#mbox'); const g=shopForce(), all=[...mb.querySelectorAll('button:not([disabled]),summary')].filter(b=>!/New|Reset|Start over|Delete/i.test(b.textContent||'')&&!['hLog','hLogShare','hTog'].includes(b.id));
   if(g){ const b=mb.querySelector(`[data-buy="${g}"]`); if(b&&!b.disabled&&R()<CFG.follow){ note('modal shop buy '+g); b.click(); yield Fr(rnd(0.5,1.5)); return; } }
+  { const b=mb.querySelector('.guide [data-buy]:not([disabled])'); if(b&&R()<CFG.follow){ note('modal shop follow hand '+b.dataset.buy); b.click(); yield Fr(rnd(0.5,1.5)); return; } } /* the pointing hand */
   const other=all.filter(b=>!b.classList.contains('x'));
   if(other.length&&R()<CFG.explore){ const b=pick(other); note('modal explore '+(b.id||b.dataset.buy||(b.textContent||'').trim().slice(0,20))); b.click(); yield Fr(rnd(0.8,3)); return; }
   const x=mb.querySelector('.x'); yield Fr(rnd(1,3)*(CFG.distract>0.4?1.5:1)); if(!$('#modal').hidden){ if(x){ note('modal close'); x.click(); } else if(other.length){ note('modal first '+(other[0].id||(other[0].textContent||'').trim().slice(0,20))); other[0].click(); } } yield Fr(0.3); }
 /* a bowl running low while a cat is hungry, or a dirty litter box: attentive players see to it */
 function careItem(){ return items.find(i=>i.kind==='bowl'&&i.portions<i.cap*0.5&&W.cats.some(c=>c.s.full<50))||items.find(i=>i.kind==='litter'&&i.dirt>=2)||null; }
-function* freeAct(){ const tool=W.tool, cs=visCats(), wts=[['pet',tool==='hand'&&cs.length?5:0],['scrub',tool==='brush'&&cs.length?3:0],['wave',tool==='wand'?2:0],['tapcat',cs.length?1:0],['pan',CFG.cam*1.5],['pinch',CFG.cam*0.6],['ui',CFG.explore*6],['tool',CFG.explore*3],['ground',0.6],['idle',CFG.distract*6],['care',careItem()?(CFG.care??2):0]];
+function* freeAct(){ if(CFG.passive){ /* clueless: never acts on its own; 'petter' at most strokes a cat with the pet tool */
+    const vs=visCats(); if(CFG.passive==='petter'&&W.tool==='hand'&&vs.length&&R()<0.35){ yield* stroke(pick(vs),rnd(2,6),'free'); return; } yield Fr(rnd(1,3)); return; }
+  const tool=W.tool, cs=visCats(), wts=[['pet',tool==='hand'&&cs.length?5:0],['scrub',tool==='brush'&&cs.length?3:0],['wave',tool==='wand'?2:0],['tapcat',cs.length?1:0],['pan',CFG.cam*1.5],['pinch',CFG.cam*0.6],['ui',CFG.explore*6],['tool',CFG.explore*3],['ground',0.6],['idle',CFG.distract*6],['care',careItem()?(CFG.care??2):0]];
   let s=wts.reduce((a,w)=>a+w[1],0)*R(); let k='idle'; for(const w of wts){ s-=w[1]; if(s<=0){ k=w[0]; break; } }
   if(k==='pet'){ yield* stroke(pick(cs),rnd(2,7)*(CFG.distract>0.4?0.6:1),'free'); return; }
   if(k==='scrub'){ yield* stroke(pick(cs),rnd(2,5),'free',true); return; }
@@ -109,7 +113,7 @@ function* decide(){
   if(W.paused){ const b=[...document.querySelectorAll('button')].find(b=>vis(b)&&b.closest('[id]')&&!b.closest('#hud,#dock,.tools,#top')&&/big|ok/i.test(b.className+b.id)); note('paused '+(b?'click '+(b.id||b.textContent.trim().slice(0,15)):'stuck')); if(b)b.click(); yield Fr(1); return; }
   const sk=[$('#introSkip'),$('#lessonSkip')].find(vis); if(sk&&R()<CFG.skip){ note('skip'); sk.click(); yield Fr(0.5); return; }
   if(R()<CFG.follow){ const a=lessonAct(); if(a){ yield* a; yield Fr(rnd(0.1,0.6)*CFG.react); return; } }
-  if(R()<CFG.follow*0.8){ const a=hintAct(); if(a){ yield* a; yield Fr(rnd(0.2,0.8)*CFG.react); return; } }
+  if(R()<(CFG.passive?1:CFG.follow*0.8)){ const a=hintAct(); if(a){ yield* a; yield Fr(rnd(0.2,0.8)*CFG.react); return; } }
   yield* freeAct(); yield Fr(rnd(0.2,1.2)*(0.5+CFG.distract*2)); }
 
 // ---- overlap monitor: everything that asks for the player's attention; logs anything that starts while another is up ----
@@ -128,7 +132,9 @@ const GACC={n:0,boop:0,tut:0,ui:0,stray:0,calm:0,quiet:0};
 function gateTick(){ GACC.n++; try{ if(boopAsk())GACC.boop++; if(tutAny())GACC.tut++; if(uiUp())GACC.ui++; if(strayHold())GACC.stray++; if(calmHold())GACC.calm++; if(tutQuiet())GACC.quiet++; if(calmHold()){ if(cardUp())GACC.c_card=(GACC.c_card||0)+1; if(playerBusy())GACC.c_busy=(GACC.c_busy||0)+1; if(petRecent())GACC.c_pet=(GACC.c_pet||0)+1; if(W.time-(W.lastEv??-999)<evGap())GACC.c_ev=(GACC.c_ev||0)+1; if(fairForce())GACC.c_fair=(GACC.c_fair||0)+1; } }catch(e){} if(GACC.n%3600===0)rec('gates',JSON.stringify(GACC)); }
 // economy trace: when could the meadow first be bought, when was it full, when did the lesson show, money every 30 s
 const ECON={afford:null,full:null,both:null,hint:null,lastT:-99,startMoney:null};
-function econTick(){ if(!W.started)return; if(ECON.startMoney==null)ECON.startMoney=W.money; const t=+W.time.toFixed(1); const ex=SHOP.find(x=>x.id==='expand');
+const ESEEN={};
+function econTick(){ if(!W.started)return; for(const k of ['shows','buys','brush'])if((W.stat[k]||0)!==(ESEEN[k]||0)){ if(k!=='brush'||!(W.stat.brush%5))rec('act',`${k} ${W.stat[k]} $${W.money} lvl ${W.level}`); ESEEN[k]=W.stat[k]; }
+  if(ECON.startMoney==null)ECON.startMoney=W.money; const t=+W.time.toFixed(1); const ex=SHOP.find(x=>x.id==='expand');
   if(W.level===1){ const can=shopCan(ex), full=W.cats.length>=LV().cap; if(can&&ECON.afford==null){ ECON.afford=t; rec('econ','afford'); } if(full&&ECON.full==null){ ECON.full=t; rec('econ','full'); } if(can&&full&&ECON.both==null){ ECON.both=t; rec('econ','both'); } if(curHint&&(curHint.id==='space'||curHint.id==='grow')&&ECON.hint==null){ ECON.hint=t; rec('econ','hint '+curHint.id); } }
   if(W.level===1&&ECON.both!=null&&ECON.hint==null&&W.cats.length>=LV().cap){ /* meadow full, coins there, no lesson yet: what holds it? (frames) */ const Y=ECON.why=ECON.why||{}; const b=k=>{ Y[k]=(Y[k]||0)+1; }; b('n');
     if(tutQuiet())b('tutQuiet'); if(lessonOn())b('lessonOn'); if(firstAdopt())b('firstAdopt'); if(tips.cur)b('tip'); if(curHint)b('otherHint:'+curHint.id); if(!uiGapOk())b('uiUp'); if(meetQ.length)b('meetQ'); if(cardQ.length)b('cardQ'); if(petRecent())b('petting'); if(!teachOk())b('teachGap'); if(evBusy())b('event'); if(W.stat.aday)b('aday'); if(W.runaway)b('runaway'); if(boopAsk())b('boop'); if(active().some(c=>c.gaze>0||c.blinkBackT>0))b('gaze'); if(hintRetry.space&&W.time<hintRetry.space)b('retry'); if(hintDone.has('space'))b('spaceDone'); }
@@ -160,7 +166,7 @@ function run(){ rec('cfg',JSON.stringify(CFG)); rec('storage',localStorage.lengt
   chunk(); }
 function finish(){ const out={id:RID,cfg:CFG,simT:W.time,clips:CLIPS,clipFrames,clipAll,log:REC.L,stat:Object.assign({},W.stat),econ:ECON,money:W.money,cats:W.cats.length,homes:W.homes.length,stars:W.stars};
   window.__out=JSON.stringify(out);
-  fetch('http://localhost:8767/'+RID,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(out)}).then(()=>{ window.__uxDone=true; parent.postMessage({uxDone:RID},'*'); }).catch(e=>{ window.__uxDone='post-failed'; parent.postMessage({uxDone:RID,err:String(e)},'*'); }); }
+  fetch('http://localhost:8767/'+RID,{method:'POST',mode:'no-cors',body:JSON.stringify(out)}).then(()=>{ window.__uxDone=true; parent.postMessage({uxDone:RID},'*'); }).catch(e=>{ window.__uxDone='post-failed'; parent.postMessage({uxDone:RID,err:String(e)},'*'); }); }
 window.__ux={run,CFG}; window.__G={get W(){return W;},get P(){return P;},items,collide,catCircles,solid,simFrame,clipSph};
 window.addEventListener('load',()=>window.__rST(run,300));
 })();

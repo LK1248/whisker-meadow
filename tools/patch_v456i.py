@@ -1,0 +1,22 @@
+import io
+P='whisker-meadow.html'; s=io.open(P,encoding='utf-8').read()
+def rep(o,n,c=1):
+    global s
+    assert s.count(o)==c,(s.count(o),o[:90]); s=s.replace(o,n)
+rep("function peopleSolid(){\n  { const O=navObst();","let solO=null;\nfunction peopleSolid(){\n  if(helpers.length){ const O=solO||navObst();")
+rep("jamBusy=false; for(let iter=0;iter<16","solO=helpers.length?navObst():null; jamBusy=false; for(let iter=0;iter<16")
+rep("  jamIt=0; for(const c of cs)bounds(c);","  solO=null; jamIt=0; for(const c of cs)bounds(c);")
+rep("if(top<1e-3)continue; busy=true;","if(top<1e-3)continue; if(top>0.015)busy=true;")
+rep("if(bk<1e-3)return false; jamBusy=true;","if(bk<1e-3)return false; if(bk>0.015)jamBusy=true;")
+rep("if(Math.hypot(p.x-x0,p.z-z0)>1e-3)jamBusy=true;","if(Math.hypot(p.x-x0,p.z-z0)>0.015)jamBusy=true;")
+rep("if(k>1e-3)busy=true; hp0.x","if(k>0.015)busy=true; hp0.x")
+rep("top=Math.max(top,0.04); }","top=Math.max(top,0.03); }")
+rep("bk=Math.max(bk,0.04); }","bk=Math.max(bk,0.03); }")
+io.open(P,'w',encoding='utf-8',newline='').write(s); print('ok')
+P='tools/sim/collide_bot.js'; s=io.open(P,encoding='utf-8').read()
+rep("COL.scan=()=>{ COL.kn++;","COL.scan=()=>{ COL.kn++; COL.itH=COL.itH||{}; COL.itH[solIt]=(COL.itH[solIt]||0)+1;")
+rep("R.mx=COL.mx;","R.mx=COL.mx; R.itH=COL.itH;")
+io.open(P,'w',encoding='utf-8',newline='').write(s)
+P='whisker-meadow.html'; s=io.open(P,encoding='utf-8').read()
+rep("let solO=null;","let solO=null, solIt=0;"); rep("jamIt=iter; peopleSolid();","jamIt=solIt=iter; peopleSolid();")
+io.open(P,'w',encoding='utf-8',newline='').write(s)

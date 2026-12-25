@@ -18,4 +18,4 @@ class H(http.server.BaseHTTPRequestHandler):
         self.send_response(200); self._cors(); self.end_headers(); self.wfile.write(b'ok')
     def log_message(self, *a): pass
 
-http.server.HTTPServer(('127.0.0.1', 8767), H).serve_forever()
+http.server.ThreadingHTTPServer(('127.0.0.1', 8767), H).serve_forever()

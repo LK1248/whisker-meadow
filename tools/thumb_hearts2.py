@@ -53,10 +53,11 @@ EAR = 'M102 200 C96 146 106 90 130 56 C138 45 151 44 160 52 C188 78 212 104 228 
 EARIN = 'M126 172 C125 132 133 100 146 80 C168 100 186 120 202 138Z'
 
 
-def head(uid, c, x, y, sc, rot=0, eye=1.0, stripes=True):
+def head(uid, c, x, y, sc, rot=0, eye=1.0, stripes=True, look=(0, 0), nhl=3, ear=1.0, sy=1.0):
+    esc = ear
     L, lw = c['line'], c['lw']
     sk = f' stroke="{L}" stroke-width="{lw}" stroke-linejoin="round"' if lw else ''
-    o = f'<g transform="translate({x},{y}) rotate({rot}) scale({sc}) translate(-256,-256)">'
+    o = f'<g transform="translate({x},{y}) rotate({rot}) scale({sc},{sc * sy}) translate(-256,-256)">'
     o += (f'<defs><radialGradient id="f{uid}" cx="46%" cy="34%" r="68%"><stop offset="0" stop-color="{c["fur1"]}"/><stop offset="1" stop-color="{c["fur2"]}"/></radialGradient>'
           f'<linearGradient id="ei{uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c["earIn1"]}"/><stop offset="1" stop-color="{c["earIn2"]}"/></linearGradient>'
           f'<radialGradient id="e{uid}" cx="50%" cy="70%" r="70%"><stop offset="0" stop-color="{c["iris1"]}"/><stop offset="1" stop-color="{c["iris2"]}"/></radialGradient>'
@@ -66,6 +67,7 @@ def head(uid, c, x, y, sc, rot=0, eye=1.0, stripes=True):
     o += f'<path d="{HEAD}" fill="#000" opacity=".22" filter="url(#b12)" transform="translate(0 14)"/>'
     ear = f'<path d="{EAR}" fill="{F}"{sk}/><path d="{EARIN}" fill="url(#ei{uid})"/>'
     ear += f'<path d="M150 112 q8 -14 20 -18 M160 126 q10 -10 22 -12" stroke="{c["fur1"]}" stroke-width="5" stroke-linecap="round" fill="none" opacity=".9"/>'
+    ear = f'<g transform="translate(170,150) scale({esc}) translate(-170,-150)">{ear}</g>'
     o += ear + MIR.format(ear)
     o += f'<path d="{HEAD}" fill="{F}"{sk}/>'
     o += f'<g clip-path="url(#hc{uid})">'
@@ -88,10 +90,13 @@ def head(uid, c, x, y, sc, rot=0, eye=1.0, stripes=True):
         o += f'<clipPath id="ec{uid}{ex}"><ellipse cx="{ex}" cy="{ey}" rx="54" ry="60"/></clipPath>'
         o += f'<ellipse cx="{ex}" cy="{ey}" rx="54" ry="60" fill="url(#e{uid})"/>'
         o += f'<g clip-path="url(#ec{uid}{ex})"><ellipse cx="{ex}" cy="{ey - 58}" rx="80" ry="40" fill="#000" opacity=".3" filter="url(#b6)"/>'
-        o += f'<ellipse cx="{ex}" cy="{ey + 8}" rx="31" ry="45" fill="{c["pupil"]}"/>'
+        lx, ly = look
+        o += f'<ellipse cx="{ex + lx}" cy="{ey + 8 + ly}" rx="31" ry="45" fill="{c["pupil"]}"/>'
         o += f'<ellipse cx="{ex}" cy="{ey + 46}" rx="34" ry="12" fill="{c["iris1"]}" opacity=".7" filter="url(#b4)"/></g>'
         o += f'<ellipse cx="{ex}" cy="{ey}" rx="54" ry="60" fill="none" stroke="{c["ring"]}" stroke-width="{max(lw, 4.5)}"/>'
-        o += f'<circle cx="{ex + 20}" cy="{ey - 22}" r="17" fill="{c["hi"]}"/><circle cx="{ex - 18}" cy="{ey + 24}" r="8" fill="{c["hi"]}"/><circle cx="{ex + 28}" cy="{ey + 8}" r="4" fill="{c["hi"]}" opacity=".85"/></g>'
+        hx, hy = ex + lx * .5, ey + ly * .5
+        hl = [f'<circle cx="{hx + 20}" cy="{hy - 22}" r="{17 if nhl > 1 else 21}" fill="{c["hi"]}"/>', f'<circle cx="{hx - 18}" cy="{hy + 24}" r="8" fill="{c["hi"]}"/>', f'<circle cx="{hx + 28}" cy="{hy + 8}" r="4" fill="{c["hi"]}" opacity=".85"/>']
+        o += ''.join(hl[:nhl]) + '</g>'
     fe = c['feat']
     o += f'<path d="M240 300 Q256 293 272 300 Q270 313 256 319 Q242 313 240 300Z" fill="{c["nose"]}"/><ellipse cx="250" cy="301" rx="6" ry="3" fill="#fff" opacity=".7"/>'
     o += f'<path d="M256 319 L256 329 M256 329 Q246 342 235 333 M256 329 Q266 342 277 333" stroke="{fe}" stroke-width="4.5" fill="none" stroke-linecap="round"/>'

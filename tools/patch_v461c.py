@@ -1,0 +1,11 @@
+# v461c: cats going home walk through the middle of the gate, one after the other (a big cat got caught on the hinge)
+p='whisker-meadow.html'; s=open(p,encoding='utf-8',newline='').read()
+def rep(a,b,n=1):
+    global s; assert s.count(a)==n,(s.count(a),a[:70]); s=s.replace(a,b)
+rep("walkTo(fr,famGx(f)+0.55,-LV().half+0.85,'bye',1.2);","walkTo(fr,famGx(f)+0.95,-LV().half+0.95,'bye',1.2);")
+rep("if(f.catsGo&&k.state!=='path'){","if(f.catsGo&&k.state!=='path'&&!(k.goAt>f.byeT)){")
+rep("new V3(G+rand(-.2,.2),0,-h-0.9),new V3(D,0,-h-2.9)","new V3(G+0.05,0,-h+0.3),new V3(G+0.05,0,-h-0.9),new V3(D,0,-h-2.9)")
+rep("gx=G+(two?(i?0.24:-0.24):rand(-.15,.15)); walkPath(","gx=G+0.05; if(i){ k.goAt=f.byeT+1.5; return; } /* the friend follows a moment later */ walkPath(")
+rep("const two=f.cats.length>1, G=famGx(f), D=doorX(G); f.cats.forEach","const G=famGx(f), D=doorX(G); f.cats.forEach")
+rep("/* through the opening side by side (clear of the posts), after the family has moved off */","/* through the middle of the opening, one after the other, after the family has moved off */")
+open(p,'w',encoding='utf-8',newline='').write(s)

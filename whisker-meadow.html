@@ -1351,6 +1351,17 @@ function setState(c,st,dur=0){
 }
 function goTo(c,x,z,after,data){ let tx=clampX(x,0.4), tz=clampZ(z,0.4); for(const [px,pz,r] of ponds()){ const d=Math.hypot(tx-px,tz-pz); if(d<r+0.5){ const n=d||1; tx=px+(tx-px)/n*(r+0.6); tz=pz+(tz-pz)/n*(r+0.6); } } if(after!=='perch'&&after!=='scratch')for(let k=0;k<2;k++)for(const it of items){ if(it.kind!=='tree'&&it.kind!=='gym')continue; for(const q of partsOf(it)){ const dx=tx-q[0], dz=tz-q[1], d=Math.hypot(dx,dz)||0.01, m=q[2]+0.6*c.g.scale.x; if(d<m){ tx=clampX(q[0]+dx/d*m,0.4); tz=clampZ(q[1]+dz/d*m,0.4); } } } /* not under a platform */
   c.target.set(tx,0,tz); setState(c,'walk',12); c.after=after; c.afterData=data; }
+/* the water fountain beside the top bowl */
+function fount(it){ if(it.kind!=='bowl'||!(it.tier>=3))return null; const r=it.mesh?it.mesh.rotation.y:0; return [it.pos.x+0.6*Math.cos(r),it.pos.z-0.6*Math.sin(r),0.31]; }
+const eatOff=c=>0.56*c.g.scale.x+0.27; /* chin over the rim, paws outside */
+const eatsAt=(c,it)=>c.useItem===it||c.afterData===it&&c.after==='eat'&&c.state==='walk';
+/* how far an eater's chest or rump is inside its bowl (its head may be over it) */
+function bowlDeep(it,C,s){ let k=0, q=C[0]; for(const [b,m] of [[C[0],0.26+0.28*s],[C[1],0.34+0.25*s]]){ const d=m-Math.hypot(b[0]-it.pos.x,b[1]-it.pos.z); if(d>k){ k=d; q=b; } } return [k,q]; }
+/* a free place at the bowl: not where another cat eats or is heading, not at the fountain, not against something */
+function bowlSpot(c,b){ const F=fount(b), off=eatOff(c), p=c.g.position, a0=Math.atan2(p.x-b.pos.x,p.z-b.pos.z), at=[], O=navObst().filter(q=>q[0]!==b.pos.x||q[1]!==b.pos.z);
+  for(const o of W.cats)if(o!==c&&!(o.away>0)&&!o.carried){ const q=o.state==='eat'&&o.useItem===b?o.g.position:o.state==='walk'&&o.after==='eat'&&o.afterData===b&&dist2(o.g.position,b.pos)<Math.min(1.7,dist2(p,b.pos))?o.target:null; if(q)at.push(Math.atan2(q.x-b.pos.x,q.z-b.pos.z)); }
+  const fa=F&&Math.atan2(F[0]-b.pos.x,F[1]-b.pos.z); for(let k=0;k<24;k++){ const a=a0+(k%2?1:-1)*Math.ceil(k/2)*0.262; if(F&&Math.abs(angDiff(fa,a))<1.15||at.some(q=>Math.abs(angDiff(q,a))<1.4))continue; const sx=Math.sin(a), cz=Math.cos(a), x=b.pos.x+sx*off, z=b.pos.z+cz*off, sc=c.g.scale.x; if(!inB(x+sx*0.55*sc,z+cz*0.55*sc,0.2)||inPond(x,z,0.45))continue;
+    if(O.some(q=>[-0.27,0.27].some(f=>Math.hypot(q[0]-x-sx*f*sc,q[1]-z-cz*f*sc)<q[2]+0.28*sc)))continue; return [x,z]; } return null; }
 function approach(c,it,off=0.6){ const p=c.g.position; const dx=p.x-it.pos.x, dz=p.z-it.pos.z, d=Math.hypot(dx,dz)||1; return [it.pos.x+dx/d*off,it.pos.z+dz/d*off]; }
 function nearest(list,c){ let b=null,bd=1e9; for(const it of list){ const d=dist2(it.pos,c.g.position); if(d<bd){bd=d;b=it;} } return b; }
 function angLerp(a,b,t){ const d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; return a+d*Math.min(1,t); }
@@ -1358,7 +1369,7 @@ const CAM_TH0=0.55, CAM_THR=0.8; function thClamp(t){ return CAM_TH0+clamp(angDi
 function angDiff(a,b){ return ((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; }
 // things in the meadow a moving cat cares about: [x, z, radius, 'big'|'low'|'cat', jump height]
 function obstAround(c){ const L=[], p=c.g.position;
-  for(const it of items){ if(it.posts){ if(dist2(it.pos,p)<4&&!(it.kind==='spa'&&(c.after==='spa1'||c.after==='spa2')))for(const [x,z] of it.posts)L.push([it.pos.x+x,it.pos.z+z,0.09,'big',0,it.kind]); continue; } if(c.useItem===it||c.afterData===it&&!(it.kind==='tree'||it.kind==='gym'))continue; let r=itemR(it); if(!r||(it.kind==='ball'&&it.tier===1))continue;
+  for(const it of items){ if(it.posts){ if(dist2(it.pos,p)<4&&!(it.kind==='spa'&&(c.after==='spa1'||c.after==='spa2')))for(const [x,z] of it.posts)L.push([it.pos.x+x,it.pos.z+z,0.09,'big',0,it.kind]); continue; } { const F=fount(it); if(F)L.push([F[0],F[1],F[2],'big',0,'bowl']); } if(it.kind==='bowl'&&eatsAt(c,it)){ L.push([it.pos.x,it.pos.z,0.24,'big',0,'bowl']); continue; } if(c.useItem===it||c.afterData===it&&!['tree','gym','bowl'].includes(it.kind))continue; let r=itemR(it); if(!r||(it.kind==='ball'&&it.tier===1))continue;
     if(it.kind==='tree'||it.kind==='gym'){ for(const q of partsOf(it))L.push([q[0],q[1],q[2],'big',0,it.kind]); continue; }
     L.push(it.kind==='tree'||it.kind==='gym'||(it.kind==='post'&&it.size>0)?[it.pos.x,it.pos.z,r,'big',0,it.kind]:[it.pos.x,it.pos.z,r,'low',({post:0.62,nip:0.45,bowl:0.32,litter:0.5,bed:0.42,ball:0.45})[it.kind]||0.4,it.kind]); }
   for(const [x,z,r] of ponds())L.push([x,z,r,'big',0]);
@@ -1425,7 +1436,7 @@ function decide(c){
   if((W.night||0)>0.3&&s.fun<95&&!weather.raining&&Math.random()<(c.age<1?0.45:0.28)){ const ff=flies.filter(f=>f.sp.visible&&f.home.y<1.6&&dist2(f.sp.position,p)<5).sort((a,b)=>dist2(a.sp.position,p)-dist2(b.sp.position,p))[0]; if(ff){ c.watch=ff; setState(c,'watch',rand(5,8)); return; } }
   if((W.night||0)>0.5&&c.age>0.2&&Math.random()<0.6&&!weather.raining){ const b=pick(items.filter(i=>i.kind==='bed'&&!i.occupant)); if(b){ goTo(c,b.pos.x,b.pos.z,'bed',b); return; } setState(c,'sleep',rand(16,30)); return; }
   if(weather.raining){ const sh=shelterPick(c), here=shelterOf(p); if(sh){ if(!here||(here!==sh&&shelterLoad(here,c)>=4&&Math.random()<0.5)){ goTo(c,sh.pos.x+rand(-.75,.75),sh.pos.z+rand(-.75,.75),'shelter',sh); c.run=true; return; } setState(c,'shelter',rand(4,8)); return; } }
-  if(s.full<58){ const b=nearest(items.filter(i=>i.kind==='bowl'&&i.portions>0),c); if(b){ const [x,z]=approach(c,b,0.74); goTo(c,x,z,'eat',b); return; }
+  if(s.full<58){ const b=nearest(items.filter(i=>i.kind==='bowl'&&i.portions>0&&(i.eatQ=bowlSpot(c,i))),c); if(b){ goTo(c,b.eatQ[0],b.eatQ[1],'eat',b); return; }
     if(s.full<35&&c.age>0.2){ setState(c,'idle',rand(5,8)); c.sit=true; c.beg=c.stT; showIcon(c,'hungry',2.5); c.meowT=Math.min(c.meowT,rand(0.5,1.5)); return; } /* ask the player for food */
     if(Math.random()<0.5)showIcon(c,'hungry',2.5); }
   if(c.litterNeed>rand(70,100)){ const L=nearest(items.filter(i=>i.kind==='litter'&&i.dirt<i.cap-0.5&&!i.occupant),c); if(L){ goTo(c,L.pos.x,L.pos.z,'litter',L); return; } c.litterNeed=45; showIcon(c,'smell',3); }
@@ -1458,7 +1469,7 @@ function decide(c){
 function arrive(c){
   const a=c.after, it=c.afterData; c.after=null; c.run=false;
   if(a==='lick'){ if(it&&lickStart(c,it.o,it.part))return; setState(c,'idle',rand(1.5,3)); return; }
-  if(a==='eat'&&it.portions>0){ setState(c,'eat',3.5); c.heading=Math.atan2(it.pos.x-c.g.position.x,it.pos.z-c.g.position.z); c.useItem=it; return; }
+  if(a==='eat'&&it.portions>0){ if(dist2(c.g.position,it.pos)>eatOff(c)+0.3){ setState(c,'idle',rand(0.6,1.4)); return; } /* not at the bowl yet */ setState(c,'eat',3.5); c.heading=Math.atan2(it.pos.x-c.g.position.x,it.pos.z-c.g.position.z); c.useItem=it; return; }
   if(a==='litter'&&it.dirt<it.cap&&!it.occupant){ setState(c,'litter',3.5); c.g.position.set(it.pos.x,0,it.pos.z); c.useItem=it; it.occupant=c; return; }
   if(a==='play'){ c.ball=it; c.heading=Math.atan2(it.pos.x-c.g.position.x,it.pos.z-c.g.position.z); setState(c,'stalk',rand(0.5,1)); return; }
   if(a==='perch'&&it&&it.spots&&perchFree(it)>=0&&items.includes(it)&&!perchReady(c,it)&&(c.perchTry=(c.perchTry||0)+1)<4){ const [x,z]=perchStand(c,it); if(c.perchGo){ goTo(c,x,z,'perch',it); return; } } /* not close enough: walks right up to it */
@@ -1651,7 +1662,7 @@ function updateCat(c,dt){
     case 'flop': c.petT-=dt; if(c.stT<=0&&c.petT<=0)setState(c,'idle',1); break;
     case 'sleep': c.petT-=dt; s.health=Math.min(100,s.health+dt*(c.useItem?0.25*(c.useItem.tier||1):0.1)); if(c.stT<=0){ setState(c,'idle',2.5); c.stretch=1.8; c.stretchKind=pick(['bow','arch']); } break;
     case 'shelter': c.petT-=dt; if(c.dryT>0&&c.age>0.25&&!(c.shake>0)&&Math.random()<dt/5){ selfLick(c,true); break; } if(c.stT<=0){ if(weather.raining)c.stT=rand(3,6); else setState(c,'idle',1); } break;
-    case 'walk': if(c.after==='play'&&c.afterData)c.target.copy(c.afterData.pos); if(c.after==='rub'&&c.afterData){ const hq=c.afterData.g.position, p=c.g.position, dx=p.x-hq.x, dz=p.z-hq.z, d=Math.hypot(dx,dz)||1; c.target.set(hq.x+dx/d*0.4,0,hq.z+dz/d*0.4); }
+    case 'walk': if(c.after==='eat'&&c.afterData&&(c.eatT=(c.eatT||0)-dt)<=0){ c.eatT=0.4; const b=c.afterData, d=dist2(c.g.position,b.pos); if(d<2.2&&d>eatOff(c)+0.2){ const q=bowlSpot(c,b); if(q)c.target.set(q[0],0,q[1]); else if(d<1.7){ setState(c,'idle',rand(0.8,1.6)); break; } } } if(c.after==='play'&&c.afterData)c.target.copy(c.afterData.pos); if(c.after==='rub'&&c.afterData){ const hq=c.afterData.g.position, p=c.g.position, dx=p.x-hq.x, dz=p.z-hq.z, d=Math.hypot(dx,dz)||1; c.target.set(hq.x+dx/d*0.4,0,hq.z+dz/d*0.4); }
       if((c.after==='litter'||c.after==='bed')&&c.afterData&&c.afterData.occupant&&c.afterData.occupant!==c&&dist2(c.g.position,c.afterData.pos)<2.6){ c.after=null; c.afterData=null; setState(c,'idle',rand(1.5,3)); if(c.litterNeed>60)c.litterNeed=60; break; } /* taken: wait a little way off */
       if(moveToward(c,dt,c.run?2.4:(adult?0.9:1.15),c.after==='play'?(c.afterData.tier>1?0.95:0.55):c.after==='rub'?0.25:0.15)||c.stT<=0)arrive(c); break;
     case 'stalk': if(c.ball)c.heading=angLerp(c.heading,Math.atan2(c.ball.pos.x-c.g.position.x,c.ball.pos.z-c.g.position.z),dt*6); c.crouch=0.1; if(c.stT<=0){ hop(c,0.12,0.3); bat(c,c.ball); } break;
@@ -1682,7 +1693,7 @@ function updateCat(c,dt){
         if(W.tier.laser>=2&&W.stat.laserP%8===0){ s.aff=Math.min(100,s.aff+1.5); s.full=Math.min(100,s.full+5); spawnFx('h',c.g.position.clone().setY(.8),2); floatWorld(c.g.position.clone().setY(1),'Treat!'); } }
       if(c.vault&&c.hopT>0&&c.vaultV){ vaultMove(c,laser.pos,dt); break; }
       if(c.hopT<=0||c.leap)moveToward(c,dt,4.6,0.3); break; }
-    case 'eat': if(c.stT<=0){ const b=c.useItem; if(b&&b.portions>0){ const prem=b.prem>0; b.portions--; if(prem)b.prem--; updateBowl(b); s.full=Math.min(100,s.full+45); s.aff=Math.min(100,s.aff+1.5*kt(c)); spawnFx('h',c.g.position.clone().setY(.9),1);
+    case 'eat': if(c.useItem){ const b=c.useItem.pos, q=c.g.position; c.heading=angLerp(c.heading,Math.atan2(b.x-q.x,b.z-q.z),Math.min(1,dt*5)); if(dist2(q,b)>eatOff(c)+0.4){ setState(c,'idle',rand(0.3,0.8)); break; } } /* pushed away: comes back */ if(c.stT<=0){ const b=c.useItem; if(b&&b.portions>0){ const prem=b.prem>0; b.portions--; if(prem)b.prem--; updateBowl(b); s.full=Math.min(100,s.full+45); s.aff=Math.min(100,s.aff+1.5*kt(c)); spawnFx('h',c.g.position.clone().setY(.9),1);
         if(prem){ s.health=Math.min(100,s.health+3); s.aff=Math.min(100,s.aff+2); c.nourT=150; spawnFx('spark',c.g.position.clone().setY(.8),3,.3); } } setState(c,'idle',rand(2,4)); } break;
     case 'litter': if(c.stT<=0){ const l=c.useItem; if(l){ l.dirt=Math.min(l.cap,l.dirt+1); updateLitter(l); } c.litterNeed=0; setState(c,'idle',rand(1,3)); } break;
     case 'leapIn': if(c.hopT>0&&c.vaultV)vaultMove(c,c.g.position,dt); else startSplash(c); break;
@@ -1801,13 +1812,13 @@ function clearAt(c,x,z,h=c.heading){ const sc=c.g.scale.x, sh=Math.sin(h), ch=Ma
 function deepAt(c,x,z){ let m=0; const p=c.g.position, B=catCircles(c).concat([[p.x,p.z,0.3*c.g.scale.x]]).map(q=>[q[0]-p.x+x,q[1]-p.z+z,q[2]]), put=(X,Z,r)=>{ for(const b of B)m=Math.max(m,r+b[2]-Math.hypot(X-b[0],Z-b[1])); };
   for(const o of W.cats)if(o!==c&&!(o.away>0)&&!o.carried&&o.g.visible&&!(o.state==='perch'&&o.g.position.y>0.5)&&Math.hypot(o.g.position.x-x,o.g.position.z-z)<2.4)for(const q of catCircles(o))put(q[0],q[1],q[2]-(c.state==='boop'&&c.boopP===o?0.07:0));
   for(const o of W.cats)if(o!==c&&o.landTo&&!(o.away>0)&&!(c.state==='boop'&&c.boopP===o))put(o.landTo.x,o.landTo.z,0.45*o.g.scale.x); /* someone is about to land there */
-  for(const it of items){ if(Math.hypot(it.pos.x-x,it.pos.z-z)>3.5||it.kind==='ball'&&it.tier===1||it.kind==='nip'||c.useItem===it||c.afterData===it&&['walk','nip','scratch','play'].includes(c.state))continue; if(PARTS[it.kind])for(const q of partsOf(it))put(q[0],q[1],q[2]); else if(it.posts)for(const [a,b] of it.posts)put(it.pos.x+a,it.pos.z+b,0.12); else if(itemR(it))put(it.pos.x,it.pos.z,itemR(it)); }
+  for(const it of items){ if(Math.hypot(it.pos.x-x,it.pos.z-z)>3.5||it.kind==='ball'&&it.tier===1||it.kind==='nip')continue; if(it.kind==='bowl'){ const F=fount(it); if(F)put(F[0],F[1],F[2]); if(eatsAt(c,it)){ m=Math.max(m,bowlDeep(it,B,c.g.scale.x)[0]); continue; } } if(c.useItem===it||c.afterData===it&&['walk','nip','scratch','play'].includes(c.state))continue; if(PARTS[it.kind])for(const q of partsOf(it))put(q[0],q[1],q[2]); else if(it.posts)for(const [a,b] of it.posts)put(it.pos.x+a,it.pos.z+b,0.12); else if(itemR(it))put(it.pos.x,it.pos.z,itemR(it)); }
   if(z<-LV().half+2.2&&!(c.hopT>0))for(const q of leafNow())put(q[0],q[1],q[2]);
   if(!passing(c)&&!(c.hopT>0)){ const F=bnd(); for(const b of B)m=Math.max(m,F.x0-b[0]+b[2]*0.8,b[0]+b[2]*0.8-F.x1,F.z0-b[1]+b[2]*0.8,b[1]+b[2]*0.8-F.z1); }
   for(const o of W.decoObst||[])put(o[0],o[1],o[2]); for(const q of people())if(q.rubBy!==c)put(q.g.position.x,q.g.position.z,0.22); return m; }
 /* nearest free spot it can slide to without going deeper into anything on the way */
 function slipSpot(c){ const p=c.g.position, d0=deepAt(c,p.x,p.z); if(d0<0.05)return null; for(let r=0.15;r<2.2;r+=0.15)for(let i=0,n=Math.round(8+r*8);i<n;i++){ const a=i/n*6.283+r*3, X=p.x+Math.cos(a)*r, Z=p.z+Math.sin(a)*r; if(!clearAt(c,X,Z))continue; let ok=true; for(let q=0.12;q<r&&ok;q+=0.12)ok=deepAt(c,p.x+(X-p.x)*q/r,p.z+(Z-p.z)*q/r)<=(q<r*0.5?d0+0.03:Math.max(0.05,d0*2*(1-q/r)+0.02)); if(ok)return {x:X,z:Z}; } return null; }
-function clearSpot(c,x,z,h=c.heading,way=true){ const T=tallObst(), p0=c.g.position, low0=lowCeil(p0), sc=c.g.scale.x, ok=(X,Z)=>{ if(!clearAt(c,X,Z,h)||!low0&&lowCeil({x:X,z:Z}))return false; if(!way)return true; const dx=X-p0.x, dz=Z-p0.z, L2=dx*dx+dz*dz||1e-6; return T.every(([ox,oz,r])=>{ const t=clamp(((ox-p0.x)*dx+(oz-p0.z)*dz)/L2,0,1); return t<=0||Math.hypot(p0.x+dx*t-ox,p0.z+dz*t-oz)>r+0.36*sc; }); }; if(ok(x,z))return {x,z}; for(let r=0.2;r<4;r+=0.2)for(let i=0,n=Math.round(6+r*7);i<n;i++){ const a=i/n*6.283+r*3, X=x+Math.cos(a)*r, Z=z+Math.sin(a)*r; if(ok(X,Z))return {x:X,z:Z}; } return {x,z}; }
+function clearSpot(c,x,z,h=c.heading,way=true){ const T=tallObst().concat(leafNow()), p0=c.g.position, low0=lowCeil(p0), sc=c.g.scale.x, ok=(X,Z)=>{ if(!clearAt(c,X,Z,h)||!low0&&lowCeil({x:X,z:Z}))return false; if(!way)return true; const dx=X-p0.x, dz=Z-p0.z, L2=dx*dx+dz*dz||1e-6; return T.every(([ox,oz,r])=>{ const t=clamp(((ox-p0.x)*dx+(oz-p0.z)*dz)/L2,0,1); return t<=0||Math.hypot(p0.x+dx*t-ox,p0.z+dz*t-oz)>r+0.36*sc; }); }; if(ok(x,z))return {x,z}; for(let r=0.2;r<4;r+=0.2)for(let i=0,n=Math.round(6+r*7);i<n;i++){ const a=i/n*6.283+r*3, X=x+Math.cos(a)*r, Z=z+Math.sin(a)*r; if(ok(X,Z))return {x:X,z:Z}; } return {x,z}; }
 // the gate swings open while a cat goes through it (or waits right at it), then closes
 function gateWant(X){ const h=LV().half;
   for(const c of W.cats){ if(c.away>0||c.carried||c.gateWait||(W.runaway&&W.runaway.c===c&&c.pathEnd!=='home'))continue; /* shut for the escape, open for the walk home */ const p=c.g.position, dx=p.x-X, dz=p.z+h, d=Math.hypot(dx,dz); if(d>1.5)continue; if(c.outside||(c.state==='path'&&['out','home','hide'].includes(c.pathEnd))||dz<0.15)return 1; } return 0; }
@@ -1844,7 +1855,7 @@ function collide(){
     /* where the head is, from the last drawn pose (both matrices from the same frame), in the cat's own frame */
     const e=c.g.matrixWorld.elements, he=c.head&&c.head.matrixWorld.elements, gx=e[12], gz=e[14];
     if(he&&Number.isFinite(he[12]+he[14])&&Math.hypot(gx-p.x,gz-p.z)<0.3&&(gx||gz)){ const dx=he[12]-gx, dz=he[14]-gz, yn=Math.hypot(e[8],e[10])||1, sh=e[8]/yn, ch=e[10]/yn; /* the way it faced when drawn, not since */ { const f=clamp(dx*sh+dz*ch,-0.2,0.8*c.g.scale.x); c.hF=c.speed>1.5?Math.max(f,(c.hF??f)-(c.lastDt||0.016)*0.5):f; } /* a galloping head swings: keep its longest reach for a moment */ c.hOff=[c.hF,clamp(dx*ch-dz*sh,-0.5,0.5)]; } else c.hOff=null; }
-  const cs=active().filter(solid), fixed=c=>['litter','perch'].includes(c.state)||(c.state==='sleep'&&c.useItem), cp=cs.concat(active().filter(c=>!solid(c)&&!c.carried&&c.g.visible&&fixed(c))), PPL=people(), heavy=c=>c.landTo?0.05:c.gateWait||['greet','bye'].includes(c.state)?0.12:c.state==='path'?0.4:1;
+  const cs=active().filter(solid), fixed=c=>['litter','perch'].includes(c.state)||(c.state==='sleep'&&c.useItem), cp=cs.concat(active().filter(c=>!solid(c)&&!c.carried&&c.g.visible&&fixed(c))), PPL=people(), heavy=c=>c.landTo?0.05:c.gateWait||['greet','bye'].includes(c.state)?0.12:c.state==='eat'?0.3:c.state==='path'?0.4:1;
   const pinned=c=>!c.carried&&!c.landTo&&((P.mode==='stroke'||P.mode==='catPending')&&(S.cat===c||P.cat===c)||tips.cur&&['flea','butt'].includes(tips.cur.kind)&&tips.cur.c===c);
   for(const c of W.cats)if(c.carried&&c.g.visible)for(const it of items){ if(it.kind==='tree'||it.kind==='gym')for(const q of partsOf(it))spinePush(c,q[0],q[1],Math.max(q[2],q[3]?0.46:0),0.4); else if(it.posts)for(const [x,z] of it.posts)spinePush(c,it.pos.x+x,it.pos.z+z,0.1,0.4); }
   for(const c of cs){ if(pinned(c)){ if(!c.pinP)c.pinP=c.g.position.clone(); c.speed=0; } else c.pinP=null; }
@@ -1865,6 +1876,7 @@ function collide(){
           const toScr=c.afterData===it&&c.state==='walk'&&c.after==='scratch', back=c.offIt===it, st=(c.lastDt||0.016)*(iter>4?0.6:back?0.6:0.9+(c.speed||0)*1.2); let hit=false;
           for(const q of partsOf(it)){ if(toScr&&q[3])continue; if(spinePush(c,q[0],q[1],q[3]&&(c.hopT>0||c.state==='laser')&&it.kind==='tree'?0.42:q[2],st))hit=true; /* no pouncing under a perch */ }
           if(hit&&iter>10){ const dx=c.g.position.x-it.pos.x, dz=c.g.position.z-it.pos.z, d=Math.hypot(dx,dz)||1; c.g.position.x+=dx/d*0.05; c.g.position.z+=dz/d*0.05; } /* caught in a nook: straight out */ if(back&&!hit)c.offIt=null; continue; }
+        if(it.kind==='bowl'&&!air(c)&&!c.vault){ const F=fount(it); if(F)spinePush(c,F[0],F[1],F[2]); if(!eatsAt(c,it)){ spinePush(c,it.pos.x,it.pos.z,itemR(it)); if(c.state==='flop'&&iter===0)spinePush(c,it.pos.x,it.pos.z,itemR(it)+0.17,(c.lastDt||0.016)*0.8); continue; } { const [k,q]=bowlDeep(it,catCircles(c),c.g.scale.x); if(k>1e-3){ if(k>0.015)jamBusy=true; const dx=q[0]-it.pos.x, dz=q[1]-it.pos.z, d=Math.hypot(dx,dz)||0.01; c.g.position.x+=dx/d*k; c.g.position.z+=dz/d*k; } continue; } }
         if(!it.posts&&(c.afterData===it&&!(c.state==='walk'&&!c.after)&&!['idle','laser','chase','watch','groom','boop','itch','romp','rub','flop','pet'].includes(c.state)||c.useItem===it)||(air(c)||c.vault)&&!it.posts)continue;
         if(it.kind==='ball'&&it.tier===1){ for(const cc of catCircles(c)){ const dx=it.pos.x-cc[0],dz=it.pos.z-cc[1],d=Math.hypot(dx,dz)||0.001,m=cc[2]+0.14; if(d<m){ const nx=dx/d,nz=dz/d; it.pos.x+=nx*(m-d); it.pos.z+=nz*(m-d); it.vel.x+=nx*(1.2+c.speed*1.3); it.vel.z+=nz*(1.2+c.speed*1.3); if(it.jT<=0){ Snd.jingle(); it.jT=0.4; } ballBump(it,c); } } continue; }
         const obs=it.posts?it.posts.map(([x,z])=>[it.pos.x+x,it.pos.z+z,(it.kind==='spa'?0.09:0.13)+(c.speed>2.5?0.03:0)]):itemR(it)?[[it.pos.x,it.pos.z,itemR(it)]]:[];
@@ -3633,7 +3645,7 @@ function pathDone(c){ const e=c.pathEnd; c.path=null; c.pathEnd=null;
   else setState(c,'idle',2); }
 function walkPath(c,pts,end,sp){ c.path=pondDetour(c.g.position,pts); c.pathEnd=end; c.pathSpeed=sp; c.plan=false; c.stuckT=0; c.stuckP=null; setState(c,'path'); }
 // ---- route planning for scripted walks inside the meadow: grid A* around fixed obstacles, then straightened ----
-function navObst(){ const L=[]; for(const it of items){ if(it.kind==='tree'||it.kind==='gym'){ for(const q of partsOf(it))L.push([q[0],q[1],q[2]]); } if(it.kind==='shelter'||it.kind==='spa'){ for(const [x,z] of it.posts)L.push([it.pos.x+x,it.pos.z+z,0.1]); continue; } const r=itemR(it); if(r&&!(it.kind==='ball'&&it.tier===1))L.push([it.pos.x,it.pos.z,r]); }
+function navObst(){ const L=[]; for(const it of items){ if(it.kind==='tree'||it.kind==='gym'){ for(const q of partsOf(it))L.push([q[0],q[1],q[2]]); } if(it.kind==='shelter'||it.kind==='spa'){ for(const [x,z] of it.posts)L.push([it.pos.x+x,it.pos.z+z,0.1]); continue; } const r=itemR(it), F=fount(it); if(F)L.push(F); if(r&&!(it.kind==='ball'&&it.tier===1))L.push([it.pos.x,it.pos.z,r]); }
   for(const X of gate2Hinge?[0,GATE2_X]:[0])for(const t of [0.35,0.7,1.0])L.push([X-0.56,-LV().half+t,0.05]); /* the open door */
   for(const [x,z,r] of ponds().concat(W.decoObst||[]))L.push([x,z,r]); return L; }
 const NAVC=new Map(); /* obstacle cost grids, cached until the items move */

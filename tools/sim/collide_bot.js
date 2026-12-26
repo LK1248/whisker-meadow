@@ -39,6 +39,9 @@ COL.scan=()=>{ COL.kn++; COL.itH=COL.itH||{}; COL.itH[solIt]=(COL.itH[solIt]||0)
     /* people: legs and body */
     const ppl=helpers.map(x=>['helper',x]).concat(W.family?W.family.members.map(x=>['family',x]):[],W.dropoff&&W.dropoff.p?[['dropoff',W.dropoff.p]]:[]);
     for(const [k,m] of ppl){ if(!m.g.visible||m.rubBy===a)continue; const q=m.g.position; let best=0; for(const p of sa)best=Math.max(best,p[3]*0.9+0.17-Math.hypot(p[0]-q.x,p[2]-q.z)); if(best>COL.TH&&pa.y<0.5)COL.hit('h'+a.id+k+ppl.findIndex(x=>x[1]===m),best,'cat-'+k,COL.tag(a),k+' '+(m.kneel?'kneel':m.state||''),()=>at(a)); } }
+  /* the gate doors, and straw bales as they are drawn */
+  for(const [n,hg] of [['gate',gateHinge],['gate2',gate2Hinge]]){ if(!hg)continue; const q=hg.children[0]; q.updateWorldMatrix(true,false); if(!q.geometry.boundingBox)q.geometry.computeBoundingBox(); const e=q.matrixWorld.elements, part={inv:q.matrixWorld.clone().invert(),S:[1.06,0.62,0.05],bb:q.geometry.boundingBox,ty:0};
+    for(let i=0;i<cs.length;i++){ const a=cs[i]; if(Math.hypot(a.g.position.x-e[12],a.g.position.z-e[14])>1.8||a.g.position.y>0.6)continue; COL.w=1; let best=0; for(const p of S[i])best=Math.max(best,penPart(part,p)); if(best>COL.TH)COL.hit('g'+a.id+n,best,'cat-door',COL.tag(a),n,()=>at(a)+' open '+gateOpen.toFixed(2)+' d'+GATES[0].d+' hold '+GATES[0].hold.toFixed(1)+' h'+a.heading.toFixed(1)); } }
   COL.flush(); };
 /* ---------- the player ---------- */
 const act1={kind:'',t:0};

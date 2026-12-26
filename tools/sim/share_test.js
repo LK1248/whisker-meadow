@@ -1,0 +1,18 @@
+// Sharing cat trees. __share(tier, kind): for every set of taken perches, can another cat get up, and does it touch anyone on the way or once up?
+window.__share = async (tier = 3, kind = 'tree', N = 10) => {
+  const w = __wm, W = w.W; if (w.Snd.ac) w.Snd.ac.suspend(); if (!window.__sr) { window.__sr = 1; await new Promise(r => setTimeout(r, 2600)); try { w.endIntro(true); } catch (e) {} }
+  W.started = true; W.hints = false; W.time = Math.max(W.time, 900); W.level = 5; Object.assign(W.stat, { brushTut: 1, brushTutT: 0, good: 9, pairDone: 1, blinkBack: 3, buttTip: 1, shows: 9, fairOwn: 3, fairT: 9e9 });
+  const adults = W.cats.filter(c => c.age >= 1).slice(0, 4); for (const c of W.cats) if (!adults.includes(c)) { c.away = 9999; c.g.visible = false; }
+  W.tier[kind] = tier; for (const i of [...w.items]) if (i.kind !== 'bowl') { i.pos.x = 99; if (i.mesh) i.mesh.visible = false; if (i.spots) i.occ = i.spots.map(() => ({})); else i.occupant = {}; }
+  w.addItem(kind); const it = w.items[w.items.length - 1]; it.pos.set(0, 0, 1.2); it.mesh.position.copy(it.pos); W.decoObst = [];
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), parts = c => [[c.head, 0.27], [c.bodyM, 0.27]];
+  const touch = (a, b) => { let m = -9; for (const [p, r] of parts(a)) for (const [q, s] of parts(b)) { p.getWorldPosition(A); q.getWorldPosition(B); m = Math.max(m, r * a.g.scale.x + s * b.g.scale.x - A.distanceTo(B)); } return m; };
+  const out = [], n = it.spots.length, sit = (c, k) => { c.climb = null; c.g.position.copy(w.spotW(it, k)); w.setCatState(c, 'perch', 999); c.perchY = it.spots[k][1]; c.useItem = it; it.occ[k] = c; };
+  for (let set = 0; set < (1 << n) - 1; set++) { const ks = [...Array(n).keys()].filter(i => set >> i & 1); if (ks.length > 3) continue; let ok = 0, worst = -9, rest = -9, left = 0, np = 0, wd = '', why = []; const got = {};
+    for (let r = 0; r < N; r++) { for (const c of adults) { w.setCatState(c, 'idle', 99); c.climb = null; c.g.position.set(5, 0, -4 + adults.indexOf(c)); } it.occ = it.spots.map(() => null); ks.forEach((k, i) => { adults[i].heading = Math.random() * 6; sit(adults[i], k); });
+      const c = adults[ks.length], th = r / N * 6.28; c.g.position.set(Math.sin(th) * 2.4, 0, 1.2 + Math.cos(th) * 2.4); const [x, z] = w.perchStand(c, it); if (!c.perchGo) { np++; continue; } w.goTo(c, x, z, 'perch', it); c.perchTry = 0;
+      let up = 0; for (let i = 0; i < 30 * 22; i++) { W.paused = false; for (const o of adults) Object.assign(o.s, { full: 90, health: 95, aff: 70 }); w.tickAll(1 / 30); w.scene.updateMatrixWorld(); if (ks.some((k, j) => it.occ[k] !== adults[j] || adults[j].climb)) { left++; break; } if (c.state === 'perch') { const m = Math.max(-9, ...ks.map((k, j) => touch(c, adults[j]))); if (c.climb) { if (m > worst) { worst = m; wd = `to ${it.occ.indexOf(c)} seg ${c.climb.i} q ${(c.climb.q || 0).toFixed(2)} y ${c.g.position.y.toFixed(2)}`; } } else { up++; rest = Math.max(rest, m); if (up > 60) break; } } else if (c.state !== 'walk') { const G = c.perchGo; why.push(c.state + (G ? ' off ' + Math.hypot(G.x - c.g.position.x, G.z - c.g.position.z).toFixed(2) + ' try' + (c.perchTry || 0) + ' t' + (i / 30).toFixed(1) + ' k' + G.k + ' ready ' + (w.leapClear(it, c.g.position, w.spotW(it, G.k))) : ' noG')); break; } if (i === 659) why.push('slow'); }
+      if (up) { ok++; const k = it.occ.indexOf(c); got[k] = (got[k] || 0) + 1; } }
+    out.push(`taken ${ks} -> up ${ok}/${N} on ${JSON.stringify(got)} touch climbing ${worst.toFixed(2)} (${wd}) resting ${rest.toFixed(2)} no way ${np} | ${why.slice(0, 4).join('; ')}${left ? ' left ' + left : ''}`); }
+  window.__shareIt = it; window.__shareCats = adults; return out;
+};

@@ -779,7 +779,8 @@ function bigDecor(grp){ const A=area(), k=(A-200)/100; W.decoObst=[]; W.trunkIts
   const along=[], step=7.5;
   for(let x=B.x0+3;x<B.x1-2;x+=step){ along.push([x+rand(-1,1),B.z1-1.3]); if(Math.abs(x)>4&&!(gate2()&&Math.abs(x-GATE2_X)<4))along.push([x+rand(-1,1),B.z0+1.4]); }
   for(let z=B.z0+4;z<B.z1-2;z+=step){ along.push([B.x0+1.3,z+rand(-1,1)]); along.push([B.x1-1.3,z+rand(-1,1)]); }
-  for(const [x,z] of along){ if(Math.random()<0.35||inPond(x,z,2)||!free(x,z,0.45))continue; const t=treeMesh(rand(0.9,1.3)); t.position.set(x,0,z); grp.add(t); W.decoObst.push([x,z,0.3,'big',0]); W.trunkIts.push({kind:'trunk',pos:new V3(x,0,z),k:t.scale.x,occupant:null});
+  const oakF=(W.savedItems||items).find(i=>i.kind==='oak'), hides=(x,z)=>{ if(!oakF)return false; const dx=x-oakF.pos.x, dz=z-oakF.pos.z, f=dx*0.523+dz*0.853; return f>0&&f<8&&Math.abs(dx*0.853-dz*0.523)<4.6; }; /* in front of the treehouse, seen from the usual side */
+  for(const [x,z] of along){ if(Math.random()<0.35||hides(x,z)||inPond(x,z,2)||!free(x,z,0.45))continue; const t=treeMesh(rand(0.9,1.3)); t.position.set(x,0,z); grp.add(t); W.decoObst.push([x,z,0.3,'big',0]); W.trunkIts.push({kind:'trunk',pos:new V3(x,0,z),k:t.scale.x,occupant:null});
     if(Math.random()<0.4){ const T=W.decoObst.pop(), a0=rand(0,6.28); for(let i=0;i<8;i++){ const a=a0+i*0.785, bx=x+Math.cos(a)*0.62, bz=z+Math.sin(a)*0.62; if(!inB(bx,bz,1.15)||inPond(bx,bz,1)||!free(bx,bz,0.95))continue; grp.add(mesh(G.cyl,0xe9cf7a,{p:[bx,0.26,bz],s:[0.28,0.4,0.28],r:[Math.PI/2,0,a]})); W.decoObst.push([bx,bz,0.33,'low',0.52]); W.trunkIts[W.trunkIts.length-1].bale=Math.atan2(bx-x,bz-z); break; } W.decoObst.push(T); } }
   for(let i=0;i<Math.round(k*3);i++){ const q=find(1.5,1,0.85); if(!q)continue; for(let j=0;j<3;j++)grp.add(mesh(G.sphLo,pick([0x6db657,0x7fc463,0x5eae4f]),{p:[q.x+rand(-.5,.5),0.25,q.z+rand(-.5,.5)],s:[rand(.35,.6),rand(.3,.45),rand(.35,.55)]})); W.decoObst.push([q.x,q.z,0.75,'big',0,'bush']); }
   for(let i=0;i<Math.round(k*2.5);i++){ const q=find(1,0.5,0.35); if(!q)continue; grp.add(mesh(G.sphLo,0xb9b2a6,{p:[q.x,0.02,q.z],s:[rand(.2,.4),rand(.05,.09),rand(.2,.35)]})); } /* flat enough to walk over */
@@ -1163,7 +1164,7 @@ function perchHead(it,k,h,sc=1){ if(it.kind==='oak')return OAK_R+OAK_H[k]; /* th
 function perchTurn(c,dt,v=4){ const it=c.useItem, k=it&&it.occ?it.occ.indexOf(c):-1; if(k<0)return; c.heading=angLerp(c.heading,perchHead(it,k,c.perchH??c.heading,c.g.scale.x),Math.min(1,dt*v)); }
 function perchFree(it){ if(!it.spots)return -1; if(it.kind==='oak')return perchPick(it); if(it.kind==='tree'){ const k=it.spots.length-1; if(!it.occ[k])return k; } /* the top level of a cat tree first */ for(let i=0;i<it.spots.length;i++)if(!it.occ[i])return i; return -1; }
 /* ---- the Old Oak Treehouse: two trunks, nine places, climbed in stages (three levels a leap at most) ---- */
-const CLIMB={tree:1,gym:1,oak:1}, OAK_CATS=25, OAK_COST=8000, OAK_R=0.35;
+const CLIMB={tree:1,gym:1,oak:1}, OAK_CATS=25, OAK_COST=8000, OAK_R=0.65; /* the usual view is from 0.55 */
 const OAK_S=[[-0.18,0.14,0.55],[-2.3,1.14,0.35],[2.0,1.09,0.55],[-0.35,1.88,1.1],[1.3,2.5,0.2],[-2.42,2.91,0],[-1.62,2.91,0],[-0.3,2.72,0.2],[1.7,4.46,-0.35]]; /* log, two low slices, middle slice, little house, the two-seater, bridge, top */
 const OAK_H=[1.57,-0.6,0.3,0.1,0,0.1,0.1,1.57,0.15], OAK_DRY=[1,1,1,0,1,0,0,0,0], OAK_W=[0.8,0.8,0.8,0.35,1.3,1.1,1.1,0.5,1.5];
 function oakP(it,x,y,z){ const C=Math.cos(OAK_R), N=Math.sin(OAK_R); return new V3(it.pos.x+x*C+z*N,y,it.pos.z-x*N+z*C); }
@@ -1969,7 +1970,8 @@ function spinePush(c,ox,oz,r,max=9){ const p=c.g.position; if(Math.abs(ox-p.x)>r
 function bounds(c){ const p=c.g.position, x0=p.x, z0=p.z; if(!passing(c)||['greet','bye'].includes(c.state)&&inB(p.x,p.z,0.05))fence(c); else if(!(c.hopT>0)){ const h=LV().half; if(c.pathEnd==='hide'){ if(c.state==='path'&&W.runaway&&W.runaway.c===c&&!W.runaway.jOut&&inB(p.x,p.z,-0.2))fence(c); else if(c.state==='path'&&inB(p.x,p.z,-0.75)&&!inB(p.x,p.z,0.8)){ const B=bnd(), e=[[p.x-B.x0,'x',B.x0-0.75],[B.x1-p.x,'x',B.x1+0.75],[p.z-B.z0,'z',B.z0-0.75],[B.z1-p.z,'z',B.z1+0.75]].sort((a,b)=>a[0]-b[0])[0]; if(p.y<0.2)p[e[1]]+=clamp(e[2]-p[e[1]],-0.12,0.12); } } else if(c.state==='path'&&c.gateWait)p.z=Math.min(p.z,-h-0.75); else if(c.state==='path'&&['home','out'].includes(c.pathEnd)&&inB(p.x,p.z,-0.3)){ const g=gate2Hinge&&Math.abs(p.x-GATE2_X)<Math.abs(p.x)?GATE2_X:0; const lk=Math.max(0,c.g.scale.x*0.72+0.3-0.95); if(p.z>-h+0.95+lk||Math.abs(p.x-g)>=1.6)fence(c); else { const m=0.3+Math.max(0,p.z+h-0.1-lk)*0.9; p.x=clamp(p.x,g-m,g+m); } } }
   if(Math.hypot(p.x-x0,p.z-z0)>0.015)jamBusy=true; if(c.pinP){ c.pinP.x=p.x; c.pinP.z=p.z; } }
 /* under a perch or a roof edge there's no room to jump high */
-function lowCeil(p){ for(const it of items){ if(!CLIMB[it.kind]&&it.kind!=='shelter')continue; const dx=Math.abs(p.x-it.pos.x), dz=Math.abs(p.z-it.pos.z); if(it.kind==='oak'?dx<3.3&&dz<2.6:it.kind==='gym'?dx<2.5&&dz<1.3:it.kind==='tree'?Math.hypot(dx,dz)<(it.tier>1?1.5:1.25):dx<2.1&&dz<2.1)return true; } return false; }
+function underOak(it,p){ const C=Math.cos(OAK_R), N=Math.sin(OAK_R), x=p.x-it.pos.x, z=p.z-it.pos.z; return Math.abs(x*C-z*N)<3.3&&Math.abs(x*N+z*C)<2.6; }
+function lowCeil(p){ for(const it of items){ if(!CLIMB[it.kind]&&it.kind!=='shelter')continue; const dx=Math.abs(p.x-it.pos.x), dz=Math.abs(p.z-it.pos.z); if(it.kind==='oak'?underOak(it,p):it.kind==='gym'?dx<2.5&&dz<1.3:it.kind==='tree'?Math.hypot(dx,dz)<(it.tier>1?1.5:1.25):dx<2.1&&dz<2.1)return true; } return false; }
 function above(x,y){ return x.g.position.y>0.95*y.g.scale.y; } /* clear over the other cat's back */
 function solid(c){ return c.away<=0&&!c.carried&&c.g.visible&&!['litter','perch'].includes(c.state)&&!(c.state==='sleep'&&c.useItem); }
 function passing(c){ return !!(c.outside||c.leaving); } /* on its way through the gate, or outside: the fence doesn't hold it */
@@ -2584,6 +2586,8 @@ function updateCamera(dt){ snapFlyTick(dt); lessonCamTick(dt); lessonFrame(dt); 
 // trees between the camera and its target (or looming large right in front of it) fade out of the way
 const _tw=new V3(), _tv=new V3(), _tc=new V3(); let treePrune=0;
 function treeInScene(g){ let o=g; while(o.parent)o=o.parent; return o===scene; }
+function treeOverOak(c,R,cp){ const it=items.find(i=>i.kind==='oak'); if(!it||Math.hypot(c.x-it.pos.x,c.z-it.pos.z)>12)return false; const far=c.distanceTo(cp);
+  return OAK_S.some(q=>{ const P=oakP(it,q[0],q[1]+0.4,q[2]), L=P.distanceTo(cp); if(far>L-0.5)return false; P.sub(cp).multiplyScalar(1/L); const a=(c.x-cp.x)*P.x+(c.y-cp.y)*P.y+(c.z-cp.z)*P.z; return Math.hypot(cp.x+P.x*a-c.x,cp.y+P.y*a-c.y,cp.z+P.z*a-c.z)<R+0.35; }); }
 function fadeTrees(dt){ if(!TREES.length)return; treePrune-=dt; if(treePrune<=0){ treePrune=3; for(let i=TREES.length-1;i>=0;i--)if(!treeInScene(TREES[i]))TREES.splice(i,1); }
   const cp=camera.position, tg=cam.target, seg=_tv.copy(tg).sub(cp), L=seg.length(), tanH=Math.tan(camera.fov*Math.PI/360), k=Math.min(1,dt*5||1);
   for(const g of TREES){ const u=g.userData; if(!u.wp){ g.updateWorldMatrix(true,false); u.wp=g.localToWorld(new V3(0,1.95,0)); u.R=1.15*g.getWorldScale(_tw).x; }
@@ -2592,6 +2596,7 @@ function fadeTrees(dt){ if(!TREES.length)return; treePrune-=dt; if(treePrune<=0)
     if(along>0&&along<1){ const d=_tw.copy(cp).addScaledVector(seg,along).distanceTo(c), dc=c.distanceTo(cp), dt2=tg.distanceTo(cp);
       if(dc<dt2-0.4){ const ndc=_tw.copy(c).project(camera), r=u.R/(dc*tanH);
         if(d<u.R+0.25||(r>0.35&&Math.abs(ndc.x)<0.75+r/camera.aspect&&Math.abs(ndc.y)<0.75+r))want=0.22; } }
+    if(want===1&&treeOverOak(c,u.R,cp))want=0.22;
     if(Math.abs(u.fade-want)<0.01&&!(u.fading))continue;
     u.fade+= (want-u.fade)*k; if(Math.abs(u.fade-want)<0.01)u.fade=want;
     if(!u.own){ u.own=true; u.parts.forEach(m=>{ m.material=m.material.clone(); m.material.transparent=true; }); }
@@ -3207,7 +3212,7 @@ const HOME_SVG='<svg viewBox="0 0 24 24"><path d="M5.5 10.5V20.5h13V10.5" fill="
 const STAY_SVG='<svg viewBox="0 0 24 24"><path d="M1.6 21.2h20.8" stroke="#a5754a" stroke-width="1.6" stroke-linecap="round"/><path d="M1.8 17.5h3M19.2 17.5h3M2.6 15.5v5.6M21.4 15.5v5.6" stroke="#a5754a" stroke-width="1.3" stroke-linecap="round"/><path d="M4.6 11v10.2h14.8V11" fill="#e7b77f" stroke="#a5754a" stroke-width="1.3" stroke-linejoin="round"/><path d="M2.8 11.8L12 4.6l9.2 7.2z" fill="#d9604a" stroke="#b4473a" stroke-width="1.2" stroke-linejoin="round"/><g fill="#ff6f99"><ellipse cx="12" cy="16.9" rx="2.3" ry="1.9"/><circle cx="9.4" cy="14.4" r=".95"/><circle cx="11.1" cy="13.2" r=".95"/><circle cx="12.9" cy="13.2" r=".95"/><circle cx="14.6" cy="14.4" r=".95"/></g></svg>'; /* the sanctuary: barn, fence, paw */
 /* ---- the treehouse is a big moment: pick the spot, then it builds itself while everybody watches ---- */
 const OPL={it:null};
-function oakOk(x,z){ const B=bnd(), gate=X=>Math.abs(x-X)<3.8&&z<B.z0+5.4; if(x<B.x0+3.3||x>B.x1-3.3||z<B.z0+3.1||z>B.z1-3.1||gate(0)||gate2()&&gate(GATE2_X)||inPond(x,z,2.7))return false;
+function oakOk(x,z){ const B=bnd(), gate=X=>Math.abs(x-X)<3.8&&z<B.z0+5.4; if(x<B.x0+3.5||x>B.x1-3.5||z<B.z0+3.1||z>B.z1-3.1||gate(0)||gate2()&&gate(GATE2_X)||inPond(x,z,2.7))return false;
   return items.every(o=>['bowl','bed','litter','post','ball'].includes(o.kind)||Math.hypot(o.pos.x-x,o.pos.z-z)>({shelter:4.4,gym:4.7,tree:3.8,nip:3.9,oak:7}[o.kind]||3.7)); }
 function oakPlaceAt(x,z){ const it=OPL.it, B=bnd(); if(!it)return; it.pos.x=clamp(x,B.x0+0.5,B.x1-0.5); it.pos.z=clamp(z,B.z0+0.5,B.z1-0.5); it.okSpot=oakOk(it.pos.x,it.pos.z); $('#oakGo').disabled=!it.okSpot; }
 function oakSettle(){ /* let go on a bad spot: it slides over to the nearest good one, when there is one close by */ const it=OPL.it; if(!it||it.okSpot)return; const x0=it.pos.x, z0=it.pos.z; for(let r=0.3;r<5.5;r+=0.3)for(let i=0;i<24;i++){ const a=i/24*6.283, x=x0+Math.cos(a)*r, z=z0+Math.sin(a)*r; if(oakOk(x,z)){ OPL.to={x,z}; return; } } }

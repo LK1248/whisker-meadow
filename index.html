@@ -239,6 +239,10 @@ body.intro .dock,body.intro #hud,body.intro .top{opacity:.25;pointer-events:none
 /* meet sheet */
 #meet{position:fixed;left:0;right:0;bottom:0;z-index:19;display:flex;justify-content:center;padding:0 12px calc(12px + env(safe-area-inset-bottom,0px))}
 #meet .sheet{background:var(--cream);border-radius:26px;width:min(540px,100%);max-height:50vh;overflow:hidden;display:flex;flex-direction:column;box-sizing:border-box;padding:16px 16px 14px;box-shadow:0 -6px 40px rgba(60,40,30,.3);animation:pop .3s ease-out}
+#peek{position:fixed;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:6;width:92px;height:92px;pointer-events:none}#meet:not([hidden])~#peek,#peek.off{display:none}
+#peek button{position:absolute;inset:0;width:92px;height:92px;min-height:0;padding:0;border-radius:50%;background:var(--cream);box-shadow:0 3px 0 rgba(74,52,38,.12),0 8px 22px rgba(74,52,38,.28);pointer-events:auto;cursor:pointer;animation:pop .3s ease-out}#peek button.b{transform:translate(-16px,-34px);animation:none}
+#peek img{position:absolute;left:9px;top:9px;width:74px;height:74px;border-radius:50%;object-fit:cover;background:#e6f0df}#peek svg{position:absolute;inset:0;width:92px;height:92px;transform:rotate(-90deg)}#peek circle{fill:none;stroke-width:6;stroke:#f0e2cf}#peek circle+circle{stroke:#ff8fb0;stroke-linecap:round;stroke-dasharray:100 100}
+@media(max-width:640px){#peek{bottom:calc(98px + env(safe-area-inset-bottom,0px))}}
 #meet .nm{font:700 34px/1 var(--display);text-align:center}
 #meet .org{display:flex;flex-wrap:wrap;text-align:center;justify-content:center;align-items:center;gap:2px 6px;margin:6px 0 12px;font:700 15px var(--body);color:var(--muted)}
 #meet .org svg{width:20px;height:20px}
@@ -378,7 +382,7 @@ body.tutLock .hbtn,body.tutLock #bCats,body.tutLock .tool:not(.tutOk):not(.on){p
 <div id="toasts"></div><div id="snapFlash"></div>
 <div id="modal" hidden><div class="box" id="mbox"></div></div>
 <div id="family" hidden></div>
-<div id="meet" hidden><div id="mFam" hidden><img alt=""></div><div class="sheet"><div class="nm" id="mName"></div><div class="org" id="mOrg"></div><div class="roster" id="mRoster"></div><button class="big" id="mOk">Hello!</button></div></div>
+<div id="meet" hidden><div id="mFam" hidden><img alt=""></div><div class="sheet"><div class="nm" id="mName"></div><div class="org" id="mOrg"></div><div class="roster" id="mRoster"></div><button class="big" id="mOk">Hello!</button></div></div><div id="peek"></div>
 
 <div id="start" hidden>
   <div class="card">
@@ -1797,7 +1801,7 @@ function reward(c,f,atWand){ if(atWand)W.stat.wandPounces=(W.stat.wandPounces||0
 const carryHands=[0,1].map(()=>{ const m=mesh(G.sph,0xffd8bd,{s:[0.2,0.08,0.17]}); m.visible=false; scene.add(m); return m; });
 const EAR_BACK=1.05;
 const PICK_MS=1000, PICK_SHOW=200; // long press to pick a cat up (ms), and when its ring appears
-function startCarry(c){ if(c.pic)picOut(c); if(c.actLit)return; $('#ring').hidden=true; c.swP=null; if(c.state==='reunion'){ const U=c.reunion; c.reunion=null; if(U&&U.n<5){ if(!c.reuHalf){ c.s.aff*=0.5; c.reuHalf=true; } showIcon(c,'huff',1.4); c.wildMeow=0.2; } /* grabbed before it calmed down */ c.carryOut=true; c.outside=false; setState(c,'idle',1); if(W.runaway&&W.runaway.c===c){ clearTrail(); W.runaway=null; } } if(c.state==='path'&&c.pathEnd==='home'&&!c.leaving&&!c.away){ c.path=null; c.pathEnd=null; if(!inB(c.g.position.x,c.g.position.z,0.3))c.carryOut=true; c.outside=false; setState(c,'idle',1); if(W.runaway&&W.runaway.c===c)W.runaway=null; } if(c.away>0||c.outside||c.leaving||['greet','path','bye','hiding','boop'].includes(c.state))return; const wild=nipWild(c); P.mode='carry'; P.cat=c; setState(c,'carried'); c.carried=true; c.purr=0; c.holdT=0;
+function startCarry(c){ if(c.pic)picOut(c); if(c.actLit)return; $('#ring').hidden=true; c.swP=null; if(c.state==='reunion'){ const U=c.reunion; c.reunion=null; if(U&&U.n<5&&!U.fun){ if(!c.reuHalf){ c.s.aff*=0.5; c.reuHalf=true; } showIcon(c,'huff',1.4); c.wildMeow=0.2; } /* grabbed before it calmed down */ c.carryOut=true; c.outside=false; setState(c,'idle',1); if(W.runaway&&W.runaway.c===c){ clearTrail(); W.runaway=null; } } if(c.state==='path'&&c.pathEnd==='home'&&!c.leaving&&!c.away){ c.path=null; c.pathEnd=null; if(!inB(c.g.position.x,c.g.position.z,0.3))c.carryOut=true; c.outside=false; setState(c,'idle',1); if(W.runaway&&W.runaway.c===c)W.runaway=null; } if(c.away>0||c.outside||c.leaving||['greet','path','bye','hiding','boop'].includes(c.state))return; const wild=nipWild(c); P.mode='carry'; P.cat=c; setState(c,'carried'); c.carried=true; c.purr=0; c.holdT=0;
   c.wildHold=wild; c.tol=wild?1+clamp(c.s.aff/100,0,1):c.s.aff>=75?9999:4+c.s.aff*0.12; /* love sets how long a cat puts up with being held; on catnip 1 to 2 s at most */ Snd.meow(c.s.aff<40?0.9:1.3,0.4,0,0,c.age<1,c.s.aff<40?0:2); handVis(); }
 /* ---------- moving items (long press with the hand) ---------- */
 const ITEM_MOVE=false, ITEM_MS=2500; /* moving things by hand: off for now */ let moveRing=null;
@@ -1986,14 +1990,14 @@ function flopLook(c,dt,on){ if(!c.headP0)c.headP0=c.head.position.clone(); const
   FL_V.copy(c.headP0); if(inv){ FL_V.y-=0.42; FL_V.z+=0.2+0.12*k2; } /* head level with the body, neck reaching out */ if(c.carried){ FL_V.y-=0.34; FL_V.z+=0.06; } /* held upright: the head comes forward, in front of the chest */ { const b=c.buttK||0; if(b>0&&!inv){ const kb=b*b*(3-2*b); FL_V.z+=BUTT_HZ*kb; FL_V.y+=BUTT_HY*kb; } } /* butt taps: neck stretches forward and a bit up */ c.head.position.lerp(FL_V,Math.min(1,dt*8)); } // neck reaches out with the stretch
 function animateCat(c,dt,t){
   if(c.away>0)return;
-  const st=c.state, moving=c.speed>0.05; c.phase+=dt*(2+c.speed*8);
+  const st=c.state==='reunion'&&c.reunion&&c.reunion.fun?'flop':c.state, moving=c.speed>0.05; c.phase+=dt*(2+c.speed*8);
   const sw=moving?Math.sin(c.phase)*0.6*Math.min(1,c.speed*1.5):0;
   let coreY=0.46, rx=0, rz=0, hx=0, hz=0, hy=0, legA=[sw,-sw,-sw,sw], tailUp=0.55, swish=0.18, swSpd=2.2, eye=1, baseY=0, earOut=0, earBack=0, bend=0;
   const purring=c.purr>0.2, warn=c.over>=1.4;
   if((st==='idle'&&c.sit||st==='watch'||st==='pondwatch')&&!moving){ rx=-0.45; coreY=0.44; legA=[0.45,0.45,-1.0,-1.0]; tailUp=-0.2; swish=0.08; if(st==='watch'){hx=-0.45; swish=0.3;} }
   else if(st==='romp'&&c.rompPhase==='wrestle'){ const ph=t*7+c.id; rz=Math.sin(ph)*0.95; coreY=0.38; rx=0.1; hx=-0.3; legA=[Math.sin(t*13)*1.1-0.4,Math.sin(t*13+1.5)*1.1-0.4,Math.sin(t*11)*0.8,Math.sin(t*11+2)*0.8]; tailUp=0.3; swish=0.5; swSpd=9; eye=0.85; earOut=0.5; }
   else if(st==='sleep'||st==='shelter'||(st==='hiding'&&!moving)){ coreY=0.3; hx=st==='sleep'?0.3:0.05; legA=[1.3,1.3,-1.3,-1.3]; tailUp=-0.9; swish=0.03; eye=st==='sleep'?(c.awake?0.62:0.06):(purring?0.4:0.9); if(c.awake)hx=0.02; }
-  else if(st==='flop'){ const free=!c.carried&&!(c.trap>0), inv=free&&(c.s.aff>=75||c.offer), grd=free&&!inv; /* any cat offering its belly stretches out */ c.flopS=0; c.flopInv=inv;
+  else if(st==='flop'){ const free=!c.carried&&!(c.trap>0), inv=free&&(c.s.aff>=75||c.offer||c.state==='reunion'), grd=free&&!inv; /* any cat offering its belly stretches out */ c.flopS=0; c.flopInv=inv;
     rz=2.45; coreY=0.36; legA=[Math.sin(t*2)*0.3,Math.sin(t*2+1)*0.3,0.3,0.3]; tailUp=0; swish=0.25; eye=purring?0.4:0.8; hz=-0.6;
     if(inv){ const ph=(t*0.5+c.id*0.37)%1, k2=0.5-0.5*Math.cos(ph*Math.PI*2); c.flopS=k2; /* slow rhythmic stretch: reach out, relax, reach out */
       rz=2.05+Math.sin(t*1.1+c.id)*0.08; legA=[-0.9-0.6*k2,-0.85-0.6*k2,0.8+0.6*k2,0.75+0.6*k2]; /* front legs reach forward, hind legs back */ hx=1.0-0.4*k2; hz=-0.6; /* face in three-quarter profile, chin reaching forward */ swish=0.3; swSpd=1.2; eye=purring?0.35:0.6-0.3*k2; }
@@ -2140,7 +2144,7 @@ function animateCat(c,dt,t){
   c.tail.forEach((m,i)=>{ const f=i/8; const th=tailUp+f*0.9*(tailUp>0.3?1:-0.4); const side=Math.sin(t*swSpd-i*0.45)*swish*f*3;
     const bd=(c.tailB||0)*f*2.4; x+=Math.sin(side)*sp*0.6+Math.sin(bd)*sp; y+=Math.sin(th)*sp; z-=Math.cos(th)*Math.cos(bd)*sp; m.position.set(x,y,z); });
   let gOp=0; if(c.petT>0&&handOn(c)&&!c.carried&&W.tool!=='brush'){ gOp=W.time-c.lastStroke<0.45?0.75:0.08+0.4*clamp(c.petProg||0,0,1); }
-  c.glow.material.opacity=lerp(c.glow.material.opacity,gOp,Math.min(1,dt*8)); c.glow.position.y=c.state==='flop'?0.35:0.55;
+  c.glow.material.opacity=lerp(c.glow.material.opacity,gOp,Math.min(1,dt*8)); c.glow.position.y=st==='flop'?0.35:0.55;
   { const far=c.iconKind==='house'?clamp(1+(camera.position.distanceTo(c.g.position)-10)*0.055,1,1.5):1; c.icon.scale.setScalar(0.42*far*(c.iconKind==='house'?(W.pickHome?(famWish(c)?1.75:W.family&&W.family.want&&W.homes.length?1.2:1.45):1.25):1)); } // house icons stay readable when zoomed out
   if(W.pickHome&&homeNow(c)&&(c.iconKind==='house'||!(c.iconT>0))){ if(!(c.iconKind==='house'&&c.icon.visible))showIcon(c,'house',0.5);
     if(c.iconKind==='house'&&c.icon.visible){ c.iconT=0.5; c.icon.material.opacity=famWish(c)||!W.homes.length?0.75+0.25*Math.cos(W.time*Math.PI*2/0.8):0.45; } } // steady slow pulse while picking
@@ -2385,16 +2389,19 @@ function updateBirds(dt,t){
 /* ================= WEATHER ================= */
 const RN=1700, rainPos=new Float32Array(RN*6); const rainGeo=new THREE.BufferGeometry(); rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
 const rain=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xdcecff,transparent:true,opacity:0.55})); rain.visible=false; rain.frustumCulled=false; scene.add(rain);
-/* the patch of world the camera can see, up to the height the drops start from: [x0,x1,z0,z1] */
-const RAIN_V=new THREE.Vector3();
-function rainBox(){ const c=camera.position, b=[c.x,c.x,c.z,c.z], add=(x,z)=>{ b[0]=Math.min(b[0],x); b[1]=Math.max(b[1],x); b[2]=Math.min(b[2],z); b[3]=Math.max(b[3],z); }; let first=true;
-  camera.updateMatrixWorld(); for(const sx of [-1,1])for(const sy of [-1,1]){ const v=RAIN_V.set(sx,sy,0.5).unproject(camera).sub(c), L=Math.hypot(v.x,v.z)||1e-6;
-    for(const y of [0,14]){ let k=c.y>y?(v.y<-1e-4?(c.y-y)/-v.y:1e9):0; k=Math.min(k,95/L); const x=c.x+v.x*k, z=c.z+v.z*k; if(first){ b[0]=b[1]=x; b[2]=b[3]=z; first=false; } else add(x,z); } }
-  b[0]-=1; b[1]+=1; b[2]-=1; b[3]+=1; return b; }
-/* somewhere on a random line of sight, so it looks equally thick near and far */
-let rainD=0; /* camera distance the drops were last spread for */
-function rainSpot(o,hole){ let u=rand(-1.05,1.05), w=rand(-1.1,1.05); if(hole)for(let n=0;n<12&&Math.abs(u)<hole&&Math.abs(w)<hole;n++){ u=rand(-1.05,1.05); w=rand(-1.1,1.05); } const c=camera.position, v=RAIN_V.set(u,w,0.5).unproject(camera).sub(c), L=Math.hypot(v.x,v.z)||1e-6, y=rand(0,Math.min(14,c.y*0.8)), k=Math.min(v.y<-1e-4?(c.y-y)/-v.y:1e9,rand(40,95)/L); rainPos[o]=rainPos[o+3]=c.x+v.x*k; rainPos[o+2]=rainPos[o+5]=c.z+v.z*k; }
-function seedRain(){ rainD=cam.dist; camera.updateMatrixWorld(); for(let i=0;i<RN;i++){ const o=i*6; rainSpot(o); rainPos[o+1]=rand(0,14); rainPos[o+4]=rainPos[o+1]+0.35; } rainGeo.attributes.position.needsUpdate=true; }
+/* every drop has its own spot on the screen (u across, w up, f how near), so the rain is evenly thick wherever the camera is and however fast it zooms.
+   Everything that moves a drop (falling, panning) is the same all over the screen, and a drop that leaves one side comes back on the other. */
+const RAINU=new Float32Array(RN).map(()=>rand(-1.1,1.1)), RAINW=new Float32Array(RN).map(()=>rand(-1.6,1.1)), RAINF=new Float32Array(RN).map(()=>rand(0.4,1)), RAIN_T=new THREE.Vector3(), RAIN_NEAR=9;
+rain.matrixAutoUpdate=false; rain.onBeforeRender=(r,s,c)=>{ rain.matrixWorld.copy(c.matrixWorld); }; /* the drops are placed relative to the camera */
+function seedRain(){ RAIN_T.copy(cam.target); rainFall(0); }
+function rainFall(dt){ camera.updateMatrixWorld(); const e=camera.matrixWorld.elements, q=camera.projectionMatrix.elements, px=q[0], py=q[5], D=Math.max(cam.dist,RAIN_NEAR), tx=cam.target.x-RAIN_T.x, ty=cam.target.y-RAIN_T.y, tz=cam.target.z-RAIN_T.z; RAIN_T.copy(cam.target);
+  const mx=(tx*e[0]+ty*e[1]+tz*e[2])*px/cam.dist, my=(tx*e[4]+ty*e[5]+tz*e[6])*py/cam.dist, far=cam.dist*2, sh=items.filter(i=>i.kind==='shelter');
+  for(let i=0;i<RN;i++){ const f=RAINF[i], o=i*6, len=0.35*py*e[5]/(D*f), H=2.2+len; let u=RAINU[i]-mx/f, w=RAINW[i]-my/f-14*dt*py*e[5]/(D*f);
+    if(w<-1.1-len||w>1.1){ w=((w+1.1+len)%H+H)%H-1.1-len; if(dt>0)u=rand(-1.1,1.1); } if(u<-1.1||u>1.1)u=((u+1.1)%2.2+2.2)%2.2-1.1; RAINU[i]=u; RAINW[i]=w;
+    const x=u/px, y=w/py, dy=e[1]*x+e[5]*y-e[9], d=Math.min(dy<-1e-4?camera.position.y*0.97/-dy:1e9,far)*f; let y2=(w+len)/py; /* never behind the ground */
+    if(sh.length){ const X=e[12]+d*(e[0]*x+e[4]*y-e[8]), Z=e[14]+d*(e[2]*x+e[6]*y-e[10]), Y=e[13]+d*dy; if(Y<2)for(const k of sh)if(Math.abs(X-k.pos.x)<1.4&&Math.abs(Z-k.pos.z)<1.4){ y2=y; break; } } /* dry under a roof */
+    rainPos[o]=rainPos[o+3]=x*d; rainPos[o+1]=y*d; rainPos[o+4]=y2*d; rainPos[o+2]=rainPos[o+5]=-d; }
+  rainGeo.attributes.position.needsUpdate=true; }
 const rainbow=new THREE.Group(); ['#ff6b6b','#ffa94d','#ffe066','#8ce99a','#74c0fc','#b197fc'].forEach((c,i)=>{ rainbow.add(new THREE.Mesh(new THREE.TorusGeometry(40-i*1.3,0.65,6,60,Math.PI),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0,fog:false}))); });
 rainbow.position.set(0,-4,-85); rainbow.visible=false; scene.add(rainbow);
 const weather={t:rand(150,210),raining:false,rainT:0,bowT:0,k:0};
@@ -2406,11 +2413,7 @@ function updateWeather(dt){
   if(weather.raining){ weather.rainT-=dt; if(weather.rainT<=0){ weather.raining=false; weather.t=rand(180,260); if(!(W.night>0)&&dayLeft()>20){ weather.bowT=16; rainbow.visible=true; } } }
   weather.k=lerp(weather.k,weather.raining?1:0,Math.min(1,dt*0.6));
   applySky(dt); rain.material.opacity=0.55*weather.k;
-  if(rain.visible){ const [x0,x1,z0,z1]=rainBox(), hole=Math.min(1,rainD/cam.dist), thin=1-hole*hole; rainD=cam.dist; /* zooming out: part of the drops move into the newly seen edges, so the rain stays even */
-    for(let i=0;i<RN;i++){ const o=i*6; rainPos[o+1]-=14*dt; rainPos[o+4]-=14*dt; const low=rainPos[o+1]<0; if(low){ rainPos[o+1]+=14; rainPos[o+4]+=14; }
-      if(low||rainPos[o]<x0||rainPos[o]>x1||rainPos[o+2]<z0||rainPos[o+2]>z1)rainSpot(o); else if(thin>0&&Math.random()<thin)rainSpot(o,hole); } /* lands somewhere else each time, and follows the camera */
-    const sh=items.filter(i=>i.kind==='shelter'); if(sh.length)for(let i=0;i<RN;i++){ const o=i*6; for(const s of sh){ if(Math.abs(rainPos[o]-s.pos.x)<1.4&&Math.abs(rainPos[o+2]-s.pos.z)<1.4&&rainPos[o+1]<2){ rainPos[o+1]+=12; rainPos[o+4]+=12; } } }
-    rainGeo.attributes.position.needsUpdate=true; if(weather.k<0.02&&!weather.raining)rain.visible=false; }
+  if(rain.visible){ rainFall(dt); if(weather.k<0.02&&!weather.raining)rain.visible=false; }
   if(rainbow.visible){ weather.bowT-=dt; const op=clamp(Math.min(weather.bowT,16-weather.bowT)/3,0,0.55)*(1-clamp((W.night||0)*4,0,1)); rainbow.children.forEach(m=>m.material.opacity=op); if(weather.bowT<=0)rainbow.visible=false; }
 }
 
@@ -2673,11 +2676,11 @@ function petMove(c,len,zone){ if(nipWild(c))return; c.touchZ=zone; c.touchT=W.ti
   if(c.away>0||c.carried||c.leaveT>0||(c.outside&&c.state!=='reunion')||c.leaving||['boop','path','greet','bye'].includes(c.state))return;
   c.petU=W.time; c.petT=3; tagFor(c,3); if(!['flop','sleep','pet','eat','litter','perch','shelter','reunion'].includes(c.state))setState(c,'pet');
   if(c.state==='sleep'){ const ly=c.useItem&&c.useItem.kind==='bed'?0.08:0; setState(c,'pet'); c.loafPet={y:ly}; c.slowBlink=1.9; c.purr=Math.max(c.purr,0.4); }
-  if(zone==='tail'){ c.over+=len/260; c.flick=0.6; if(c.over>=1.5)showIcon(c,'angry',1.2); return; }
+  const fun=c.state==='reunion'&&c.reunion&&c.reunion.fun; /* this belly rub can't go wrong */ if(zone==='tail'&&!fun){ c.over+=len/260; c.flick=0.6; if(c.over>=1.5)showIcon(c,'angry',1.2); return; }
   const D=2.5*Math.max(60,Math.min(400,catScreenH(c))), vP=D*tempoOf(c), v=S.v==null?vP:S.v, now=W.time, tol=tempoTol(c), x=Math.log(Math.max(1,v)/vP);
   let gain=0; const gapRaw=Math.max(0,performance.now()/1000-(c.pmT||0)), gap=Math.min(0.12,gapRaw); c.pmT=performance.now()/1000;
   const tf=tolFast(c)+(['head','cheek','chin'].includes(zone)?Math.log(1.35):0); // face scritches may be 35% quicker
-  if(x>tf){ // too fast: 1) purr stops  2) ring floods + hourglass  3) irritated
+  if(fun)gain=gap*PET_RATE; else if(x>tf){ // too fast: 1) purr stops  2) ring floods + hourglass  3) irritated
     const gF=(performance.now()/1000-(c.fastT||0)<0.5)?Math.min(0.35,gapRaw):gap; /* fast again right after a short lift: the lift counts too */
     c.fastM=Math.min(3.4,(c.fastM||0)+gF*(0.6+Math.min(1.5,x-tf))); c.fastT=performance.now()/1000; gain=gap*PET_RATE*0.45*Math.max(0,1-(x-tf)/0.5);
     c.purr=Math.max(0,c.purr-gap*1.2); if(c.fastM>0.45){ c.purr=0; c.purrBlock=now+1.5; }
@@ -2691,7 +2694,7 @@ function petMove(c,len,zone){ if(nipWild(c))return; c.touchZ=zone; c.touchT=W.ti
 function updatePetIdle(dt){ if(petGrace(PG.c)){ const g=PG.c; if(g.petProg>0)g.petProg=Math.min(0.97,g.petProg+dt*PET_RATE*0.15); g.petLast=W.time; g.petT=Math.max(g.petT,1); }
   if(W.tool!=='hand'||P.mode!=='stroke'||!S.cat)return; const c=S.cat;
   if(performance.now()-(S.last||0)>120){ S.v=(S.v||0)*Math.pow(0.02,dt); c.petIdle=(c.petIdle||0)+dt; }
-  if(c.petIdle>6&&!intro.c&&!bt.c&&!pl.a&&!br.c&&!['flop','sleep'].includes(c.state)){ c.petIdle=0; c.petProg=0; showIcon(c,'bored',1.6); walkAway(c,false); c.leaveT=1.2; S.cat=null; P.mode='none'; } }
+  if(c.petIdle>6&&!intro.c&&!bt.c&&!pl.a&&!br.c&&!['flop','sleep','reunion'].includes(c.state)){ c.petIdle=0; c.petProg=0; showIcon(c,'bored',1.6); walkAway(c,false); c.leaveT=1.2; S.cat=null; P.mode='none'; } }
 // guarded belly: count hand strokes across it; the 2nd one gets the scratch (the full meter still does too)
 function bellySwipe(){ const c=S.cat; if(!c||W.tool!=='hand'||S.len<40||c.state!=='flop'||c.s.aff>=75||c.trap>0)return; let z=null,best=0; for(const k in S.zones)if(S.zones[k]>best){best=S.zones[k];z=k;} if(z!=='belly')return;
   if(W.time-(c.bellySwT??-99)>5)c.bellySw=0; c.bellySwT=W.time; c.bellySw=(c.bellySw||0)+1; rec('bellySwipe',`${c.name} ${c.bellySw}`);
@@ -2884,10 +2887,10 @@ const HINT_HOLD=new Set(['show0','show','feed','litter','carry','shop','wand','w
 // calm pacing: a player who is busy with a cat or a toy is never interrupted, and events get breathing room
 let uiOffT=-99, uiWas=false; const UI_GAP=4, PET_GAP=2; let petUpT=-99; /* lessons wait 2 s after the finger leaves a cat */
 function petRecent(){ if(['stroke','catPending','carry'].includes(P.mode))return true; const t=W.time-PET_GAP; if(petUpT>t)return true; return W.cats.some(c=>(c.lastStroke??-99)>t||(c.buttAnimT??-99)>t||c.carried); } // petting, carrying or butt taps in the last 4 s
-function uiUp(){ return !!ACT.cur||SF.on||!$('#modal').hidden||!!cam.meet||!$('#meet').hidden||lessonOn()||!!tips.cur||!!curHint; }
+function uiUp(){ return !!ACT.cur||PEEKS.length>0||SF.on||!$('#modal').hidden||!!cam.meet||!$('#meet').hidden||lessonOn()||!!tips.cur||!!curHint; }
 function uiGapOk(){ const up=uiUp(), now=performance.now()/1000; if(uiWas&&!up)uiOffT=now; uiWas=up; return !up&&now-uiOffT>=UI_GAP; } // nothing up, and the last one closed 4 s ago
 function playerBusy(){ if(W.time-(W.lastInput||-99)>=6)return false; return (W.tool!=='hand'&&W.tool!=='brush')||!!(S.cat&&S.cat.petT>0)||P.mode==='carry'||P.mode==='stroke'; }
-function eventOn(){ return !!(W.dropoff&&!W.dropoff.gift)||!!W.family||!!W.runaway||!!cam.meet||meetQ.length>0||!!FAM; }
+function eventOn(){ return !!(W.dropoff&&!W.dropoff.gift)||!!W.family||!!W.runaway||!!cam.meet||meetQ.length>0||PEEKS.length>0||!!FAM; }
 function calmTick(){ if(eventOn())W.lastEv=W.time; }
 // adaptive pacing: how fast the player picks things up sets how fast new things arrive
 const PACE={k:null,t0:0,res:null,end:-99};
@@ -2915,7 +2918,7 @@ function tutAny(){ if(lessonUp()){ lessonOffT=W.time; return true; } return !!W.
 function evBusy(){ return eventOn()||cardUp(); }
 function eventVis(){ return !!(W.dropoff&&!W.dropoff.gift)||!!W.family||!!W.runaway||!!cam.meet||!!FAM; } /* an event actually happening (a queued meeting doesn't count) */
 // why events are being held right now (for the play log)
-function holdWhy(){ const r=[]; try{ const L=recLesson(); if(L!=='free')r.push('lesson='+L); if(cardUp())r.push('card'); if(cam.meet)r.push('meet'); if(meetQ.length)r.push('meetQ='+meetQ.length);
+function holdWhy(){ const r=[]; try{ const L=recLesson(); if(L!=='free')r.push('lesson='+L); if(cardUp())r.push('card'); if(cam.meet)r.push('meet'); if(meetQ.length)r.push('meetQ='+meetQ.length); if(PEEKS.length)r.push('peek='+PEEKS.length);
   if(FAM)r.push('birthMoment'); if(W.family)r.push('family:'+W.family.state); if(W.dropoff)r.push('stray'); if(W.runaway)r.push('runaway'); if(playerBusy())r.push('playerBusy'); if(petRecent())r.push('petting');
   if(!uiGapOk())r.push('uiGap'); if(W.paused)r.push('paused'); }catch(e){ r.push('err'); } return r.join(' ')||'none'; }
 function strayCalm(){ return cardUp()||strayBusy()||!!wandForce()||!!(tips.cur&&tips.cur.kind==='flea')||!!fairForce()||W.time-(W.lastEv??-999)<20; } /* an owed stray only waits a short beat after the last event */
@@ -2945,11 +2948,23 @@ function checkCollection(){ W.stat.coatsMax=Math.max(W.stat.coatsMax||0,new Set(
 // meet sheet (pauses play, focuses the new cat, shows everyone at a glance)
 const meetQ=[]; let meetSaved=null;
 function coatNow(c){ if(!c||!c.core)return; ensureBurrs(c); updateScruff(c); updateSheen(c,0); updateFleas(c,0.05); }
-function meet(c,origin,parents,kits){ W.lastEv=W.time; if(origin==='stray'&&W.stat.brushTut&&!c.fleas&&(!W.stat.fleaStray||Math.random()<0.25)){ c.fleas=5+Math.floor(rand(0,4)); c.fleaCaught=true; c.s.groom=Math.min(c.s.groom,30); W.stat.fleaStray=1; } /* first stray after the brush lesson always brings fleas */ coatNow(c); if(kits)kits.forEach(coatNow); meetQ.push({c,origin,parents,kits}); const now=!cam.meet&&!playerBusy()&&!cardUp()&&!lessonBusy()&&!tutAny()&&uiGapOk()&&!petRecent();
+function meet(c,origin,parents,kits){ W.lastEv=W.time; if(origin==='stray'&&W.stat.brushTut&&!c.fleas&&(!W.stat.fleaStray||Math.random()<0.25)){ c.fleas=5+Math.floor(rand(0,4)); c.fleaCaught=true; c.s.groom=Math.min(c.s.groom,30); W.stat.fleaStray=1; } /* first stray after the brush lesson always brings fleas */ coatNow(c); if(kits)kits.forEach(coatNow); if((origin==='stray'||origin==='mama')&&strayCount()>PEEK_FROM){ peekAdd({c,origin,parents,kits}); return; } meetQ.push({c,origin,parents,kits}); const now=!cam.meet&&!playerBusy()&&!cardUp()&&!lessonBusy()&&!tutAny()&&uiGapOk()&&!petRecent();
   rec('meetQ',`${origin} ${(kits||[c]).map(k=>k.name).join(',')} ${now?'now':'held: '+holdWhy()}`);
   if(!now&&origin==='born')for(const k of kits||[c]){ k.unmet=true; k.away=1e9; k.g.visible=false; } /* not seen until introduced */
   if(now)nextMeet(); }
 let meetCur=null;
+/* later strays don't stop play: a small picture with a timer ring in the corner. Tapped in time, it opens the usual welcome; left alone, the stray just walks in */
+const PEEK_FROM=10, PEEK_T=5, PEEKS=[];
+function peekAdd(m){ const ks=m.kits||[m.c], b=document.createElement('button'), k={m,ks,t:PEEK_T,b}; b.setAttribute('aria-label','Stray cat');
+  const im=m.origin==='mama'?famPhoto([m.c],ks.filter(q=>q!==m.c)):portrait(m.c); b.innerHTML=`${im?`<img alt="" src="${im}">`:PAWS}<svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="42"/><circle cx="46" cy="46" r="42" pathLength="100"/></svg>`;
+  k.ring=b.querySelectorAll('circle')[1]; b.onclick=()=>{ if(!PEEKS.includes(k)||peekHeld())return; peekDrop(k); rec('peek','tapped '+ks.map(q=>q.name).join(',')); meetQ.unshift(m); nextMeet(); };
+  PEEKS.push(k); $('#peek').prepend(b); peekStack(); rec('peek','shown '+ks.map(q=>q.name).join(',')); Snd.pop(); }
+function peekStack(){ PEEKS.forEach((k,i)=>k.b.classList.toggle('b',i>0)); }
+function peekDrop(k){ PEEKS.splice(PEEKS.indexOf(k),1); k.b.remove(); peekStack(); }
+function peekHeld(){ return W.paused||!!cam.meet||!!ACT.cur||SF.on||!$('#modal').hidden||lessonOn()||!!tutLock()||!!tips.cur||firstAdopt(); } /* a lesson or something else is on screen: the ring waits */
+function peekTick(dt){ if(!PEEKS.length)return; const held=peekHeld(); $('#peek').classList.toggle('off',held);
+  for(const k of PEEKS.slice()){ if(!k.ks.some(c=>c.gateWait&&W.cats.includes(c))){ peekDrop(k); continue; } if(held)continue; k.t-=dt; k.ring.style.strokeDashoffset=100*(1-Math.max(0,k.t)/PEEK_T);
+    if(k.t<=0){ peekDrop(k); rec('peek','walks in '+k.ks.map(q=>q.name).join(',')); k.ks.forEach((c,i)=>strayIn(c,i*0.9)); } } }
 function nextMeet(){
   const m=meetQ.shift(); meetCur=m||null;
   if(!m){ W.paused=false; cam.meet=null; $('#meet').hidden=true; if(meetSaved){ cam.want=meetSaved; meetSaved=null; } handVis(); return; }
@@ -3367,7 +3382,7 @@ const HINTS=[
   {id:'helper',when:()=>!paidN()&&(W.cats.length>8||W.stat.needHelp)&&shopCan(SHOP.find(x=>x.id==='helper')),el:'#bShop',g:'tap',label:()=>hIco(IC.helper),done:()=>paidN()>0},
   {id:'grow',when:()=>W.level===1&&!!W.stat.gift&&shopCan(SHOP.find(x=>x.id==='expand')),/* after the catch-up gift: walk them to the bigger meadow */el:'#bShop',g:'tap',label:()=>hIco(IC.expand),done:()=>W.level>1},
   {id:'buyFood',when:()=>outOfFood(),el:'#bShop',g:'tap',label:()=>hIco(IC.food),done:()=>(W.food||0)+(W.premium||0)>0,redo:true,pri:true},
-  {id:'calm',when:()=>!!reuTutCat(),at:()=>bodyOf(reuTutCat()),g:'stroke',label:()=>hIco(STRESS,26)+'<svg viewBox="0 0 24 24" width="20" height="22" style="vertical-align:middle;margin:0 2px"><path d="M3 12h15m-6-6l6 6-6 6" fill="none" stroke="#b9a89a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'+hIco(H_HEART,26),done:()=>!reuTutCat()},
+  {id:'calm',when:()=>!!reuTutCat(),at:()=>bodyOf(reuTutCat()),g:'stroke',label:()=>{ const q=reuTutCat(); return q&&q.reunion.fun?hIco(H_HEART,26)+hIco(H_HEART,26):hIco(STRESS,26)+'<svg viewBox="0 0 24 24" width="20" height="22" style="vertical-align:middle;margin:0 2px"><path d="M3 12h15m-6-6l6 6-6 6" fill="none" stroke="#b9a89a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'+hIco(H_HEART,26); },done:()=>!reuTutCat()},
   {id:'space',when:()=>W.cats.length>=LV().cap&&W.level<4&&shopCan(SHOP.find(x=>x.id==='expand')),/* only when the bigger meadow can actually be bought */el:'#bShop',g:'tap',label:()=>hIco(IC.expand),done:()=>W.cats.length<LV().cap,redo:true},
 ];
 const HINT_WAIT=60, HINT_AWAY=240; const hintDone=new Set(), hintRetry={}; let curHint=null, hintT=0, hintGap=0;
@@ -3394,7 +3409,7 @@ const STRESS='<circle cx="12" cy="13" r="7.5" fill="#b3a497"/><path d="M5 5l2.5 
 function outOfFood(){ return W.started&&(W.food||0)<=0&&!((W.premium||0)>0)&&active().filter(c=>!c.outside&&c.s.full<30).length>2; } /* no meals left and 3+ hungry cats */
 function foodAid(){ /* can't afford a bag of kibble: a neighbour drops off just enough */ const it=SHOP.find(x=>x.id==='food'), need=it.cost()-W.money; if(need<=0)return;
   W.money+=need; hud(); Snd.coin(); W.stat.foodAid=(W.stat.foodAid||0)+1; rec('foodAid','$'+need); const jp=W.jarPos?W.jarPos.clone().setY(1.2):new V3(0,1.5,-LV().half-1); floatWorld(jp,'+$'+need); toast(`${hIco(IC.food,26)} A neighbour chipped in for kibble! +$${need}`,'badge',3600); }
-function reuTutCat(){ return W.cats.find(c=>c.state==='reunion'&&c.reunion&&c.reunion.tut&&c.reunion.n<5)||null; }
+function reuTutCat(){ return W.cats.find(c=>c.state==='reunion'&&c.reunion&&(c.reunion.tut||c.reunion.teach)&&c.reunion.n<5)||null; }
 function priHint(){ /* the bigger meadow: shown at the next calm second, ahead of the usual lesson queue */
   { const h=HINTS.find(x=>x.id==='calm'); if(reuTutCat()&&W.hints&&W.started&&!W.paused&&(!curHint||curHint.id==='find')){ if(curHint)hideHint(); return h; } } /* the found cat needs calming: first, always */
   if(curHint||hintGap>0||!W.hints||!W.started||W.paused||W.stat.aday)return null;
@@ -3809,12 +3824,25 @@ function runJumpSpot(){ const TO=tallObst(), B=bnd(), cp=camera.position, C=[]; 
   for(const [a,b,nx,nz,sd] of sides){ const L=Math.hypot(b[0]-a[0],b[1]-a[1]), n=Math.ceil(L/1.1); for(let i=0;i<n;i++){ const f=(i+0.5)/n, x=a[0]+(b[0]-a[0])*f, z=a[1]+(b[1]-a[1])*f; if(f<0.08||f>0.92)continue; if(TO.some(([ox,oz,r])=>{ const al=clamp(-((ox-x)*nx+(oz-z)*nz),0,1.2); return Math.hypot(x-nx*al-ox,z-nz*al-oz)<r+0.45; }))continue; /* room to jump */ const d=Math.hypot(x-cp.x,z-cp.z); C.push({x,z,nx,nz,sd,w:d*d*d}); } }
   let r=Math.random()*C.reduce((a,q)=>a+q.w,0); for(const q of C){ r-=q.w; if(r<=0)return q; } return C[0]; }
 function spotSide(x,z){ const B=bnd(), e=[[x-B.x1,'e'],[B.x0-x,'w'],[B.z0-z,'n'],[z-B.z1,'s']].sort((a,b)=>b[0]-a[0]); return e[0][1]; }
+/* a hiding place near (x0,z0) where the cat, and the small circle it walks there, stays in view: not behind or inside a building, haystack, rock or bush. Trees don't count, they fade. */
+const HR=new THREE.Raycaster();
+function openSpot(x0,z0){ if(!decorGroup)return [x0,z0]; decorGroup.updateMatrixWorld(true); const h=LV().half, B=bnd(), M=[], T=[], v=new V3(), bx=new THREE.Box3(); 
+  decorGroup.traverse(o=>{ if(!o.isMesh||o.isInstancedMesh||!o.visible)return; const g=o.geometry; if(!g.boundingSphere)g.computeBoundingSphere(); const r=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis(); v.setFromMatrixPosition(o.matrixWorld);
+    if(Math.hypot(v.x-x0,v.z-z0)>r+9||TREES.some(t=>t===o.parent))return; if(bx.setFromObject(o).max.y>0.25)M.push(o); });
+  for(const t of TREES){ v.setFromMatrixPosition(t.matrixWorld); if(Math.hypot(v.x-x0,v.z-z0)<8)T.push([v.x,v.z,0.18*t.scale.x+0.3]); }
+  const D=[[CAM_TH0,3],[cam.theta,3],[CAM_TH0-0.45,1],[CAM_TH0+0.45,1]].map(([t,w])=>[new V3(Math.sin(0.98)*Math.sin(t),Math.cos(0.98),Math.sin(0.98)*Math.cos(t)),w]), down=new V3(0,-1,0), P=[[0,0],[0.9,0],[-0.9,0],[0,0.9],[0,-0.9],[0.64,0.64],[-0.64,0.64],[0.64,-0.64],[-0.64,-0.64]];
+  const hit=(x,y,z,d,far)=>{ HR.set(v.set(x,y,z),d); HR.far=far; return HR.intersectObjects(M,false).length>0; };
+  const cost=(x,z)=>{ let k=0; for(const [a,b] of P){ const X=x+a, Z=z+b; if(hit(X,6,Z,down,5.85)||T.some(q=>Math.hypot(X-q[0],Z-q[1])<q[2]))k+=6; for(const [d,w] of D)if(hit(X,0.45,Z,d,14))k+=w; else if(hit(X,0.2,Z,d,14))k+=w*0.5; } return k; };
+  let best=null, bk=1e9; for(let r=0;r<=5;r+=0.6){ const n=r?Math.ceil(r*4):1; for(let i=0;i<n;i++){ const a=i/n*6.283, x=x0+Math.cos(a)*r, z=z0+Math.sin(a)*r;
+      if(r&&(inB(x,z,-1.7)||Math.abs(z+h+9.5)<2.3||Math.abs(x)<5.5&&z<-h&&z>-h-8||Math.hypot(x-(B.x1+4.2),z-h*0.3)<3.2||outPondD(x,z)<OP_R+1.2))continue;
+      const k=cost(x,z)+r*0.4; if(k<bk){ bk=k; best=[x,z]; } } if(bk<=r*0.4+0.3)break; }
+  return best; }
 function runaway(c){ const h=LV().half, B=bnd(), J=runJumpSpot(), opp={n:'s',s:'n',e:'w',w:'e'};
   const ji=new V3(J.x-J.nx*0.5,0,J.z-J.nz*0.5), jo=new V3(J.x+J.nx*0.85,0,J.z+J.nz*0.85);
   const spots=(W.hideSpots||[{p:[1.6,-h-2.6]}]).map(q=>({q,sd:spotSide(q.p[0],q.p[1])})).filter(o=>o.sd!==opp[J.sd]);
   const sp=(spots.length?spots:[{q:pick(W.hideSpots||[{p:[1.6,-h-2.6]}]),sd:'n'}]).sort((a,b)=>Math.hypot(a.q.p[0]-jo.x,a.q.p[1]-jo.z)-Math.hypot(b.q.p[0]-jo.x,b.q.p[1]-jo.z))[0];
-  const pts=[ji,jo]; if(sp.sd!==J.sd){ const E=[J.sd,sp.sd]; pts.push(new V3(E.includes('e')?B.x1+1.4:B.x0-1.4,0,E.includes('n')?B.z0-1.4:B.z1+1.4)); } /* round the corner, outside the fence */ pts.push(new V3(sp.q.p[0],0,sp.q.p[1]));
-  c.outside=true; if(tag.c===c)tag.c=null; walkPath(c,planTo(c,ji.x,ji.z).concat(pts.slice(1).map(v=>v.clone())),'hide',1.3); c.flick=1; /* around obstacles to the fence, over it, then off to hide */
+  const pts=[ji,jo]; if(sp.sd!==J.sd){ const E=[J.sd,sp.sd]; pts.push(new V3(E.includes('e')?B.x1+1.4:B.x0-1.4,0,E.includes('n')?B.z0-1.4:B.z1+1.4)); } /* round the corner, outside the fence */ { const o=openSpot(sp.q.p[0],sp.q.p[1]); pts.push(new V3(o[0],0,o[1])); }
+  c.runFun=runKind(c)==='zoom'; /* off on an adventure, not upset */ c.outside=true; if(tag.c===c)tag.c=null; walkPath(c,planTo(c,ji.x,ji.z).concat(pts.slice(1).map(v=>v.clone())),'hide',1.3); c.flick=1; /* around obstacles to the fence, over it, then off to hide */
   if(!pawMat)pawMat=new THREE.MeshBasicMaterial({map:iconTexture('paw'),transparent:true,depthWrite:false});
   const trail=[];
   W.runaway={c,t:0,trail,pawI:0,lastPaw:null,pts,jump:new V3(J.x,0,J.z),jo:jo.clone(),trailMid:jo.clone().setY(0.1),looking:false,notified:false}; W.lastRun=W.time; }
@@ -3828,15 +3856,15 @@ function clearTrail(){ if(W.runaway)for(const m of W.runaway.trail)scene.remove(
 function foundCat(c){ if(c.state!=='hiding')return; c.s.aff=Math.min(100,c.s.aff+6); c.s.aff=Math.min(100,c.s.aff+3); W.stat.found++; spawnFx('h',c.g.position.clone().setY(0.9),5,.4); Snd.chirp(); floatWorld(c.g.position.clone().setY(1.2),'Found you!'); reunionStart(c); }
 const REU_NOTES=[659,784,880,1047,1319];
 function wildTick(dt){ for(const c of W.cats){ if(c.wildMeow==null)continue; if(!c.carried){ c.wildMeow=null; continue; } c.wildMeow-=dt; if(c.wildMeow<=0){ c.wildMeow=rand(1.0,1.5); Snd.meow(1.22+0.1*Math.random(),0.8,0.35); } } } /* grabbed before it calmed: loud meows while held */
-function reunionStart(c){ if(W.tool!=='hand')setTool('hand'); /* calming takes a hand, not a brush */ clearTrail(); $('#missing').hidden=true; runBlock(false); c.hideC=null; c.reunion={n:0,t:0,hopT:0.35,meowT:0.15,tut:!W.stat.reuTut}; setState(c,'reunion'); c.speed=0; { const p=c.g.position; c.heading=Math.atan2(camera.position.x-p.x,camera.position.z-p.z); } /* straight at you */ }
-function reunionTick(c,dt){ const U=c.reunion; if(!U){ setState(c,'idle',1); return; } U.t+=dt; c.speed=lerp(c.speed,0,Math.min(1,dt*6)); const cp=camera.position; c.heading=angLerp(c.heading,Math.atan2(cp.x-c.g.position.x,cp.z-c.g.position.z),Math.min(1,dt*5)); /* faces you */
+function reunionStart(c){ if(W.tool!=='hand')setTool('hand'); /* calming takes a hand, not a brush */ clearTrail(); $('#missing').hidden=true; runBlock(false); c.hideC=null; c.reunion={n:0,t:0,hopT:0.35,meowT:0.15,tut:!W.stat.reuTut&&!c.runFun,fun:!!c.runFun,teach:!!c.runFun&&(bellyTeach()||!W.stat.runFunN)}; if(c.runFun){ W.stat.runFunN=(W.stat.runFunN||0)+1; rec('reunion','belly rub '+c.name); } setState(c,'reunion'); c.speed=0; if(!c.runFun){ const p=c.g.position; c.heading=Math.atan2(camera.position.x-p.x,camera.position.z-p.z); } /* straight at you */ }
+function reunionTick(c,dt){ const U=c.reunion; if(!U){ setState(c,'idle',1); return; } U.t+=dt; c.speed=lerp(c.speed,0,Math.min(1,dt*6)); if(U.fun){ /* lying belly up, waiting for a rub */ U.icT=(U.icT??0.8)-dt; if(U.icT<=0&&!(P.mode==='stroke'&&S.cat===c)){ U.icT=rand(4,6); showIcon(c,'h',1.6); Snd.chirp(); } return; } const cp=camera.position; c.heading=angLerp(c.heading,Math.atan2(cp.x-c.g.position.x,cp.z-c.g.position.z),Math.min(1,dt*5)); /* faces you */
   const k=U.n/5, held=P.mode==='stroke'&&S.cat===c; if(held)U.petted=true; U.hopT-=dt; if(!U.petted&&U.hopT<=0&&!(c.hopT>0)&&Math.abs(angDiff(c.heading,Math.atan2(cp.x-c.g.position.x,cp.z-c.g.position.z)))<0.3){ hop(c,0.36-0.24*k,0.5-0.1*k); U.hopT=lerp(0.75,2.4,k)*rand(0.85,1.15); } /* hops up at you, calmer with every pet */
   if(U.tut&&U.n<5){ U.icT=(U.icT||0)-dt; if(U.icT<=0){ U.icT=2.6; showIcon(c,'huff',1.4); } } /* first reunion: it is stressed */
   U.meowT-=dt; if(U.meowT<=0){ U.meowT=lerp(1.2,3.4,k)*rand(0.8,1.2); Snd.meow(1.18+0.12*Math.random()-0.12*k,0.8*(1-0.75*k),0.35*(1-k)); }
   } /* left alone too long: it heads home by itself */
-function reunionPet(c){ const U=c.reunion; if(!U)return; U.n++; c.purr=Math.max(c.purr,0.3+0.12*U.n); U.hopT=Math.max(U.hopT,1.2); U.meowT=Math.max(U.meowT,1.4);
-  spawnFx('h',c.g.position.clone().setY(0.9),1+U.n,0.3,0.3); if(Snd.ac)Snd.note(REU_NOTES[Math.min(4,U.n-1)],Snd.ac.currentTime,0.16,0.5,'sine');
-  if(U.n>=5){ c.reunion=null; c.s.aff=Math.min(100,c.s.aff+40); spawnFx('h',c.g.position.clone().setY(1),16,0.8,0.5); Snd.chime(); c.purr=1; c.slowBlink=1.9; c.reuHalf=false; if(U.tut){ W.stat.reuTut=1; c.reuHome=true; c.pathEnd=null; hideHint(); setState(c,'idle',4); rec('reunion','boop lesson'); setTimeout(()=>{ if(c.reuHome)startBlinkTut(c,true); },1400); } else W.runaway?comeHome(c):outsideHome(c); } } /* calm: a burst of love, then home */
+function reunionPet(c){ const U=c.reunion; if(!U)return; U.n++; if(U.fun)W.stat.belly++; if(U.fun&&W.stat.belly>=3)unlock('belly'); c.purr=U.fun?1:Math.max(c.purr,0.3+0.12*U.n); U.hopT=Math.max(U.hopT,1.2); U.meowT=Math.max(U.meowT,1.4);
+  spawnFx('h',c.g.position.clone().setY(0.9),1+U.n,0.3,0.3); if(U.fun)Snd.bstep(U.n-1); else if(Snd.ac)Snd.note(REU_NOTES[Math.min(4,U.n-1)],Snd.ac.currentTime,0.16,0.5,'sine');
+  if(U.n>=5){ c.reunion=null; c.s.aff=Math.min(100,c.s.aff+40); spawnFx('h',c.g.position.clone().setY(1),16,0.8,0.5); Snd.chime(); c.purr=1; c.slowBlink=1.9; c.reuHalf=false; c.runFun=false; if(U.tut){ W.stat.reuTut=1; c.reuHome=true; c.pathEnd=null; hideHint(); setState(c,'idle',4); rec('reunion','boop lesson'); setTimeout(()=>{ if(c.reuHome)startBlinkTut(c,true); },1400); } else W.runaway?comeHome(c):outsideHome(c); } } /* calm: a burst of love, then home */
 function outsideHome(c){ c.outside=true; walkPath(c,gateRoute(c.g.position),'home',1.0); } /* dropped outside the fence: back in through the gate */
 function comeHome(c){ const R=W.runaway, h=LV().half; clearTrail(); $('#missing').hidden=true; runBlock(false); let back=[];
   if(R)R.jBack=true; const p=c.g.position; back=inB(p.x,p.z,0)?[new V3(rand(-1,1),0,-h+2)]:gateRoute(p); walkPath(c,back,'home',1.0); }
@@ -3896,11 +3924,14 @@ function pickForHome(c){ const f=W.family; if(!f){ W.pickHome=false; return; }
   if((c.fairs||0)>=2&&!champOk){ champAsk(c); return; }
   W.pickHome=false; f.state='walking'; f.cat=c; renderFamily('Saying hello…'); tag.c=null;
   const [fr,bv]=bestFriend(c); f.mate=fr&&bv>=65&&homeNow(fr)&&!fr.carried&&fr.state!=='path'?fr:null; /* a bonded pair meets the family together */
-  const G=famGx(f); walkTo(c,G+(f.mate?-0.6:rand(-.2,.2)),-LV().half+0.85,'greet',0.9); if(f.mate){ tag.c=null; walkTo(f.mate,G+0.95,-LV().half+0.95,'greet',0.9); } /* room for both to roll over */ }
+  const G=famGx(f); walkTo(c,G+(f.mate?-0.6:rand(-.2,.2)),-LV().half+0.85,'greet',0.9); if(f.mate){ tag.c=null; const gd=k=>Math.hypot(k.g.position.x-G,k.g.position.z+LV().half); walkTo(f.mate,G+0.95,-LV().half+0.95,'greet',clamp(0.9*gd(f.mate)/Math.max(1,gd(c)),0.9,1.5)); /* a friend further off hurries */ } /* room for both to roll over */ }
+/* the bonded partner is still on its way: the family waits for it. Knocked off course, it sets out again */
+function mateLate(f,dt){ const m=f.mate; if(!m||f.decided||m.state==='greet'||(f.lateT||0)>75)return false; if(!W.cats.includes(m)||m.leaving||m.outside||m.away>0){ f.mate=null; return false; }
+  f.lateT=(f.lateT||0)+dt; if(!m.carried&&m.state!=='path'&&!(m.hopT>0)){ f.sendT=(f.sendT??0)-dt; if(f.sendT<=0){ f.sendT=2; walkTo(m,famGx(f)+0.95,-LV().half+0.95,'greet',1.3); } } return true; }
 function mateFlop(f,m){ m.greetFlop=Math.random()<0.6?2:1; const fm=f.members[0].g.position, cp=m.g.position, fd=Math.atan2(fm.x-cp.x,fm.z-cp.z); m.heading=fd+BELLY_SIDE*(m.greetFlop===2?1.45:1.25); m.purr=1; showIcon(m,'h',1.8); spawnFx('h',cp.clone().setY(0.7),3,0.4,0.3); } /* the bonded partner rolls over too */
 function mateBack(f){ const m=f&&f.mate; if(m)m.greetFlop=0; if(m&&!m.leaving&&['path','greet'].includes(m.state))backFromGate(m); if(f)f.mate=null; }
 const BELLY_SIDE=-1; // which way to turn so a roll (core rz>0) shows the belly toward a target
-function famGreet(c){ const f=W.family; f.state='greet'; f.greetT=3.4; f.decided=false; f.mateT=null; c.greetFlop=0; setState(c,'greet'); f.members[0].kneel=true; c.heading=Math.PI; showIcon(c,'sniff',1.3);
+function famGreet(c){ const f=W.family; f.state='greet'; f.greetT=3.4; f.decided=false; f.mateT=null; f.lateT=0; f.sendT=0; c.greetFlop=0; setState(c,'greet'); f.members[0].kneel=true; c.heading=Math.PI; showIcon(c,'sniff',1.3);
   f.match=c.trait===f.want||(c.s.aff>=75&&Math.random()<0.5)||Math.random()<0.15; f.scruffy=c.s.groom<GROOM_HOME&&c.s.aff<90; if(f.scruffy)f.match=false;
   if(!W.homes.length){ f.scruffy=c.s.groom<FLEA_AT; f.match=!f.scruffy&&c.s.aff>=25&&c.s.health>=30; } /* the first adoption should succeed */ }
 function backFromGate(c){ walkTo(c,famGx(W.family)+rand(-1,1),-LV().half+2.6,'back',1); }
@@ -4435,7 +4466,8 @@ function extraUpdate(dt){
     if(f.state==='walking'&&f.cat&&f.cat.state!=='path'){ f.state='wait'; f.cat=null; renderFamily(); }
     if(W.pickHome&&!W.cats.some(readyHome)){ W.pickHome=false; renderFamily(); }
     if(!['bye','leaving'].includes(f.state)&&f.t>150)familyLeave("We'll come back!");
-    if(f.state==='greet'&&f.greetT>0){ f.greetT-=dt; const c=f.cat;
+    if(f.state==='greet'&&f.greetT>0&&mateLate(f,dt)){ f.t-=dt; }
+    else if(f.state==='greet'&&f.greetT>0){ f.greetT-=dt; const c=f.cat;
       { const m=f.mate; if(f.decided&&f.match&&m&&m.state==='greet'&&!m.greetFlop){ f.mateT=(f.mateT??rand(0.2,0.5))-dt; if(f.mateT<=0)mateFlop(f,m); } }
       // after a short sniff the cat decides: roll over on its side for them, or turn its back and go home
       if(!f.decided&&f.greetT<=2.1){ f.decided=true;
@@ -4656,7 +4688,7 @@ function actLights(dt){ const L=ACT.lights; if(!L||!L.length)return; const sky=A
 /* ================= LOOP ================= */
 let bondT=0, famT=0, slowT=0, birdT=8;
 function update(dt){
-  W.time+=dt;
+  W.time+=dt; peekTick(dt);
   if(P.mode==='catPending'&&!P.moved&&(W.tool==='hand'||W.tool==='brush')&&!(tutLock()||{}).noCarry){ const e=performance.now()-P.t0, r=$('#ring');
     if(e>PICK_SHOW){ r.hidden=false; r.style.transform=`translate(${P.hx}px,${P.hy}px)`; r.style.setProperty('--p',clamp((e-PICK_SHOW)/(PICK_MS-PICK_SHOW),0,1)); }
     if(e>PICK_MS)startCarry(P.cat); }
@@ -5248,7 +5280,7 @@ $('#bPlay').onclick=()=>{ if(hasSave){ try{ loadGame(saved); fixNames(); }catch(
 if(hasSave){ try{ loadGame(saved); fixNames(); }catch(e){ console.error(e); } } begin();
 $('#bNew').onclick=()=>{ try{ localStorage.removeItem(SAVE); localStorage.removeItem(SNAP_KEY); }catch(e){} SNAPS=[]; boardSync(true); begin(); };
 setInterval(saveGame,15000); addEventListener('pagehide',saveGame); document.addEventListener('visibilitychange',()=>{ if(document.hidden)saveGame(); });
-window.__wm={GAMES,setGames,ACT,actForce,actInvite,actStart,actEnd,actTap,actKinds,actFree, actWhy:()=>[actFree(),uiGapOk(),!petRecent(),!strayDue,!famDue(),!playerBusy()].map(Number).join(""),hsFound,explore,goEat,buildLures,busyAt,expand,placeFor,decide,COATS,arriveStray,gateNow:()=>[gateOpen,gate2Open],strayGxSet:x=>(strayGx=x),helpers,makeHelper,updateHelper,reachSpot,collide,clearAt,clearSpot,laneTick,EVE,EARN,earnStep,earnDue,eveLate,hintDone,setTool,dayAt:v=>v==null?dayT:(dayT=v),roofAtGate,roofsOffGate,itemSpotOk,roomCat,roomLane,roomTick,roomSpot,showHint,hideHint,curHintId:()=>curHint&&curHint.id,startIntro,br,ROOM_R,outPond,outPondD,outShore,pondDetour,runaway,comeHome,outsideHome,dropCat,postcard,PAIR_ALL,PAIR_SILLY,PAIR,PK,perchStand,buildDecor,bigDecor,decorGap,placeSpot,goTo,partsOf,showReady,enterShow,RealMeow,setCatState:setState,startCarry,dropCat,pickForHome,homeNow,readyHome,pickAim,perchHead,brushScrub,nipStart,nipWild,icT,openShop,treeTap,buttTap,reunionStart,climbStart,scrPole,perchPick,leapClear,spotW,trunks,EARN,earnDue,earnStep,startBrushTut,catScrBox,demoOk,thClamp,LK,freeSpot,strayCount,toyBought,occ,strayInfo:()=>({strayDue,strayLast,strayT}),purrBuzz,VIB,ptr:P,boopAsk,setBD2:(a,b,c)=>{ BD_TOP=a; BD_UP=b; if(c)BD_TIP=c; },demoScene,setBD:(d,t,n)=>{ BD_DIR=d; BD_TIP=t; if(n)BD_NOSE=n; },blinkBack,buttMarkTick,patGesture,showTip,endTip,tips,BUTT_TIP,demoBad,BD,boopDemoTick,demoBoop,startBlinkTut,bt,demoWarp,demoWarn,DM,demoShow,demoH,demoSurf,GOV,govApply,sun,mateFlop,adayLater,skipNight,dayNow:()=>dayT,setDay:v=>{ dayT=v; },splashLeap,pondAhead,ponds,useItem,ballCall,MUG_LOOK,MUG_CAM,MUG_RECT,postcard,carQ,cars,queueCar,queueLeave,vaultOver,giveTreat,treatUI,pickForHome,addBond,getBond,belly,renderer,scene,setCollar,P,pickAt,items,startItemMove,moveItemTo,dropItem,itemSpotOk,startAday,endAday,adayHome,showIcon,pondPads,tapWildlife,toScreen,openStars,openShop,upCost,SHOP,volGear,bellyBusy,bellyTeach,readyHome,homeLock,demoGood,setPT,pl,startPairTut,endPairTut,setTool,tutLock,arriveStray,meetQ,strayIn,nextMeet,holdWhy,famPhoto,startCarry,updateAch,addBond,updateCamera,camUser,LV,gateSt:()=>({open:gateOpen,rot:gateHinge&&gateHinge.rotation.y}),helpers,makeHelper,runaway,S,finishStroke,planTo,walkTo,addItem,makeCat,cam,belly,showTip,tips,BELLY_TIP,DM,demoShow,boxPhoto,arriveStray,startPairTut,endPairTut,pl,shopForce,guidePick,curHintId:()=>curHint&&curHint.id,birth,meetQ,holdWhy,recText,buttTap,setButtHead:(x,z,y)=>{ BUTT_HX=x; BUTT_HZ=z; BUTT_HY=y; },AW,cardQ,uiGapOk,petRecent,PACE,evGap,teachOk,LT,achPush,flopLook,i18nMiss:T.miss,LANG,tutAny,evBusy,addBond,forceEv:()=>{ strayT=0; visitT=0; runT=0; weather.t=0; tryFamily(); },Snd,pickAt,setButtAim:(y,z)=>{BUTT_AIM=[y,z];},dropCat,wandForce,runaway,setRunMeow:(a,b,c)=>{ RUN_MEOW0=a; RUN_PEAK=b; RUN_SWELL=c; },setMouseScare:v=>{MOUSE_SCARE=v;},setButtZoom:v=>{BUTT_ZOOM=v;},fairForce,camera,shopForce,getHint:()=>curHint,startCarry,tutLock,mixHex,catScreenH,playerBusy,calmHold,eventOn,coatNow,tolFast,rPhase,metroLearn,updateBeat,shopRefresh,openShop,tempoOf,tempoTol,strokeT,updateTempo,S,endPairTut,strayHold,endBrushTut,openShop,weather,tickAll:(dt)=>{ const t=performance.now()/1000; update(dt); for(const c of W.cats)animateCat(c,dt,t); updateWand(dt,t); updateLaser(t); updateFamilyMeshes(dt,t); updateFx(dt); },snapNow,snapTake,snapFrame,snapBlocked,snapRay,snapMoments,snapTick,openSnap,getSnaps:()=>SNAPS,strayGap,getStrayT:()=>strayT,setShot:(y,c,a)=>{ SHOT_YAW=y; SHOT_CAM=c; SHOT_AT=a; },firstBye,cars,pickForHome,HINTS,showReady,updateTag,lessonOn,TREES,fadeTrees,tips,showTip,FLEA_TIP,owls,boopOwl,owlTrees,ensureBurrs,updateScruff,dustPuff,updateFleas,laser,wand,openWall,openCard,boardSync,drawBoard,wallCards,get cardBoard(){return cardBoard;},animateCat,tutQuiet,lessonCat,steerAround,obstAround,moveToward,cam,makeHelper,owls,owlHoot,helpers,personMesh,petMove,S,mice,br,startBrushTut,pondFish,petReact,giftFood,updateSafetyNet,postcard,CARD_SCENES,burrCount,brushScrub,scruffiest,firstAdopt,slowNag,showSlow,floatHourglass,guidePick,toScreen,catScreenH,step:dt=>{ update(dt); updateCamera(dt); renderer.render(scene,camera); },focusClose,leaveClose,BREEDS,exoticCoat,makeCat,applyAge,arriveStray,scratchFx,pl,startPairTut,tips,bt,startBlinkTut,tag,intro,startIntro,endIntro,fairShot,returnFromShow,W,items,cam,cars,startRomp,setDay:v=>{dayT=v;},setCollar,openCollars,P,startDropoff,updateFamilyMeshes,helpers,birds,spawnFamily,runaway,readyHome,saveGame,loadGame,pickForHome,buildItem,boop,buttTap,tapWildlife,update,enterShow,openShop,snapshot,onStroke,startCarry,makeHelper,addItem,weather,setTool,arriveStray,birth,meet};
+window.__wm={openSpot,PEEKS,GAMES,setGames,ACT,actForce,actInvite,actStart,actEnd,actTap,actKinds,actFree, actWhy:()=>[actFree(),uiGapOk(),!petRecent(),!strayDue,!famDue(),!playerBusy()].map(Number).join(""),hsFound,explore,goEat,buildLures,busyAt,expand,placeFor,decide,COATS,arriveStray,gateNow:()=>[gateOpen,gate2Open],strayGxSet:x=>(strayGx=x),helpers,makeHelper,updateHelper,reachSpot,collide,clearAt,clearSpot,laneTick,EVE,EARN,earnStep,earnDue,eveLate,hintDone,setTool,dayAt:v=>v==null?dayT:(dayT=v),roofAtGate,roofsOffGate,itemSpotOk,roomCat,roomLane,roomTick,roomSpot,showHint,hideHint,curHintId:()=>curHint&&curHint.id,startIntro,br,ROOM_R,outPond,outPondD,outShore,pondDetour,runaway,comeHome,outsideHome,dropCat,postcard,PAIR_ALL,PAIR_SILLY,PAIR,PK,perchStand,buildDecor,bigDecor,decorGap,placeSpot,goTo,partsOf,showReady,enterShow,RealMeow,setCatState:setState,startCarry,dropCat,pickForHome,homeNow,readyHome,pickAim,perchHead,brushScrub,nipStart,nipWild,icT,openShop,treeTap,buttTap,reunionStart,climbStart,scrPole,perchPick,leapClear,spotW,trunks,EARN,earnDue,earnStep,startBrushTut,catScrBox,demoOk,thClamp,LK,freeSpot,strayCount,toyBought,occ,strayInfo:()=>({strayDue,strayLast,strayT}),purrBuzz,VIB,ptr:P,boopAsk,setBD2:(a,b,c)=>{ BD_TOP=a; BD_UP=b; if(c)BD_TIP=c; },demoScene,setBD:(d,t,n)=>{ BD_DIR=d; BD_TIP=t; if(n)BD_NOSE=n; },blinkBack,buttMarkTick,patGesture,showTip,endTip,tips,BUTT_TIP,demoBad,BD,boopDemoTick,demoBoop,startBlinkTut,bt,demoWarp,demoWarn,DM,demoShow,demoH,demoSurf,GOV,govApply,sun,mateFlop,adayLater,skipNight,dayNow:()=>dayT,setDay:v=>{ dayT=v; },splashLeap,pondAhead,ponds,useItem,ballCall,MUG_LOOK,MUG_CAM,MUG_RECT,postcard,carQ,cars,queueCar,queueLeave,vaultOver,giveTreat,treatUI,pickForHome,addBond,getBond,belly,renderer,scene,setCollar,P,pickAt,items,startItemMove,moveItemTo,dropItem,itemSpotOk,startAday,endAday,adayHome,showIcon,pondPads,tapWildlife,toScreen,openStars,openShop,upCost,SHOP,volGear,bellyBusy,bellyTeach,readyHome,homeLock,demoGood,setPT,pl,startPairTut,endPairTut,setTool,tutLock,arriveStray,meetQ,strayIn,nextMeet,holdWhy,famPhoto,startCarry,updateAch,addBond,updateCamera,camUser,LV,gateSt:()=>({open:gateOpen,rot:gateHinge&&gateHinge.rotation.y}),helpers,makeHelper,runaway,S,finishStroke,planTo,walkTo,addItem,makeCat,cam,belly,showTip,tips,BELLY_TIP,DM,demoShow,boxPhoto,arriveStray,startPairTut,endPairTut,pl,shopForce,guidePick,curHintId:()=>curHint&&curHint.id,birth,meetQ,holdWhy,recText,buttTap,setButtHead:(x,z,y)=>{ BUTT_HX=x; BUTT_HZ=z; BUTT_HY=y; },AW,cardQ,uiGapOk,petRecent,PACE,evGap,teachOk,LT,achPush,flopLook,i18nMiss:T.miss,LANG,tutAny,evBusy,addBond,forceEv:()=>{ strayT=0; visitT=0; runT=0; weather.t=0; tryFamily(); },Snd,pickAt,setButtAim:(y,z)=>{BUTT_AIM=[y,z];},dropCat,wandForce,runaway,setRunMeow:(a,b,c)=>{ RUN_MEOW0=a; RUN_PEAK=b; RUN_SWELL=c; },setMouseScare:v=>{MOUSE_SCARE=v;},setButtZoom:v=>{BUTT_ZOOM=v;},fairForce,camera,shopForce,getHint:()=>curHint,startCarry,tutLock,mixHex,catScreenH,playerBusy,calmHold,eventOn,coatNow,tolFast,rPhase,metroLearn,updateBeat,shopRefresh,openShop,tempoOf,tempoTol,strokeT,updateTempo,S,endPairTut,strayHold,endBrushTut,openShop,weather,tickAll:(dt)=>{ const t=performance.now()/1000; update(dt); for(const c of W.cats)animateCat(c,dt,t); updateWand(dt,t); updateLaser(t); updateFamilyMeshes(dt,t); updateFx(dt); },snapNow,snapTake,snapFrame,snapBlocked,snapRay,snapMoments,snapTick,openSnap,getSnaps:()=>SNAPS,strayGap,getStrayT:()=>strayT,setShot:(y,c,a)=>{ SHOT_YAW=y; SHOT_CAM=c; SHOT_AT=a; },firstBye,cars,pickForHome,HINTS,showReady,updateTag,lessonOn,TREES,fadeTrees,tips,showTip,FLEA_TIP,owls,boopOwl,owlTrees,ensureBurrs,updateScruff,dustPuff,updateFleas,laser,wand,openWall,openCard,boardSync,drawBoard,wallCards,get cardBoard(){return cardBoard;},animateCat,tutQuiet,lessonCat,steerAround,obstAround,moveToward,cam,makeHelper,owls,owlHoot,helpers,personMesh,petMove,S,mice,br,startBrushTut,pondFish,petReact,giftFood,updateSafetyNet,postcard,CARD_SCENES,burrCount,brushScrub,scruffiest,firstAdopt,slowNag,showSlow,floatHourglass,guidePick,toScreen,catScreenH,step:dt=>{ update(dt); updateCamera(dt); renderer.render(scene,camera); },focusClose,leaveClose,BREEDS,exoticCoat,makeCat,applyAge,arriveStray,scratchFx,pl,startPairTut,tips,bt,startBlinkTut,tag,intro,startIntro,endIntro,fairShot,returnFromShow,W,items,cam,cars,startRomp,setDay:v=>{dayT=v;},setCollar,openCollars,P,startDropoff,updateFamilyMeshes,helpers,birds,spawnFamily,runaway,readyHome,saveGame,loadGame,pickForHome,buildItem,boop,buttTap,tapWildlife,update,enterShow,openShop,snapshot,onStroke,startCarry,makeHelper,addItem,weather,setTool,arriveStray,birth,meet};
 })();
 </script>
 

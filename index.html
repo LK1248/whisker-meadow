@@ -1338,7 +1338,7 @@ function buildCatMesh(cat){
     if(B.points){ const pc=dark; head.traverse(o=>{ if(o.isMesh&&o.userData.zone==='chin')o.material=M(pc); }); add(head,G.sph,pc,[0,-0.06,0.2],[0.14,0.1,0.08],'chin');
       cat.ears.forEach(e=>{ e.children[0].material=M(pc); }); cat.tail.forEach((m,i)=>{ if(i>=2)m.material=M(pc); });
       if(B.pattern!=='socks')cat.legs.forEach(L=>L.children.forEach(m=>{ m.material=M(pc); })); }
-    if(B.tufts)cat.ears.forEach(e=>add(e,G.cone,dark,[0,0.25,0],[0.03,0.1,0.025],'head'));
+    if(B.tufts)cat.ears.forEach(e=>add(e,G.cone,dark,[0,0.2,0],[0.03,0.1,0.025],'head'));
     cat.ears.forEach(e=>{ e.scale.setScalar(B.ear); if(B.fold){ e.scale.y=B.ear*0.55; e.rotation.x=0.95; e.position.y=0.17; } });
     if(B.bushy)cat.tail.forEach(m=>m.scale.multiplyScalar(B.bushy));
     // longer (or shorter) body: stretch the torso, push head, legs and tail out
@@ -1350,7 +1350,9 @@ function buildCatMesh(cat){
   g.traverse(o=>{ if(o.isMesh){ o.userData.cat=cat; if(!o.userData.zone)o.userData.zone='back'; } });
   Object.assign(cat,{g,core,head,icon,glow});
 }
-function applyAge(c){ const a=c.age, B=BREEDS[c.coat.base]; c.g.scale.setScalar((0.52+0.48*a)*(B?B.size:1)); c.head.scale.setScalar((1+0.28*(1-a))*(B&&B.round||1)); }
+function applyAge(c){ const a=c.age, B=BREEDS[c.coat.base]; c.g.scale.setScalar((0.52+0.48*a)*(B?B.size:1)); c.head.scale.setScalar((1+0.28*(1-a))*headFit(B)); }
+/* big breeds have big bodies, not big heads: every grown cat's head comes out within a few percent of an ordinary cat's */
+function headFit(B){ return !B?1:Math.min(B.round||1,1.04/Math.max(1,B.size)*(B.round?1.04:1)); }
 function showIcon(c,kind,dur=2.5){ { const f=roomCat(); if(f&&f!==c&&!lessonCat(c)&&!W.pickHome&&!c.carried&&S.cat!==c&&P.cat!==c&&dist2(c.g.position,f.g.position)<64&&!(W.family&&W.family.cats&&W.family.cats.includes(c)))return; } if(tutQuiet()&&!lessonCat(c)&&!(W.family&&W.family.cats&&W.family.cats.includes(c))&&!c.carried&&S.cat!==c&&P.cat!==c&&!(c.petT>0&&handOn(c)))return; c.icon.material.map=iconTexture(kind==='house'&&TRAIT_SVG[c.trait]?'house:'+c.trait+(famWish(c)?':m':''):kind); c.icon.material.needsUpdate=true; c.iconKind=kind; c.icon.visible=true; c.icon.material.opacity=1; c.iconT=dur; c.iconKind=kind; }
 function pickAim(){ const r=W.cats.filter(homeNow); return W.homes.length?r.find(famWish):r[0]; } /* the cat the hint points at: one the family hopes for, never a mismatch */
 function famWish(c){ const f=W.family; return !!(f&&f.want&&W.homes.length&&c.trait===f.want); } /* the type this family hopes for */
@@ -2390,8 +2392,9 @@ function rainBox(){ const c=camera.position, b=[c.x,c.x,c.z,c.z], add=(x,z)=>{ b
     for(const y of [0,14]){ let k=c.y>y?(v.y<-1e-4?(c.y-y)/-v.y:1e9):0; k=Math.min(k,95/L); const x=c.x+v.x*k, z=c.z+v.z*k; if(first){ b[0]=b[1]=x; b[2]=b[3]=z; first=false; } else add(x,z); } }
   b[0]-=1; b[1]+=1; b[2]-=1; b[3]+=1; return b; }
 /* somewhere on a random line of sight, so it looks equally thick near and far */
-function rainSpot(o){ const c=camera.position, v=RAIN_V.set(rand(-1.05,1.05),rand(-1.1,1.05),0.5).unproject(camera).sub(c), L=Math.hypot(v.x,v.z)||1e-6, y=rand(0,Math.min(14,c.y*0.8)), k=Math.min(v.y<-1e-4?(c.y-y)/-v.y:1e9,rand(40,95)/L); rainPos[o]=rainPos[o+3]=c.x+v.x*k; rainPos[o+2]=rainPos[o+5]=c.z+v.z*k; }
-function seedRain(){ camera.updateMatrixWorld(); for(let i=0;i<RN;i++){ const o=i*6; rainSpot(o); rainPos[o+1]=rand(0,14); rainPos[o+4]=rainPos[o+1]+0.35; } rainGeo.attributes.position.needsUpdate=true; }
+let rainD=0; /* camera distance the drops were last spread for */
+function rainSpot(o,hole){ let u=rand(-1.05,1.05), w=rand(-1.1,1.05); if(hole)for(let n=0;n<12&&Math.abs(u)<hole&&Math.abs(w)<hole;n++){ u=rand(-1.05,1.05); w=rand(-1.1,1.05); } const c=camera.position, v=RAIN_V.set(u,w,0.5).unproject(camera).sub(c), L=Math.hypot(v.x,v.z)||1e-6, y=rand(0,Math.min(14,c.y*0.8)), k=Math.min(v.y<-1e-4?(c.y-y)/-v.y:1e9,rand(40,95)/L); rainPos[o]=rainPos[o+3]=c.x+v.x*k; rainPos[o+2]=rainPos[o+5]=c.z+v.z*k; }
+function seedRain(){ rainD=cam.dist; camera.updateMatrixWorld(); for(let i=0;i<RN;i++){ const o=i*6; rainSpot(o); rainPos[o+1]=rand(0,14); rainPos[o+4]=rainPos[o+1]+0.35; } rainGeo.attributes.position.needsUpdate=true; }
 const rainbow=new THREE.Group(); ['#ff6b6b','#ffa94d','#ffe066','#8ce99a','#74c0fc','#b197fc'].forEach((c,i)=>{ rainbow.add(new THREE.Mesh(new THREE.TorusGeometry(40-i*1.3,0.65,6,60,Math.PI),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:0,fog:false}))); });
 rainbow.position.set(0,-4,-85); rainbow.visible=false; scene.add(rainbow);
 const weather={t:rand(150,210),raining:false,rainT:0,bowT:0,k:0};
@@ -2403,9 +2406,9 @@ function updateWeather(dt){
   if(weather.raining){ weather.rainT-=dt; if(weather.rainT<=0){ weather.raining=false; weather.t=rand(180,260); if(!(W.night>0)&&dayLeft()>20){ weather.bowT=16; rainbow.visible=true; } } }
   weather.k=lerp(weather.k,weather.raining?1:0,Math.min(1,dt*0.6));
   applySky(dt); rain.material.opacity=0.55*weather.k;
-  if(rain.visible){ const [x0,x1,z0,z1]=rainBox();
+  if(rain.visible){ const [x0,x1,z0,z1]=rainBox(), hole=Math.min(1,rainD/cam.dist), thin=1-hole*hole; rainD=cam.dist; /* zooming out: part of the drops move into the newly seen edges, so the rain stays even */
     for(let i=0;i<RN;i++){ const o=i*6; rainPos[o+1]-=14*dt; rainPos[o+4]-=14*dt; const low=rainPos[o+1]<0; if(low){ rainPos[o+1]+=14; rainPos[o+4]+=14; }
-      if(low||rainPos[o]<x0||rainPos[o]>x1||rainPos[o+2]<z0||rainPos[o+2]>z1)rainSpot(o); } /* lands somewhere else each time, and follows the camera */
+      if(low||rainPos[o]<x0||rainPos[o]>x1||rainPos[o+2]<z0||rainPos[o+2]>z1)rainSpot(o); else if(thin>0&&Math.random()<thin)rainSpot(o,hole); } /* lands somewhere else each time, and follows the camera */
     const sh=items.filter(i=>i.kind==='shelter'); if(sh.length)for(let i=0;i<RN;i++){ const o=i*6; for(const s of sh){ if(Math.abs(rainPos[o]-s.pos.x)<1.4&&Math.abs(rainPos[o+2]-s.pos.z)<1.4&&rainPos[o+1]<2){ rainPos[o+1]+=12; rainPos[o+4]+=12; } } }
     rainGeo.attributes.position.needsUpdate=true; if(weather.k<0.02&&!weather.raining)rain.visible=false; }
   if(rainbow.visible){ weather.bowT-=dt; const op=clamp(Math.min(weather.bowT,16-weather.bowT)/3,0,0.55)*(1-clamp((W.night||0)*4,0,1)); rainbow.children.forEach(m=>m.material.opacity=op); if(weather.bowT<=0)rainbow.visible=false; }

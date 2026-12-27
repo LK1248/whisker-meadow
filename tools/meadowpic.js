@@ -1,0 +1,29 @@
+/* ---- a cat's own photo, out in the meadow: always the same one, and a new one when a kitten has grown up ---- */
+const PIC_KIT=0.2; let picFlat=null;
+function picPose(c){ const k=c.id%2; return {shy:['sleep','sit'],calm:['loaf','sit'],playful:['jump','run'],curious:['run','jump'],cuddly:['belly','belly']}[c.trait][k]; }
+function catPhoto(c){ const grown=c.age>=1, key=[c.id,grown,c.trait,c.collar||''].join('|'); if(c.pic&&c.picKey===key)return c.pic; const url=shootCat(c,grown); if(url){ c.pic=url; c.picKey=key; } return url||portrait(c); }
+function shootCat(c,grown){ if(!pRen)portrait(c); if(!pRen)return null; const rnd=Math.random, T0=W.time, id0=catId, rare0=W.stat.rare; let h=c.id*2654435761>>>0; for(const ch of c.name)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0; if(grown)h^=0x5bd1e995; /* its own dice: Math.random also gets used up by things made for the first time */
+  let q=null, set=null; const dice=()=>{ h=h+0x6D2B79F5|0; let t=Math.imul(h^h>>>15,1|h); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }, rand=(a,b)=>a+dice()*(b-a), pick=L=>L[Math.floor(dice()*L.length)]; Math.random=()=>0.5;
+  try{ W.time=100; q=makeCat({loading:true,name:c.name,sex:c.sex,coat:c.coat,age:grown?1:PIC_KIT,trait:c.trait,s:{aff:100,health:95,full:90,fun:90,groom:80,clean:95}}); W.cats.splice(W.cats.indexOf(q),1); scene.remove(q.g); if(c.collar)setCollar(q,c.collar);
+    q.id=2; q.blinkT=99; q.earT=99; q.icon.visible=false; q.glow.material.opacity=0; const s=q.g.scale.x, pose=picPose(c), side=dice()<0.5?1:-1; q.g.position.set(0,0,0); let up=0, look=0.42;
+    if(pose==='sleep'){ cardPose(q,'sleep',false,side*0.8); look=0.3; q.head.rotation.set(0.12,-side*0.25,side*0.1); const cl=new THREE.Color(COATS[q.coat.base].body), dark=(cl.r+cl.g+cl.b)/3<0.3; for(const e of q.eyes){ e.visible=false; const P=e.position, a=mesh(new THREE.TorusGeometry(0.052,0.012,6,14,Math.PI),dark?0xe9d8c4:0x3a2a22,{p:[P.x*1.06,P.y-0.005,P.z*1.06]}); a.rotation.order='YXZ'; a.rotation.set(0,Math.atan2(P.x,P.z),Math.PI); e.parent.add(a); } } /* eyes softly closed */
+    else if(pose==='sit'){ cardPose(q,'idle',true,side*0.45); look=0.6; }
+    else if(pose==='loaf'){ q.loafPet={y:0}; cardPose(q,'pet',false,side*0.8); q.head.rotation.set(-0.05,-side*0.35,0); look=0.36; }
+    else if(pose==='belly'){ q.greetFlop=2; cardPose(q,'greet',false,-0.7); look=0.26; }
+    else { const J=pose==='jump'; cardPose(q,'idle',false,side*(J?0.95:1.1)); q.core.rotation.x=J?-0.3:0.03; q.legs.forEach((L,i)=>{ L.rotation.x=(J?[-1.25,-0.95,0.75,1.0]:[-1.15,-0.7,0.8,1.2])[i]; }); q.head.rotation.set(J?0.12:-0.08,-side*0.45,0); up=J?0.42:0.09; look=J?0.84:0.52; }
+    q.g.position.y=up*s; for(const o of q.eyes)if(o.scale.y<0.02)o.scale.y=0.05;
+    /* the little meadow */
+    set=new THREE.Group(); if(!picFlat)picFlat=new THREE.CircleGeometry(1,40); const flat=(col,x,z,a,b,y,o=1)=>{ const m=new THREE.Mesh(picFlat,new THREE.MeshBasicMaterial({color:col,transparent:o<1,opacity:o,depthWrite:o===1})); m.rotation.x=-Math.PI/2; m.position.set(x,y,z); m.scale.set(a,b,1); set.add(m); return m; }, ball=(col,x,y,z,a,b,d)=>set.add(mesh(G.sph,col,{p:[x,y,z],s:[a,b,d]}));
+    flat(0xb4ec74,0,0,60,60,0); for(let i=0;i<5;i++)flat(0xa6e066,rand(-4,4),rand(-4,1),rand(0.5,1.3),rand(0.3,0.7),0.004+i*0.001);
+    ball(0x9bd86a,-9,-2.6,-19,11,6,5); ball(0x8fcf66,8,-2.9,-21,13,7,5);
+    const fz=-4.2; for(let i=-7;i<=7;i++)set.add(mesh(G.box,0xd9a066,{p:[i*1.05,0.38,fz],s:[0.13,0.78,0.13]})); for(const y of [0.3,0.58])set.add(mesh(G.box,0xe3b27a,{p:[0,y,fz],s:[16,0.09,0.06]}));
+    if(dice()<0.7){ const x=-side*rand(1.9,2.6); set.add(mesh(G.cyl,0x9a6a3f,{p:[x,0.8,-6.2],s:[0.2,1.7,0.2]})); ball(0x5cbf5a,x,2.3,-6.2,1.25,1.1,1.1); ball(0x6acb62,x+0.6,2.0,-5.9,0.8,0.7,0.7); }
+    for(let i=0;i<3;i++){ const x=(i-1)*2.3+rand(-0.4,0.4), z=rand(-3.6,-2.6); ball(0x62c45c,x,0.2,z,rand(0.45,0.65),rand(0.36,0.5),0.45); ball(0x74d169,x+0.45,0.14,z+0.12,0.36,0.3,0.34); }
+    const fc=[0xffffff,0xffd84d,0xff9ec7,0xb89cff,0xff8a65]; for(let i=0;i<34;i++){ const z=rand(-2.8,1.5), x=rand(-2.6,2.6); if(Math.abs(x)<0.95&&z>-0.75&&z<1.1)continue; const y=rand(0.09,0.17); set.add(mesh(G.stem,0x5aa845,{p:[x,y/2,z],s:[0.008,y,0.008]})); ball(pick(fc),x,y,z,0.034,0.026,0.034); }
+    for(let i=0;i<30;i++){ const x=rand(-2.4,2.4), z=rand(-2,1.4); if(Math.abs(x)<0.7&&z>-0.6&&z<0.9)continue; set.add(mesh(G.blade,0x86cf55,{p:[x,0.05,z],s:[0.016,0.11,0.016],r:[0,0,rand(-0.35,0.35)]})); }
+    const lie=pose==='belly'||pose==='sleep'||pose==='loaf'; flat(0x4f8f3a,0,0.02,(lie?0.62:0.5)*s*(1-up*0.45),(lie?0.5:0.42)*s*(1-up*0.45),0.012,0.38);
+    pScene.add(set); pScene.add(q.g); pRen.setSize(480,360,false); pCam.fov=30; pCam.aspect=4/3; const d=(grown?1:1.38)*(pose==='sit'||pose==='jump'||pose==='run'?1.24:1.1); pCam.position.set(0,(pose==='belly'?1.6:lie?1.15:0.95)*s*d,(pose==='belly'?2.75:3.0)*s*d); pCam.lookAt(0,look*s,0); pCam.updateProjectionMatrix(); pShoot();
+    const cv=document.createElement('canvas'); cv.width=480; cv.height=360; const x=cv.getContext('2d'), g=x.createLinearGradient(0,0,0,220); g.addColorStop(0,'#9fdcf7'); g.addColorStop(1,'#eaf8ee'); x.fillStyle=g; x.fillRect(0,0,480,360); x.fillStyle='rgba(255,255,255,.85)'; for(let i=0;i<2;i++){ const X=rand(50,190)+i*210, Y=rand(24,64); for(const [a,b,r] of [[0,0,15],[17,-7,19],[37,-1,15],[18,5,17]]){ x.beginPath(); x.arc(X+a,Y+b,r,0,7); x.fill(); } }
+    x.drawImage(pRen.domElement,0,0,480,360); return cv.toDataURL('image/jpeg',0.85); }
+  catch(e){ console.error(e); return null; }
+  finally{ Math.random=rnd; W.time=T0; catId=id0; W.stat.rare=rare0; if(q){ const i=W.cats.indexOf(q); if(i>=0)W.cats.splice(i,1); scene.remove(q.g); pScene.remove(q.g); } if(set){ pScene.remove(set); set.traverse(o=>{ if(o.geometry===picFlat)o.material.dispose(); }); } pRen.setSize(320,240,false); pCam.aspect=4/3; pCam.updateProjectionMatrix(); } }

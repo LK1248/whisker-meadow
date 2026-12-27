@@ -1,0 +1,13 @@
+/* ---- the cat's card: who it is, its best friend, its trophies, and whether it's looking for a home ---- */
+const INFO_SVG='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#5b9be6"/><circle cx="12" cy="7.3" r="1.5" fill="#fff"/><path d="M12 11v6.2" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg>';
+const CAL_SVG='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3" fill="#fff" stroke="#c9905a" stroke-width="1.6"/><path d="M3 10h18V8a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3z" fill="#ff8fb1"/><path d="M8 3v4M16 3v4" stroke="#4a3426" stroke-width="2" stroke-linecap="round"/><path d="M12 19.2s-3.6-2.3-3.6-4.7a1.9 1.9 0 0 1 3.6-.9 1.9 1.9 0 0 1 3.6.9c0 2.4-3.6 4.7-3.6 4.7z" fill="#ff6f99"/></svg>';
+function cardPal(c){ let b=null, bv=60; for(const o of W.cats){ if(o===c||o.leaving)continue; const v=getBond(c,o); if(v>=bv){ bv=v; b=o; } } return b; }
+function openCat(c){ if(!c||!W.cats.includes(c)||c.leaving)return; const days=Math.max(1,Math.floor((W.time-c.arrivedAt)/DAYLEN)+1), pal=cardPal(c), aw=awTop(c,12), pic=portrait(c), pp=pal&&portrait(pal), choice=c.age>=1&&(W.homes.length>0||!!W.family||c.forever);
+  openModal(`<div class="ccard"><div class="cTop"><img src="${pic||''}" alt=""><div class="cWho"><h3><span data-notr>${c.name}</span>${PED_SVG.repeat(c.ped||0)}</h3>
+    <p><i style="color:#c9905a">${CATF}</i><span>${coatName(c.coat)}${c.age<1?' kitten':''}</span></p><p>${tsvg(c.trait)}<span>${c.trait}</span></p><p>${CAL_SVG}<span>${days===1?'1 day':days+' days'}</span></p></div></div>
+    ${pal?`<button class="cPal" id="cPal"><img src="${pp||''}" alt=""><svg viewBox="0 0 24 24">${H_HEART}</svg><b data-notr>${pal.name}</b></button>`:''}
+    <div class="cAw">${aw.length?aw.map(([k,r])=>`<div>${medalSVG(r,'',46)}<span>${k}</span></div>`).join(''):`<div class="none">${medalSVG(0,'',40)}${medalSVG(0,'',40)}${medalSVG(0,'',40)}</div>`}</div>
+    ${choice?`<div class="cHome"><button data-f="0">${HOME_SVG}<span>Looking for a home</span></button><button data-f="1">${STAY_SVG}<span>Stays here</span></button></div>`:''}</div>`);
+  const show=()=>document.querySelectorAll('.cHome button').forEach(b=>b.classList.toggle('on',(b.dataset.f==='1')===!!c.forever)); show();
+  document.querySelectorAll('.cHome button').forEach(b=>b.onclick=()=>{ const f=b.dataset.f==='1'; if(f===!!c.forever)return; if(!f&&homeLock(c)){ b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); return; } c.forever=f; Snd.pop(); if(f)c.purr=1; show(); rec('card',c.name+(f?' stays':' home')); saveGame(); });
+  if(pal)$('#cPal').onclick=()=>{ Snd.pop(); openCat(pal); }; }

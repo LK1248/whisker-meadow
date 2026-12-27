@@ -1,0 +1,76 @@
+Treat|חטיף|Friandise|Вкусняшка|Premio|간식|おやつ
+Treats|חטיפים|Friandises|Вкусняшки|Premi|간식|おやつ
+Pause|השהיה|Pause|Пауза|Pausa|일시정지|一時停止
+Maybe later|אולי אחר כך|Peut-être plus tard|Может, потом|Magari dopo|나중에 할게요|またあとで
+Stray cat|חתול רחוב|Chat errant|Бездомный кот|Gatto randagio|길고양이|のらねこ
+Tip|טיפ|Astuce|Подсказка|Consiglio|도움말|ヒント
+Free|חינם|Gratuit|Бесплатно|Gratis|무료|無料
+new pond|בריכה חדשה|nouvel étang|новый пруд|nuovo laghetto|새 연못|新しい池
++10 · from your hand|‎+10 · ישר מהיד|+10 · à donner à la main|+10 · прямо с руки|+10 · dalla tua mano|+10 · 손으로 직접 줘요|+10 · 手からあげます
+Catnip patch|ערוגת קטניפ|Carré d'herbe à chat|Грядка кошачьей мяты|Aiuola di erba gatta|캣닢 밭|キャットニップ畑
+Cats go wild · healthier, cuddlier cats|החתולים משתגעים · בריאים ומתפנקים יותר|Les chats s'éclatent · plus sains, plus câlins|Кошки шалеют · здоровее и ласковее|I gatti impazziscono · più sani e coccoloni|고양이들이 신나요 · 더 건강하고 다정해져요|ねこが大はしゃぎ · もっと元気で甘えんぼうに
+Grooming arch|קשת טיפוח|Arche de toilettage|Арка-чесалка|Arco per spazzolarsi|셀프 빗질 아치|ブラッシングアーチ
+Cats brush themselves|החתולים מסתרקים לבד|Les chats se brossent tout seuls|Кошки чешутся сами|I gatti si spazzolano da soli|고양이가 스스로 빗질해요|ねこが自分でブラッシング
+Families all day · 4 homes: +$500|משפחות כל היום · 4 בתים: ‎+$500|Des familles toute la journée · 4 foyers : +500 $|Семьи весь день · 4 дома: +$500|Famiglie tutto il giorno · 4 case: +$500|하루 종일 가족 방문 · 4가정: +$500|一日中家族が来ます · 4家族: +$500
+Win 1 Adoption Day|להצליח ביום אימוץ אחד|Réussis 1 Journée d'adoption|1 День усыновления|Completa 1 Giornata delle adozioni|입양의 날 1번 성공|譲渡会を1回成功させる
+Biggest already|הגודל המרבי|Taille maximale|Больше уже некуда|Già al massimo|이미 가장 넓어요|もう最大です
+Adoption Day|יום האימוץ|Journée d'adoption|День усыновления|Giornata delle adozioni|입양의 날|譲渡会
+Adoption Day!|יום האימוץ!|Journée d'adoption !|День усыновления!|Giornata delle adozioni!|입양의 날!|譲渡会！
+Adoption Day is over · {0}/{1} homes|יום האימוץ הסתיים · {0}/{1} בתים|Journée d'adoption terminée · {0}/{1} foyers|День усыновления окончен · домов: {0}/{1}|Giornata delle adozioni finita · {0}/{1} case|입양의 날 종료 · {0}/{1}가정|譲渡会は終了 · {0}/{1}家族
+Adoption Day goals met|ימי אימוץ שהגיעו ליעד|Journées d'adoption réussies|Успешных Дней усыновления|Giornate delle adozioni riuscite|입양의 날 목표 달성 횟수|譲渡会の目標達成回数
+A cat finds a home|חתול מוצא בית|Un chat trouve un foyer|Кошка нашла дом|Un gatto trova casa|고양이가 가족을 만나요|ねこにおうちが見つかる
+A stray moves in|חתול רחוב מצטרף|Un chat errant s'installe|Приходит бездомная кошка|Arriva un randagio|길고양이가 들어와요|のらねこがやって来る
+A runaway found|בורח נמצא|Un fugueur retrouvé|Беглец найден|Un fuggitivo ritrovato|가출 고양이를 찾아요|迷子を見つける
+A fair ribbon|סרט מהתערוכה|Un ruban de concours|Лента с выставки|Una coccarda alla mostra|대회 리본|コンテストのリボン
+A kitten is born|גור נולד|Un chaton est né|Родился котёнок|Nasce un gattino|아기 고양이가 태어나요|子猫が生まれる
+A bigger meadow|אחו גדול יותר|Une prairie plus grande|Луг побольше|Un prato più grande|더 넓은 초원|もっと広い草原
+Happy cats|חתולים שמחים|Des chats heureux|Счастливые кошки|Gatti felici|행복한 고양이|しあわせなねこ
+A little secret|סוד קטן|Un petit secret|Маленький секрет|Un piccolo segreto|작은 비밀|ちいさなひみつ
+Long Goodbyes|פרידות ארוכות|Longs adieux|Долгие проводы|Lunghi addii|긴 작별 인사|なごりおしい
+Goodbye pats for cats going home|ליטופי פרידה לחתולים שהולכים הביתה|Caresses d'adieu aux chats qui partent|Поглаживания на прощание|Carezze d'addio ai gatti che partono|집으로 가는 고양이에게 작별 쓰담|おうちへ行くねこにお別れのなでなで
+All Gone|כולם יצאו|Tous partis|Никого дома|Tutti fuori|모두 외출 중|みんなおでかけ
+Every cat at the fair at once|כל החתולים בתערוכה בבת אחת|Tous les chats au concours en même temps|Все кошки сразу на выставке|Tutti i gatti alla mostra insieme|모든 고양이가 한꺼번에 대회에|全員いっしょにコンテストへ
+Kitten Love|אהבת גורים|Amour de chatons|Котячья дружба|Amore tra gattini|아기 고양이 우정|子猫のなかよし
+Two unrelated kittens became friends|שני גורים ממשפחות שונות התחברו|Deux chatons sans lien de famille sont devenus amis|Подружились два котёнка из разных семей|Due gattini di famiglie diverse sono diventati amici|다른 가족의 아기 고양이 둘이 친구가 됐어요|別々の家族の子猫が友だちに
+2 Cats 1 Tower|2 חתולים, מגדל אחד|2 chats, 1 arbre|2 кота, 1 башня|2 gatti, 1 torre|고양이 둘, 타워 하나|2ひきで1つのタワー
+Two cats on one cat tree|שני חתולים על עץ חתולים אחד|Deux chats sur un même arbre à chat|Два кота на одной когтеточке|Due gatti sullo stesso tiragraffi|캣타워 하나에 고양이 둘|1つのキャットタワーに2ひき
+Three's Company|שלושה זה כיף|Jamais deux sans trois|Третий не лишний|Non c'è due senza tre|셋이라서 좋아|3びきそろって
+Three cats on one cat tree|שלושה חתולים על עץ חתולים אחד|Trois chats sur un même arbre à chat|Три кота на одной когтеточке|Tre gatti sullo stesso tiragraffi|캣타워 하나에 고양이 셋|1つのキャットタワーに3びき
+Cannonball!|פצצה למים!|Bombe !|Бомбочка!|A bomba!|풍덩!|ドボン！
+A cat leapt into the pond|חתול קפץ לבריכה|Un chat a sauté dans l'étang|Кошка прыгнула в пруд|Un gatto si è tuffato nel laghetto|고양이가 연못에 뛰어들었어요|ねこが池に飛びこんだ
+Hoo Goes There?|הו-הו, מי שם?|Hou là, qui va là ?|Ух! Кто идёт?|Uh-uh, chi va là?|부엉, 누구세요?|ホーホー、だれ？
+Owls booped|בופים לינשופים|Hiboux « boopés »|Сов тронуто за клюв|Gufi toccati sul becco|콕 만져 본 부엉이|つんとしたフクロウ
+Turkish Angora|אנגורה טורקי|Angora turc|Турецкая ангора|Angora turco|터키시 앙고라|ターキッシュアンゴラ
+Russian Blue|כחול רוסי|Bleu russe|Русская голубая|Blu di Russia|러시안 블루|ロシアンブルー
+Abyssinian|חבשי|Abyssin|Абиссинская|Abissino|아비시니안|アビシニアン
+British Shorthair|בריטי קצר שיער|British shorthair|Британская короткошёрстная|British shorthair|브리티시 쇼트헤어|ブリティッシュショートヘア
+Norwegian Forest Cat|חתול יער נורווגי|Chat des forêts norvégiennes|Норвежская лесная|Gatto delle foreste norvegesi|노르웨이 숲 고양이|ノルウェージャンフォレストキャット
+Egyptian Mau|מאו מצרי|Mau égyptien|Египетская мау|Mau egiziano|이집션 마우|エジプシャンマウ
+{0} kitten|גור · {0}|Chaton · {0}|Котёнок · {0}|Gattino · {0}|아기 고양이 · {0}|子猫 · {0}
+Neighbours' bake sale for the cats! +${0}|השכנים אפו ומכרו למען החתולים! ‎+${0}|Vente de gâteaux des voisins pour les chats ! +{0} $|Соседи испекли пироги для помощи кошкам! +${0}|I vicini hanno venduto dolci per i gatti! +${0}|이웃들이 고양이를 위해 빵을 구워 팔았어요! +${0}|ご近所さんがねこのためにお菓子を売ってくれました！ +${0}
+A neighbour chipped in for kibble! +${0}|שכן תרם לכופתיות! ‎+${0}|Un voisin a participé pour les croquettes ! +{0} $|Сосед скинулся на корм! +${0}|Un vicino ha contribuito per le crocchette! +${0}|이웃이 사룟값을 보태 줬어요! +${0}|ご近所さんがカリカリ代を出してくれました！ +${0}
+Helpers fill bowls, scoop and pet cats. Hiring one is a one-time cost.|עוזרים ממלאים קערות, מנקים ארגזים ומלטפים חתולים. משלמים עליהם פעם אחת בלבד.|Les aides remplissent les gamelles, nettoient les litières et caressent les chats. On ne les paie qu'une fois.|Помощники наполняют миски, убирают лотки и гладят кошек. Платить нужно только один раз.|Gli aiutanti riempiono le ciotole, puliscono le lettiere e coccolano i gatti. Si pagano una volta sola.|도우미는 밥그릇을 채우고, 모래를 치우고, 고양이를 쓰다듬어요. 비용은 한 번만 내면 돼요.|お手伝いさんは、ごはん、トイレそうじ、なでなでをしてくれます。費用は最初の1回だけです。
+{0} in a new home|{0} בבית חדש|{0} dans son nouveau foyer|{0} в новом доме|{0} nella nuova casa|새집에 간 {0}|新しいおうちの{0}
+{0} vs. the yarn ball. The yarn ball never stood a chance.|{0} נגד כדור הצמר. לכדור הצמר לא היה סיכוי.|{0} contre la pelote de laine. La pelote n'avait aucune chance.|{0} против клубка. У клубка не было шансов.|{0} contro il gomitolo. Il gomitolo non aveva speranze.|{0} 대 털실 뭉치. 털실 뭉치는 상대가 안 됐어요.|{0}対毛糸玉。毛糸玉に勝ち目はありませんでした。
+{0} does the long stretch every morning. Then naps.|{0} עושה מתיחה ארוכה כל בוקר. ואז הולך לנמנם.|{0} s'étire longuement chaque matin. Puis c'est la sieste.|{0} каждое утро долго потягивается. А потом спит.|{0} si stiracchia a lungo ogni mattina. Poi un pisolino.|{0}는 매일 아침 쭉 기지개를 켜요. 그리고 낮잠을 자요.|{0}は毎朝ながーくのびをします。それからお昼寝です。
+{0} claimed the sofa. We sit on the floor now.|{0} השתלט על הספה. עכשיו אנחנו יושבים על הרצפה.|{0} a pris le canapé. On s'assoit par terre maintenant.|Диван теперь занимает {0}. А мы сидим на полу.|{0} si è preso il divano. Ora noi ci sediamo per terra.|{0}가 소파를 차지했어요. 우리는 이제 바닥에 앉아요.|ソファは{0}のものになりました。わたしたちは床に座っています。
+{0} found the bird channel. We don't get the remote back.|{0} מצא את ערוץ הציפורים. את השלט כבר לא נקבל בחזרה.|{0} a trouvé la chaîne des oiseaux. On ne reverra plus la télécommande.|{0} нашёл канал про птиц. Пульт нам больше не отдают.|{0} ha trovato il canale degli uccellini. Il telecomando non torna più.|{0}가 새 채널을 찾았어요. 리모컨은 돌려받지 못해요.|{0}が鳥のチャンネルを見つけました。リモコンはもう返ってきません。
+We went grocery shopping. {0} kept the bag.|הלכנו לקניות. {0} לקח את השקית.|On a fait les courses. {0} a gardé le sac.|Мы сходили за продуктами. Пакет забрал себе {0}.|Abbiamo fatto la spesa. {0} si è tenuto la busta.|장을 봐 왔어요. 봉투는 {0}가 가졌어요.|買い物に行ってきました。袋は{0}のものになりました。
+We bought {0} a fancy water fountain. {1} prefers the toilet.|קנינו ל{0} מזרקת מים מפוארת. {1} מעדיף את האסלה.|On a acheté une belle fontaine à eau à {0}. {1} préfère les toilettes.|Мы купили {0} роскошный питьевой фонтанчик. {1} предпочитает унитаз.|Abbiamo comprato a {0} una bella fontanella. {1} preferisce il water.|{0}에게 멋진 정수기를 사 줬어요. {1}는 변기가 더 좋대요.|{0}にすてきな給水器を買いました。{1}はトイレの水のほうが好きです。
+{0} redecorated the bathroom. Very proud of it.|{0} עיצב מחדש את חדר האמבטיה. גאה בזה מאוד.|{0} a refait la déco de la salle de bains. Avec beaucoup de fierté.|{0} сделал в ванной новый дизайн. И очень этим гордится.|{0} ha ridecorato il bagno. Ne va molto fiero.|{0}가 욕실을 새로 꾸몄어요. 아주 뿌듯해해요.|{0}がお風呂場を模様替えしました。とても得意げです。
+{0} is sure the red dot lives behind the door.|{0} בטוח שהנקודה האדומה גרה מאחורי הדלת.|{0} est sûr que le point rouge habite derrière la porte.|{0} уверен, что красная точка живёт за дверью.|{0} è sicuro che il puntino rosso viva dietro la porta.|{0}는 빨간 점이 문 뒤에 산다고 믿어요.|{0}は赤い点がドアの後ろに住んでいると信じています。
+{0} hears the fridge open from three rooms away.|{0} שומע את המקרר נפתח ממרחק שלושה חדרים.|{0} entend le frigo s'ouvrir à trois pièces de là.|{0} слышит холодильник за три комнаты.|{0} sente aprirsi il frigo da tre stanze di distanza.|{0}는 방 세 칸 너머에서도 냉장고 여는 소리를 들어요.|{0}は3部屋先からでも冷蔵庫の開く音が聞こえます。
+{0} knows it's against the house rules. Cuteness always wins.|{0} יודע שזה נגד חוקי הבית. החמידות תמיד מנצחת.|{0} sait que c'est interdit. La mignonnerie gagne toujours.|{0} знает, что так нельзя. Но милота всегда побеждает.|{0} sa che è vietato. La tenerezza vince sempre.|{0}는 이러면 안 되는 걸 알아요. 하지만 귀여움이 항상 이겨요.|{0}はいけないと知っています。でも、かわいさが勝つのです。
+{0} is very well hidden. Nobody tell {1} about the tail.|{0} מוסתר היטב. אל תגלו ל{1} על הזנב.|{0} est très bien caché. Ne dites rien à {1} pour la queue.|{0} отлично спрятался. Только {1} не говорите про хвост.|{0} è nascosto benissimo. Non dite a {1} della coda.|{0}가 아주 잘 숨었어요. {1}에게 꼬리 얘기는 하지 마세요.|{0}は上手に隠れています。しっぽのことは{1}に内緒です。
+{0} has a bed, a sofa and a basket. {1} chose the sink.|ל{0} יש מיטה, ספה וסלסלה. {1} בחר בכיור.|{0} a un lit, un canapé et un panier. {1} a choisi le lavabo.|{0}: есть лежанка, диван и корзинка. {1} выбрал раковину.|{0} ha un letto, un divano e una cesta. {1} ha scelto il lavandino.|{0}에게는 침대도 소파도 바구니도 있어요. {1}는 세면대를 골랐어요.|{0}にはベッドもソファもかごもあります。{1}が選んだのは洗面台でした。
+{0} and {1} watch the birds together. Every morning.|{0} ו{1} מסתכלים יחד על הציפורים. כל בוקר.|{0} et {1} regardent les oiseaux ensemble. Tous les matins.|{0} и {1} вместе смотрят на птиц. Каждое утро.|{0} e {1} guardano gli uccellini insieme. Ogni mattina.|{0}와 {1}는 함께 새를 구경해요. 매일 아침이요.|{0}と{1}はいっしょに鳥を見ています。毎朝です。
+We bought two beds. We needed one.|קנינו שתי מיטות. היינו צריכים אחת.|On a acheté deux lits. Un seul suffisait.|Мы купили две лежанки. Хватило бы одной.|Abbiamo comprato due lettini. Ne bastava uno.|침대를 두 개 샀어요. 하나면 됐는데요.|ベッドを2つ買いました。1つで足りました。
+{0} does {1}'s hair. {2} has no say in it.|{0} מסדר ל{1} את השיער. {2} לא נשאל.|{0} coiffe {1}. {2} n'a pas son mot à dire.|{0} делает {1} причёску. {2} не спрашивали.|{0} pettina {1}. {2} non ha voce in capitolo.|{0}가 {1}의 털을 손질해요. {2}에게는 선택권이 없어요.|{0}が{1}の毛づくろい中。{2}に拒否権はありません。
+This is who meets us when we get home.|זה מי שמחכה לנו כשאנחנו חוזרים הביתה.|Voilà qui nous accueille quand on rentre.|Вот кто встречает нас дома.|Ecco chi ci accoglie quando torniamo a casa.|집에 오면 이렇게 맞아 줘요.|家に帰るとこうして出迎えてくれます。
+We can't tell where {0} ends and {1} begins.|אי אפשר לדעת איפה {0} נגמר ואיפה {1} מתחיל.|On ne sait plus où finit {0} et où commence {1}.|Не понять, где кончается {0} и начинается {1}.|Non si capisce dove finisce {0} e dove inizia {1}.|어디까지가 {0}이고 어디부터가 {1}인지 모르겠어요.|どこまでが{0}で、どこからが{1}かわかりません。
+{0} is the brains. {1} is the ladder.|{0} הוא המוח. {1} הוא הסולם.|{0}, c'est le cerveau. {1}, c'est l'échelle.|{0} — это мозг. {1} — это лестница.|{0} è la mente. {1} è la scala.|{0}는 두뇌 담당. {1}는 사다리 담당.|{0}は頭脳担当。{1}ははしご担当。
+Nobody saw anything. {0} says it was {1}.|אף אחד לא ראה כלום. {0} אומר שזה {1}.|Personne n'a rien vu. {0} dit que c'était {1}.|Никто ничего не видел. {0} говорит, что это {1}.|Nessuno ha visto niente. {0} dice che è stato {1}.|아무도 못 봤대요. {0} 말로는 {1}의 짓이래요.|だれも何も見ていません。{0}は{1}のしわざだと言っています。
+It has been like this since Tuesday.|זה ככה מאז יום שלישי.|C'est comme ça depuis mardi.|Так продолжается со вторника.|È così da martedì.|화요일부터 계속 이래요.|火曜日からずっとこうです。
+We thought it was one very long cat.|חשבנו שזה חתול אחד ארוך מאוד.|On a cru que c'était un seul chat très long.|Мы думали, что это один очень длинный кот.|Pensavamo fosse un unico gatto lunghissimo.|아주 긴 고양이 한 마리인 줄 알았어요.|とても長い1ぴきのねこかと思いました。
+{0} found the dot. {1} hasn't noticed yet.|{0} מצא את הנקודה. {1} עוד לא שם לב.|{0} a trouvé le point rouge. {1} n'a encore rien remarqué.|{0} нашёл точку. {1} пока не замечает.|{0} ha trovato il puntino. {1} non se n'è ancora accorto.|{0}가 빨간 점을 찾았어요. {1}는 아직 몰라요.|{0}が赤い点を見つけました。{1}はまだ気づいていません。
+There's plenty of room, they say.|הם אומרים שיש המון מקום.|Il y a plein de place, paraît-il.|Говорят, места полно.|Dicono che c'è un sacco di posto.|자리가 넉넉하대요.|まだまだ余裕だそうです。

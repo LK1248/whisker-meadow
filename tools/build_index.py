@@ -3,10 +3,14 @@
 whisker-meadow.html is authored as an artifact body (no doctype/head skeleton),
 so this wraps it with the doctype and viewport tag a plain browser needs.
 """
-import pathlib
+import pathlib, re
 
 root = pathlib.Path(__file__).resolve().parent.parent
 body = (root / "whisker-meadow.html").read_text(encoding="utf-8")
+# the version shown in Settings > About is the number of the newest patch script
+ver = max(int(m[1]) for m in (re.fullmatch(r"patch_v(\d+)\.py", f.name) for f in (root / "tools").iterdir()) if m)
+body, n = re.subn(r"const VERSION='\d+'", f"const VERSION='{ver}'", body)
+assert n == 1, "VERSION not found"
 if body.startswith('<meta charset="utf-8">'):
     body = body[len('<meta charset="utf-8">'):].lstrip("\n")
 # installed app only: the OS splash closes at first paint (well under a second), so this one carries on in the same

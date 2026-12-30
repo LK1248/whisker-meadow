@@ -1895,8 +1895,8 @@ function updateCat(c,dt){
   if(!['walk','chase','laser','stalkBird','watch','path','boop','romp','hiding'].includes(c.state)) c.speed=lerp(c.speed,0,Math.min(1,dt*8));
   if(c.lunge>0){ c.lunge-=dt; const p=c.g.position, ls=c.lungeSp||1.6; p.x+=Math.sin(c.heading)*ls*dt; p.z+=Math.cos(c.heading)*ls*dt; if(c.lunge<=0)c.lungeSp=0; }
   switch(c.state){
-    case 'path': { const wp=c.path&&c.path[0]; if(!wp&&c.gateWait){ c.speed=0; c.heading=0; c.stT=9;
-        if(!W.paused){ if(c.inDelay>0&&(c.inDelay-=dt)<=0){ strayIn(c); break; } c.gateT=(c.gateT||0)+dt; if(c.inDelay==null&&c.gateT>120&&!(meetCur&&(meetCur.kits||[meetCur.c]).includes(c))&&!meetQ.some(m=>(m.kits||[m.c]).includes(c)))strayIn(c,c.mother&&c.inTo?(c.inTo[0]>0?1.8:0.9):0); } break; } /* waiting at the gate to be welcomed */
+    case 'path': { let wp=c.path&&c.path[0]; if(c.gateWait){ if(wp&&Math.hypot(wp.x-c.g.position.x,wp.z-c.g.position.z)<0.4){ pathDone(c); wp=null; } /* near enough */ if(!wp){ c.speed=0; c.heading=0; c.stT=9; }
+        if(!W.paused){ if(c.inDelay>0&&(c.inDelay-=dt)<=0){ strayIn(c); break; } c.gateT=(c.gateT||0)+dt; if(c.inDelay==null&&c.gateT>120&&!(meetCur&&(meetCur.kits||[meetCur.c]).includes(c))&&!meetQ.some(m=>(m.kits||[m.c]).includes(c)))strayIn(c,c.mother&&c.inTo?(c.inTo[0]>0?1.8:0.9):0); if(!c.gateWait)break; } if(!wp)break; } /* waiting at the gate to be welcomed; the turn to go in also comes while still walking up */
       if(c.gLeap){ if(c.landTo){ c.speed=0; break; } c.gLeap=false; c.path=null; pathDone(c); break; }
       if(!wp){ pathDone(c); break; }
       if(c.pathEnd==='home'&&c.outside&&gateLeap(c,dt))break;

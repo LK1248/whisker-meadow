@@ -3226,7 +3226,7 @@ function peekStack(){ PEEKS.forEach((k,i)=>k.b.classList.toggle('b',i>0)); }
 function peekDrop(k){ PEEKS.splice(PEEKS.indexOf(k),1); k.b.remove(); peekStack(); }
 function peekHeld(){ return W.paused||!!cam.meet||!!ACT.cur||SF.on||!$('#modal').hidden||lessonOn()||!!tutLock()||!!tips.cur||firstAdopt(); } /* a lesson or something else is on screen: the ring waits */
 function peekTick(dt){ if(!PEEKS.length)return; const held=peekHeld(); $('#peek').classList.toggle('off',held);
-  for(const k of PEEKS.slice()){ if(!k.ks.some(c=>c.gateWait&&W.cats.includes(c))){ peekDrop(k); continue; } if(held)continue; k.t-=dt; k.ring.style.strokeDashoffset=100*(1-Math.max(0,k.t)/PEEK_T);
+  for(const k of PEEKS.slice()){ if(!k.ks.some(c=>c.gateWait&&W.cats.includes(c))){ peekDrop(k); continue; } if(held){ if(!W.paused&&!cam.meet&&(k.h=(k.h||0)+dt)&&(W.family||k.h>20))k.t=0; /* hidden for long, or a family is on its way: they don't wait for the ring, they just walk in */ else continue; } k.t-=dt; k.ring.style.strokeDashoffset=100*(1-Math.max(0,k.t)/PEEK_T);
     if(k.t<=0){ peekDrop(k); rec('peek','walks in '+k.ks.map(q=>q.name).join(',')); k.ks.forEach((c,i)=>strayIn(c,i*0.9)); } } }
 function nextMeet(){
   const m=meetQ.shift(); meetCur=m||null;
@@ -4281,8 +4281,9 @@ function gateRoute(p){ const B=bnd(), h=LV().half, sd=spotSide(p.x,p.z), cx=p.x>
   pts.push(new V3(0,0,-h-1.0),new V3(0,0,-h+0.6),new V3(rand(-1,1),0,-h+2)); return pts; }
 // ---- adoption ----
 let visitT=rand(60,90), famLogT=5;
-function famWhy(){ const A=!!W.stat.aday, r=[]; if(!uiGapOk())r.push('ui:'+(SF.on?'shop':!$('#modal').hidden?'modal':cam.meet?'meet':lessonOn()?'lesson':tips.cur?'tip-'+tips.cur.kind:curHint?'hint-'+curHint.id:'gap')); if(!A&&W.homes.length&&petRecent())r.push('pet'); if(cardUp())r.push('card'); if(meetQ.length)r.push('meetQ'); if(W.dropoff&&!W.dropoff.gift)r.push('drop'); if(W.runaway)r.push('run'); if(fairForce())r.push('fair'); if(tips.cur)r.push('tip'); if(!A&&W.time-(W.lastEv??-999)<(W.homes.length?20:10))r.push('ev'); if(!W.homes.length&&firstFamHold())r.push('first'); return r.join(',')||'-'; }
-function famHold(){ const A=!!W.stat.aday; return !!(A&&!carQ.length&&W.cats.length<=adayFloor())||!!FAM||!uiGapOk()||(!A&&W.homes.length&&petRecent())||cardUp()||!!cam.meet||meetQ.length>0||!!(W.dropoff&&!W.dropoff.gift)||!!W.runaway||!!fairForce()||!!tips.cur||(!A&&W.time-(W.lastEv??-999)<(W.homes.length?20:10)); } /* Adoption Day: families keep coming */
+function famWhy(){ const A=!!W.stat.aday, r=[]; if(!uiGapOk())r.push('ui:'+(SF.on?'shop':!$('#modal').hidden?'modal':cam.meet?'meet':lessonOn()?'lesson':tips.cur?'tip-'+tips.cur.kind:curHint?'hint-'+curHint.id:'gap')); if(!A&&W.homes.length&&petRecent())r.push('pet'); if(cardUp())r.push('card'); if(meetQ.length)r.push('meetQ'); if(W.dropoff&&!W.dropoff.gift)r.push('drop'); if(W.runaway)r.push('run'); if(strayAtGate())r.push('gate'); if(fairForce())r.push('fair'); if(tips.cur)r.push('tip'); if(!A&&W.time-(W.lastEv??-999)<(W.homes.length?20:10))r.push('ev'); if(!W.homes.length&&firstFamHold())r.push('first'); return r.join(',')||'-'; }
+function strayAtGate(){ return PEEKS.length>0||W.cats.some(c=>!(c.away>0)&&!c.carried&&(c.gateWait||c.outside&&c.state==='path'&&c.pathEnd==='home')); } /* newcomers still on their way in: the next family lets them pass first */
+function famHold(){ const A=!!W.stat.aday; return strayAtGate()||!!(A&&!carQ.length&&W.cats.length<=adayFloor())||!!FAM||!uiGapOk()||(!A&&W.homes.length&&petRecent())||cardUp()||!!cam.meet||meetQ.length>0||!!(W.dropoff&&!W.dropoff.gift)||!!W.runaway||!!fairForce()||!!tips.cur||(!A&&W.time-(W.lastEv??-999)<(W.homes.length?20:10)); } /* Adoption Day: families keep coming */
 function famDue(){ return !W.family&&visitT<=0&&(W.stat.aday||(W.night||0)<0.55)&&W.cats.some(readyHome)&&W.cats.length>=LV().cap/3; }
 const FIRST_ADOPT_MIN=4; // the first family waits until this many cats are home (4 of 4, also after an expansion)
 /* who comes to adopt: weights for each kind of family */

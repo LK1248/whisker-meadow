@@ -1,0 +1,38 @@
+import re
+P='whisker-meadow.html'; s=open(P,encoding='utf-8',newline='').read(); crlf='\r\n' in s; s=s.replace('\r\n','\n')
+def rep(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+# v515: cats go in and out of the treehouse's little house without touching it: a roomier house, ducking through the door, curving round inside, out by the front
+rep("[1.3,2.5,0.2],[-2.42,2.91,0]","[1.3,2.5,0.47],[-2.42,2.91,0]")
+rep("[0.99,2.5,0.2]]; /* log","[0.99,2.5,0.47]]; /* log")
+rep("[-0.3,2.72,0.2],[1.7,4.46","[-0.6,2.77,0.2],[1.7,4.46")
+rep("[-1.75,2.1],[0.45,2.05],","[-1.75,2.1],[0.6,2.05],")
+rep("[...base,w(0.05,2.7,0.2),L(sp(8))","[...base,w(-0.45,2.74,0.2),L(sp(8))")
+rep("const Wd=0xd9a566, w=1.56, h=1.02, d=1.36,","const Wd=0xd9a566, w=1.56, h=1.2, d=1.36,")
+rep("q.moveTo(-r,0.05); q.lineTo(-r,h*0.5); q.absellipse(0,h*0.5,r,Math.min(r,0.42),Math.PI,0,true,0);","q.moveTo(-r,0.05); q.lineTo(-r,0.62); if(r>0.6){ q.lineTo(-r,0.8); q.absellipse(-r+0.24,0.8,0.24,0.26,Math.PI,Math.PI/2,true,0); q.absellipse(r-0.24,0.8,0.24,0.26,Math.PI/2,0,true,0); } else q.absellipse(0,0.62,r,0.45,Math.PI,0,true,0);")
+rep("mesh(wall(w,0.6),Wd","mesh(wall(w,0.69),Wd"); rep("mesh(wall(d-0.12,0.4),Wd","mesh(wall(d-0.12,0.47),Wd")
+rep("const base=from==null?[g(-0.6,2.45),L(sp(3)),[-0.15,2.7,0.2,'l']]:from===3?[[...S[3],'s'],[-0.15,2.7,0.2,'l']]:","const base=from==null?[g(-0.6,2.45),L(sp(3)),[-0.5,2.74,0.2,'l']]:from===3?[[...S[3],'s'],[-0.5,2.74,0.2,'l']]:")
+rep("if(k===4)return [...base,w(0.3,2.7,0.2),[...S[4],'w'],[...S[4],'t']];","if(k===4)return [...base,[0.3,2.7,0.2,'d'],[1.12,2.5,0.14,'d'],[...S[4],'c']]; /* d: ducking, c: curving round to the front */")
+rep("if(k===9)return [...base,w(0.3,2.7,0.2),w(0.74,2.5,0.2),[0.74,2.5,0.2,'t'],[...S[9],'x']];","if(k===9)return [...base,[0.3,2.7,0.2,'d'],[0.8,2.5,0.14,'d'],[0.94,2.5,0.47,'c'],[...S[9],'x']];")
+rep("if((k===4||k===9)&&it.occ[7]||k===4&&it.occ[9])return null;","if(k===4&&it.occ[9])return null;")
+rep("if(k===4||k===9)return [[...OAK_S[k],'s'],[0.3,2.7,0.2,'w'],[0.15,2.7,0.2,'w'],land];","if(k===4||k===9){ const p=c.g.position, C=Math.cos(oakR(it)), N=Math.sin(oakR(it)), lx=clamp((p.x-it.pos.x)*C-(p.z-it.pos.z)*N,0.99,1.62); return [[...OAK_S[k],'s'],[lx,2.5,0.72,'d'],[q[0],0,q[1],'o']]; } /* out by the front */")
+rep("[2.98,-0.35],[0.75,2.05]];","[2.98,-0.35],[0.95,2.5]];")
+rep("[-0.2,2.5],[0.75,2.05],[-2.35","[-0.2,2.5],[1.05,2.5],[-2.35")
+rep("const j=it.occ[7]?7:k===4&&it.occ[9]?9:-1,","const j=k===4&&it.occ[9]?9:it.occ[7]?7:-1,")
+rep("  else if(b.m==='w'){ const h=Math.atan2(dx,dz), v=1.15;","""  else if(b.m==='c'){ const dur=0.85, q=clamp(L.t/dur,0,1), e=q*q*(3-2*q); if(L.cu!==L.i){ L.cu=L.i; L.h1=c.heading; L.t=0; return false; } L.dk=1; L.walk=1; L.ph=(L.ph||0)+dt*8; p.x=a.x+dx*e; p.z=a.z+dz*e; L.y=a.y+up*e; c.heading=L.h1+angDiff(L.h1,H)*e; if(q>=1){ c.heading=H; done=true; } }
+  else if(b.m==='w'||b.m==='d'){ const h=Math.atan2(dx,dz), v=1.15; L.dk=b.m==='d'?1:0;""")
+rep("const h=Math.atan2(dx,dz), J=b.m==='j',","const h=Math.atan2(dx,dz), J=b.m==='j', O=b.m==='o'; L.dk=O&&L.t<0.3||L.t>0.35&&(L.pts[L.i+2]||{}).m==='d'?1:0; const")
+rep("Math.sin(Math.PI*q)*(up>0?0.28:J?0.1:0.28); done=q>=1; }","Math.sin(Math.PI*q)*(up>0?0.28:J?0.1:O?0.03:0.28); done=q>=1; }")
+rep("    if(L.small&&q>=0){ const u=Math.sin(Math.PI*q); coreY=0.37+0.04*u;","    c.duckK=lerp(c.duckK||0,L.dk?1:0,Math.min(1,dt*14)); if(L.cu===L.i&&L.i||L.down&&L.oak&&!L.i&&(L.k===4||L.k===9))bend=2.3; if(L.dk&&!L.walk)tailUp=-0.6;\n    if(L.small&&q>=0){ const u=Math.sin(Math.PI*q); coreY=0.37+0.04*u;")
+rep("/* ducks into the log and out of it */ }","/* ducks into the log and out of it */ else if(c.duckK>0.02){ const u=c.duckK; coreY=lerp(0.4,0.32,u); legA=legA.map(v=>v*(1-0.25*u)); hx=lerp(0.05,0.2,u); earOut=Math.max(earOut,0.95*u); tailUp=lerp(0.5,-0.1,u); swish=0.05; } /* and through the door of the little house */ }")
+rep("  if(st==='perch'&&c.climb){ const L=c.climb, q=L.q??-1;","  if(!(st==='perch'&&c.climb)&&c.duckK>0)c.duckK=Math.max(0,c.duckK-dt*3);\n  if(st==='perch'&&!c.climb&&c.useItem&&c.useItem.kind==='oak'&&c.useItem.occ&&(c.useItem.occ[4]===c||c.useItem.occ[9]===c)){ bend=2.3; c.tailB=Math.max(c.tailB||0,1.6); if(c.stepA>0)c.duckK=Math.min(0.7,(c.duckK||0)+dt*8); } /* tail curled up inside */\n  if(st==='perch'&&c.climb){ const L=c.climb, q=L.q??-1;")
+rep("n.climb?1.7:1.61","n.climb?1.65:1.59")
+rep("FL_V.copy(c.headP0);","FL_V.copy(c.headP0); if(c.duckK>0)FL_V.y-=0.2*c.duckK;")
+# the litter box: out by the open side, gliding, not shoved aside by the box itself
+rep("for(const r of it.kind==='oak'?[2.9,3.2,3.6]:[0.8,1,1.25,1.6,1.9]){ for(const a of [0,0.5,-0.5,1,-1,1.6,-1.6,2.3,-2.3,3.1]){","for(const r of it.kind==='oak'?[2.9,3.2,3.6]:it.kind==='litter'&&it.tier>=3?[1.5,1.7,1.9,2.2]:[0.8,1,1.25,1.6,1.9]){ for(const a of it.kind==='litter'&&it.tier>=3?[0,0.3,-0.3,0.6,-0.6,0.9,-0.9]:[0,0.5,-0.5,1,-1,1.6,-1.6,2.3,-2.3,3.1]){")
+rep("c.landTo=q; c.landK=0; c.landD=0.3; hop(c,0.14,0.36); } else if(q){","c.landTo=q; c.landK=0; c.landD=0.3; if(it.kind==='litter'){ c.litOut=it; c.landD=0.45; c.landHi=true; } hop(c,0.14,c.landD+0.06); } else if(q){")
+rep("  const it=c.useItem; if(it&&c.state==='scratch')c.offIt=it;","  c.litOut=null; const it=c.useItem; if(it&&c.state==='scratch')c.offIt=it;")
+rep("        const obs=it.posts?it.posts.map(","        if(c.litOut===it){ if(c.landTo)continue; c.litOut=null; }\n        const obs=it.posts?it.posts.map(")
+if crlf: s=s.replace('\n','\r\n')
+open(P,'w',encoding='utf-8',newline='').write(s)
